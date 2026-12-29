@@ -54,6 +54,18 @@ function find(rules: [Demand, RegExp][], text: string): Demand | null {
   return rules.find(([, pattern]) => pattern.test(text))?.[0] ?? null;
 }
 
+/** What a control asks for, if it asks for anything we never give. */
+export function demandOf(control: Control): Demand | null {
+  const type = tidy(control.type);
+  if (type === "password") return "account";
+  if (type === "email") return "email";
+  if (type === "tel") return "phone";
+  const field = type !== "" && !["button", "submit", "file", "checkbox", "radio"].includes(type);
+  return field
+    ? find(FIELD_DEMANDS, tidy(`${control.label} ${control.hints}`))
+    : find(BUTTON_DEMANDS, tidy(control.label));
+}
+
 /** True when the address is the tool's own site, or a host we approved by name. */
 export function staysOnSite(target: string, home: string, approved: readonly string[]): boolean {
   let url: URL;
@@ -86,25 +98,15 @@ export function gate(
   }
 
   const { control } = action;
-  if (action.kind === "type") {
-    const typed = tidy(control.type);
-    const demand =
-      typed === "password"
-        ? "account"
-        : typed === "email"
-          ? "email"
-          : typed === "tel"
-            ? "phone"
-            : find(FIELD_DEMANDS, tidy(`${control.label} ${control.hints}`));
-    return demand ? { ok: false, why: "demand", demand } : { ok: true };
-  }
+  if (action.kind === "upload") return { ok: true };
 
-  if (action.kind === "click") {
-    const demand = find(BUTTON_DEMANDS, tidy(control.label));
-    if (demand) return { ok: false, why: "demand", demand };
-    if (control.href && !staysOnSite(control.href, context.home, context.approvedHosts)) {
-      return { ok: false, why: "off-site" };
-    }
+  // Something typed into is always a field, even when the page does not say so.
+  const demand = demandOf(
+    action.kind === "type" ? { ...control, type: control.type || "text" } : control,
+  );
+  if (demand) return { ok: false, why: "demand", demand };
+  if (control.href && !staysOnSite(control.href, context.home, context.approvedHosts)) {
+    return { ok: false, why: "off-site" };
   }
   return { ok: true };
 }

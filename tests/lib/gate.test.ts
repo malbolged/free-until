@@ -77,6 +77,18 @@ describe("buttons we never press", () => {
   });
 });
 
+test("submit buttons and mistyped fields are judged for what they are", () => {
+  const submit = control({ type: "submit", label: "Sign up", hints: "btn" });
+  expect(demandOf({ kind: "click", control: submit })).toBe("account");
+  expect(demandOf(typeInto({ type: "", label: "Email" }))).toBe("email");
+  expect(
+    demandOf({
+      kind: "click",
+      control: control({ type: "button", label: "Next", hints: "email-form" }),
+    }),
+  ).toBeNull();
+});
+
 describe("staying on the tool's site", () => {
   test.each([
     ["/download", true],
