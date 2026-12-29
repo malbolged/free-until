@@ -1,0 +1,4 @@
+dist
+coverage
+convex/_generated
+package-lock.json
