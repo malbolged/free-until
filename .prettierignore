@@ -2,3 +2,5 @@ dist
 coverage
 convex/_generated
 package-lock.json
+AGENTS.md
+CLAUDE.md
