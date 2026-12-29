@@ -1,0 +1,336 @@
+"use node";
+import { v } from "convex/values";
+import { type Browser, chromium, type Frame, type Page } from "playwright-core";
+import { internalAction } from "./_generated/server";
+import { inspect } from "./daytona";
+import { type Action, demandOf, gate, RUN_LIMITS } from "./lib/gate";
+import { judge } from "./lib/judge";
+import { type Listed, listControls } from "./lib/page";
+import { readRobots } from "./lib/robots";
+import { SAMPLE_PDF_TEXT, samplePdf } from "./lib/samples";
+import type { Check, Demand, Quote, Verdict } from "./lib/stamps";
+import { findQuote, isBotCheck } from "./lib/words";
+import { nextMove } from "./mastra";
+
+const API = "https://api.anchorbrowser.io/v1/sessions";
+/** Every site we visit is told who we are. */
+export const BOT = "FreeUntilBot/0.1 (+https://github.com/malbolged/free-until)";
+const MAX_FILE_BYTES = 15_000_000;
+
+const anchor = (path = "", init: RequestInit = {}) =>
+  fetch(API + path, {
+    ...init,
+    headers: {
+      "anchor-api-key": process.env.ANCHORBROWSER_API_KEY ?? "",
+      "content-type": "application/json",
+    },
+    signal: AbortSignal.timeout(40_000),
+  });
+
+async function startBrowser(): Promise<{ id: string; browser: Browser }> {
+  const session = {
+    timeout: { max_duration: 5, idle_timeout: 1 },
+    credit_limit: RUN_LIMITS.dollars,
+  };
+  const request = { method: "POST", body: JSON.stringify({ session }) };
+  let response = await anchor("", request);
+  // Our plan allows five new browsers a minute, so wait for a turn.
+  for (let waits = 0; response.status === 429 && waits < 6; waits++) {
+    await new Promise((done) => setTimeout(done, 12_000 + Math.random() * 6000));
+    response = await anchor("", request);
+  }
+  const { data } = (await response.json()) as { data?: { id: string; cdp_url: string } };
+  if (!data) throw new Error(`Anchor did not start a browser (${response.status})`);
+  try {
+    return { id: data.id, browser: await chromium.connectOverCDP(data.cdp_url) };
+  } catch (error) {
+    await anchor(`/${data.id}`, { method: "DELETE" });
+    throw error;
+  }
+}
+
+type Trace = { step: number; did: string; url: string; model?: string };
+type Downloaded = { name: string; content: Buffer };
+
+/** Does one job on one tool. Reports what happened, and never judges it. */
+export const attempt = internalAction({
+  args: {
+    startUrl: v.string(),
+    job: v.string(),
+    values: v.record(v.string(), v.string()),
+    file: v.union(v.literal("pdf"), v.null()),
+    approvedHosts: v.optional(v.array(v.string())),
+  },
+  handler: async (_ctx, { startUrl, job, values, file, approvedHosts = [] }) => {
+    const began = Date.now();
+    const trace: Trace[] = [];
+    const result = {
+      robots: "unknown" as "allowed" | "refused" | "unknown",
+      botCheck: false,
+      wall: null as { demand: Demand; quote: Quote } | null,
+      file: null as { name: string; bytes: number } | null,
+      checks: [] as Check[],
+      verdict: null as Verdict | null,
+      ended: "",
+      seconds: 0,
+      trace,
+    };
+
+    try {
+      const robots = await fetch(new URL("/robots.txt", startUrl), {
+        headers: { "user-agent": BOT },
+        signal: AbortSignal.timeout(12_000),
+      });
+      result.robots = readRobots(robots.status, await robots.text(), startUrl);
+    } catch {
+      result.robots = "unknown";
+    }
+    if (result.robots !== "allowed") {
+      const verdict = judge({ ...result, fileReturned: false, limits: [] });
+      return { ...result, ended: "robots", verdict };
+    }
+
+    let returned: Downloaded | null = null;
+    const { id, browser } = await startBrowser();
+    try {
+      const context = browser.contexts()[0] ?? (await browser.newContext());
+      let downloads = 0;
+      const watch = async (page: Page) => {
+        page.on("download", () => void downloads++);
+        const agent = await page.evaluate(() => navigator.userAgent).catch(() => "Mozilla/5.0");
+        const cdp = await context.newCDPSession(page);
+        if (!agent.includes(BOT)) {
+          await cdp.send("Network.setUserAgentOverride", { userAgent: `${agent} ${BOT}` });
+        }
+      };
+      const first = context.pages()[0] ?? (await context.newPage());
+      await watch(first);
+      context.on("page", (page) => void watch(page).catch(() => undefined));
+      await first.goto(startUrl, { timeout: 30_000, waitUntil: "domcontentloaded" });
+      await first.waitForTimeout(3000);
+
+      const history: string[] = [];
+      let refusals = 0;
+      let acted = 0;
+      for (let step = 1; ; step++) {
+        const page = context.pages().at(-1) ?? first;
+        if (downloads > 0) {
+          returned = await collect(id);
+          result.ended = returned ? "file" : "download-lost";
+          break;
+        }
+        const seconds = (Date.now() - began) / 1000;
+        if (seconds >= RUN_LIMITS.seconds || step > RUN_LIMITS.steps) {
+          result.ended = "limit";
+          break;
+        }
+        const { controls, frames, text, title } = await read(page);
+        if (isBotCheck(title, text)) {
+          result.botCheck = true;
+          result.ended = "bot-check";
+          break;
+        }
+        const { move, model } = await nextMove(
+          { job, values, url: page.url(), text, controls, history },
+          circling(history),
+        );
+        const note = (did: string) => {
+          history.push(did);
+          trace.push({ step, did, url: page.url().slice(0, 120), model });
+        };
+
+        if (move.move === "blocked") {
+          const quote = findQuote(move.quote ?? "", text);
+          note(`blocked: ${move.demand} “${quote ?? "NOT ON PAGE: " + move.quote}”`);
+          // Marketing copy is not a wall. We must have tried, and the page must really be asking.
+          const asking = controls.some((control) => demandOf(control) !== null);
+          if (quote && move.demand && acted > 0 && asking) {
+            result.wall = { demand: move.demand, quote: { text: quote, step } };
+            result.ended = "wall";
+            break;
+          }
+          history.push("not accepted: try the tool itself before calling it blocked");
+          if (++refusals >= 3) {
+            result.ended = "stuck";
+            break;
+          }
+          continue;
+        }
+        if (move.move === "wait") {
+          note("waited");
+          await page.waitForTimeout(5000);
+          continue;
+        }
+
+        const control = controls.find((c) => c.index === move.control);
+        // Models sometimes answer with the content instead of its name. Both are safe.
+        const typed =
+          values[move.value ?? ""] ?? Object.values(values).find((value) => value === move.value);
+        if (
+          !control ||
+          (move.move === "type" && typed === undefined) ||
+          (move.move === "upload" && !file)
+        ) {
+          note(`impossible move: ${move.move} ${move.control} ${move.value ?? ""}`);
+          if (++refusals >= 3) {
+            result.ended = "stuck";
+            break;
+          }
+          continue;
+        }
+        const action: Action =
+          move.move === "type"
+            ? { kind: "type", control, text: typed ?? "" }
+            : { kind: move.move, control };
+        const ruling = gate(action, {
+          home: startUrl,
+          approvedHosts,
+          used: { steps: step - 1, seconds, dollars: 0 },
+        });
+        if (!ruling.ok) {
+          note(
+            `refused (${ruling.why === "demand" ? ruling.demand : ruling.why}): ${move.move} “${control.label}”`,
+          );
+          if (ruling.why === "limit" || ++refusals >= 4) {
+            result.ended = ruling.why === "limit" ? "limit" : "stuck";
+            break;
+          }
+          continue;
+        }
+
+        note(
+          `${move.move} “${control.label || control.hints}”${move.value ? ` = ${move.value}` : ""}`,
+        );
+        try {
+          const place = frames[control.index];
+          if (!place) throw new Error("The control is gone");
+          await perform(page, place, action);
+          acted++;
+        } catch (error) {
+          const failed = `${history.pop()} (failed: ${String(error).split("\n")[0]?.slice(0, 90)})`;
+          trace.pop();
+          note(failed);
+        }
+        await page.waitForTimeout(3000).catch(() => undefined);
+      }
+    } catch (error) {
+      result.ended = `crashed: ${String(error).slice(0, 200)}`;
+    } finally {
+      await browser.close().catch(() => undefined);
+      // Closing the connection does not end the session, and an open session keeps costing money.
+      await anchor(`/${id}`, { method: "DELETE" });
+    }
+
+    if (returned) {
+      result.file = { name: returned.name, bytes: returned.content.length };
+      result.checks = await inspect(
+        returned.content,
+        file === "pdf"
+          ? { kind: "smaller-pdf", bytes: samplePdf().length, pages: 3, text: SAMPLE_PDF_TEXT }
+          : values.link
+            ? { kind: "qr", link: values.link }
+            : { kind: "document", words: Object.values(values) },
+      ).catch((): Check[] => []);
+    }
+    const { robots, botCheck, wall, checks } = result;
+    result.verdict = judge({
+      robots,
+      botCheck,
+      wall,
+      fileReturned: returned !== null,
+      checks,
+      limits: [],
+    });
+    result.seconds = Math.round((Date.now() - began) / 1000);
+    return result;
+  },
+});
+
+/** True when the last three moves were the same, or kept waiting. */
+function circling(history: string[]): boolean {
+  const last = history.slice(-3).map((did) => did.replace(/ \(failed.*/, ""));
+  return last.length === 3 && new Set(last).size === 1;
+}
+
+/** Lists the controls of every frame under one set of numbers. */
+async function read(page: Page) {
+  const controls: Listed[] = [];
+  const frames: { frame: Frame; index: number }[] = [];
+  for (const frame of page.frames()) {
+    const found = await Promise.race([
+      frame.evaluate(listControls).catch((error: unknown) => {
+        // Side frames may refuse us. The page itself may not, or we would be working blind.
+        if (frame === page.mainFrame()) throw error;
+        return [];
+      }),
+      new Promise<Listed[]>((done) => setTimeout(() => done([]), 4000)),
+    ]);
+    for (const control of found) {
+      frames.push({ frame, index: control.index });
+      controls.push({ ...control, index: controls.length });
+    }
+  }
+  const text = await page.evaluate(() => document.body.innerText).catch(() => "");
+  return { controls, frames, text, title: await page.title().catch(() => "") };
+}
+
+async function perform(page: Page, at: { frame: Frame; index: number }, action: Action) {
+  const handle = await at.frame.evaluateHandle(
+    (index) => (window as unknown as { __freeUntil: Element[] }).__freeUntil[index],
+    at.index,
+  );
+  const element = handle.asElement();
+  if (!element) throw new Error("The control is gone");
+  const sample = { name: "sample.pdf", mimeType: "application/pdf", buffer: samplePdf() };
+
+  if (action.kind === "type") {
+    await element.fill(action.text, { timeout: 8000 });
+  } else if (action.kind === "upload" && action.control.type === "file") {
+    await element.setInputFiles(sample);
+  } else if (action.kind === "upload") {
+    const [chooser] = await Promise.all([
+      page.waitForEvent("filechooser", { timeout: 9000 }),
+      element.click({ timeout: 8000 }),
+    ]);
+    await chooser.setFiles(sample);
+  } else {
+    await element.click({ timeout: 8000 });
+  }
+}
+
+/** Fetches the finished download from Anchor. */
+async function collect(sessionId: string): Promise<Downloaded | null> {
+  for (let tries = 0; tries < 12; tries++) {
+    const response = await anchor(`/${sessionId}/downloads`);
+    const { data } = (await response.json()) as {
+      data?: { items?: { file_link: string; suggested_file_name: string; size: number }[] };
+    };
+    const item = data?.items?.at(-1);
+    if (item && item.size > MAX_FILE_BYTES) return null;
+    if (item?.file_link.startsWith("https://api.anchorbrowser.io/")) {
+      const file = await fetch(item.file_link, {
+        headers: { "anchor-api-key": process.env.ANCHORBROWSER_API_KEY ?? "" },
+      });
+      const bytes = file.ok ? await unwrap(file) : null;
+      if (bytes && bytes.length > 0) {
+        return { name: item.suggested_file_name, content: bytes };
+      }
+    }
+    await new Promise((done) => setTimeout(done, 1500));
+  }
+  return null;
+}
+
+/** Anchor answers with a short-lived link to the file, wrapped in JSON. */
+async function unwrap(response: Response): Promise<Buffer | null> {
+  if (!response.headers.get("content-type")?.includes("json")) {
+    return Buffer.from(await response.arrayBuffer());
+  }
+  const link = (await response.text()).match(/"(https:[^"]+)"/)?.[1];
+  if (!link) return null;
+  // The link is already signed, so our key must not travel with it.
+  const file = await fetch(JSON.parse(`"${link}"`) as string, {
+    signal: AbortSignal.timeout(30_000),
+  });
+  return file.ok ? Buffer.from(await file.arrayBuffer()) : null;
+}
