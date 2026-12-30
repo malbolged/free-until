@@ -9,11 +9,11 @@
 - **Convex deployment:** giant-snake-344
 - **Components:** @convex-dev/static-hosting, @convex-dev/rate-limiter
 - **Partner stack:** convex, daytona, mastra, anchorbrowser, firecrawl, sentry
-- **Convex features:** schema, indexes, queries, mutations, internal mutations, internal actions, Node.js actions, scheduler, file storage, components
+- **Convex features:** schema, indexes, queries, mutations, internal mutations, internal actions, Node.js actions, scheduler, cron jobs, file storage, components
 - **Auth:** none
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2026-12-30T18:21:13Z
+- **Last updated:** 2026-12-30T20:21:00Z
 
 ## Partner evidence
 
@@ -118,3 +118,25 @@ lists four wrong answers we caught while testing, one of which two runs had
 agreed on. A second look is dropped once the stamp it checked changes. Convex
 features: queries, internal mutations, indexes (`convex/accuracy.ts`,
 `src/Accuracy.tsx`, `tests/accuracy.test.ts`).
+
+### 2026-12-30 - 8e0a4bf
+Redrew the whole site as a supermarket sale with a robot in it. The page opens on
+a pretend tool whose Download button never stops asking. The race is now five
+lanes, with a brick wall where each tool stopped. Results are sorted by job, free
+tools first, and live runs play on an old monitor (`src/Hero.tsx`,
+`src/Race.tsx`, `src/Results.tsx`, `src/Robot.tsx`).
+
+### 2026-12-30 - a1b27ad
+Read the terms of every tool again and removed two. PDF Candy forbids automation,
+and Sejda forbids publishing how it performs. We had missed both, and the accuracy
+page now says so. Added a new job, turning a Word file into a PDF, with tools whose
+terms allow it (`convex/lib/catalog.ts`, `convex/lib/word.ts`).
+
+### 2026-12-30 - 051c17b
+Live runs now follow the moves that worked last time, and ask the Mastra agent
+only when the page has changed. A daily cron runs every tool again. Each tool has
+its own page with photos, past stamps, a printable receipt and a way to object.
+Testing also showed that a used-up allowance is not a wall, because our browsers
+share an address with strangers. Convex features: cron jobs, scheduler, indexes,
+rate limiter component (`convex/routes.ts`, `convex/crons.ts`,
+`convex/reports.ts`, `src/Tool.tsx`).

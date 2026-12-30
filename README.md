@@ -10,10 +10,11 @@ AI suggests which button to press next. Plain, tested code decides the result.
 
 ## Two minutes with it
 
-1. Open the live site and bet on the QR code tool you think is really free.
-2. Watch the five recorded runs until the stamps land, then open a photo on any receipt.
-3. Under "Try it with your own link", send the robot to QR.io and watch it reach the wall.
-4. See the countdown on a free QR code that may stop working on 6 January.
+1. Press the big Download button. It is a pretend tool, and it keeps asking for more.
+2. Bet on a robot. Five recorded runs race for the file, and walls drop where a tool asked for something.
+3. Pick a job under "What do you need to do?" to see which tools are really free. Each has its own page with the robot's photos and a receipt you can print.
+4. Under "Now send one yourself", send the robot to QR.io and watch it reach the wall.
+5. See the countdown on a free QR code that may stop working on 6 January.
 
 | Partner        | What it does here                                            | Where                                                   |
 | -------------- | ------------------------------------------------------------ | ------------------------------------------------------- |
@@ -41,7 +42,15 @@ Every tool does the same job. You bet on the one that is really free, then watch
 
 ## Live runs
 
-Visitors can send the robot to a QR code tool with their own link. Only they can watch it, it never counts towards a public stamp, and the link, photos and code are deleted after an hour. There are 40 live runs a day, and three an hour for each visitor.
+Visitors can send the robot to a QR code tool with their own link. The robot repeats the moves that worked last time, and only asks the AI when the page has changed (`convex/lib/route.ts`). Every move still passes the safety gate. Public runs always find their own way, so two that agree are two separate answers. Only the visitor can watch, it never counts towards a public stamp, and the link, photos and code are deleted after an hour. There are 40 live runs a day, and three an hour for each visitor.
+
+## Every morning
+
+A daily job runs every tool again and starts a new race (`convex/crons.ts`). A stamp stays up if our robot has a bad day, but comes down as soon as a different one is waiting for a person. Set `DAILY_RUNS=on` to switch it on, and `LIVE_RUNS=off` to pause visitors' runs.
+
+## If a stamp is wrong
+
+Every tool's page has a form that reaches us (`convex/reports.ts`). `npx convex run reports:hide '{"slug":"goqr","hidden":true}'` takes a tool off the site while we check. We removed two tools ourselves on 30 December, after finding that their terms don't allow this.
 
 ## Run it yourself
 
