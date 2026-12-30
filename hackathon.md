@@ -7,17 +7,17 @@
 - **Repo:** https://github.com/malbolged/free-until
 - **Frontend:** Convex static hosting
 - **Convex deployment:** giant-snake-344
-- **Components:** @convex-dev/static-hosting
+- **Components:** @convex-dev/static-hosting, @convex-dev/rate-limiter
 - **Partner stack:** convex, daytona, mastra, anchorbrowser
-- **Convex features:** schema, indexes, queries, internal mutations, internal actions, Node.js actions, scheduler, file storage, components
+- **Convex features:** schema, indexes, queries, mutations, internal mutations, internal actions, Node.js actions, scheduler, file storage, components
 - **Auth:** none
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2026-12-30T01:23:37Z
+- **Last updated:** 2026-12-30T05:02:46Z
 
 ## Partner evidence
 
-- **Convex:** schema and indexes for tools, runs, receipts and verdicts; two-run rule and daily budget in mutations; live receipts; file storage; site hosting (`convex/schema.ts`, `convex/runs.ts`, `convex/receipts.ts`, `convex/convex.config.ts`)
+- **Convex:** schema and indexes for tools, runs, receipts and verdicts; two-run rule and daily budget in mutations; live receipts; races and rate-limited bets; file storage; site hosting (`convex/schema.ts`, `convex/runs.ts`, `convex/receipts.ts`, `convex/races.ts`, `convex/convex.config.ts`)
 - **Daytona:** opens each returned file in a throwaway sandbox (`convex/daytona.ts`)
 - **Mastra:** agent that suggests the next move on a page (`convex/mastra.ts`)
 - **Anchor Browser:** cloud browsers that do the job on each tool (`convex/anchor.ts`)
@@ -53,3 +53,12 @@ stamps wait for a person. Testing caught two wrong results before publication:
 help text mistaken for a wall, and a logo printed over a QR code that we first
 missed. Both now have tests. Convex features: file storage, scheduler, static
 hosting component (`convex/runs.ts`, `convex/receipts.ts`, `convex/daytona.ts`).
+
+### 2026-12-30 - 6773a61
+Added the race. Visitors bet on which of five QR code tools is really free, then
+watch the recorded runs play side by side until the stamps land. A race opens by
+itself once every result is published, and comes down if one of them changes.
+Running five tools together also exposed a bug: the AI was naming what a wall
+asked for, and gave two answers for the same sentence. Code now reads that from
+the quoted words. Convex features: mutations, rate limiter component
+(`convex/races.ts`, `src/Race.tsx`, `convex/lib/words.ts`).

@@ -15,6 +15,10 @@ AI suggests which button to press next. Plain, tested code decides the result.
 3. The returned file is opened in a throwaway sandbox.
 4. Two runs must agree. A person approves anything bad before it is shown.
 
+## The race
+
+Every tool does the same job. You bet on the one that is really free, then watch the recorded runs side by side. `npx convex run races:start '{"job":"qr"}'` sends all five off together. The race opens on the site once every result is published.
+
 ## Run it yourself
 
 ```sh
