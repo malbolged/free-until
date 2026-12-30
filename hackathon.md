@@ -8,12 +8,12 @@
 - **Frontend:** Convex static hosting
 - **Convex deployment:** giant-snake-344
 - **Components:** @convex-dev/static-hosting, @convex-dev/rate-limiter
-- **Partner stack:** convex, daytona, mastra, anchorbrowser
+- **Partner stack:** convex, daytona, mastra, anchorbrowser, firecrawl, sentry
 - **Convex features:** schema, indexes, queries, mutations, internal mutations, internal actions, Node.js actions, scheduler, file storage, components
 - **Auth:** none
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2026-12-30T06:02:25Z
+- **Last updated:** 2026-12-30T15:23:47Z
 
 ## Partner evidence
 
@@ -21,6 +21,8 @@
 - **Daytona:** opens each returned file in a throwaway sandbox (`convex/daytona.ts`)
 - **Mastra:** agent that suggests the next move on a page (`convex/mastra.ts`)
 - **Anchor Browser:** cloud browsers that do the job on each tool (`convex/anchor.ts`)
+- **Firecrawl:** reads each tool's own page for its promise, and searches for new tools that wait for a person to clear them (`convex/firecrawl.ts`, `convex/lib/claim.ts`)
+- **Sentry:** a trace for every run, with crashes and stuck robots reported (`convex/sentry.ts`)
 
 ## Log
 
@@ -84,3 +86,13 @@ Ran all five QR code tools together on the live site: two were free, one was
 free with a catch, and two hit a wall. The new race opened by itself once a
 person had approved the one new bad stamp. Added a two-minute guide and a
 sharing image (`README.md`, `index.html`).
+
+### 2026-12-30 - 296de7d
+Receipts now open with the tool's own promise, read from its page by Firecrawl.
+Plain code picks the quote and skips lines such as "free trial" or "ad-free".
+A search for new QR code tools found 20 more, which nothing runs until a person
+has read their terms. Sentry now follows every run, and its first report was a
+crash we had just caused ourselves. What a visitor types is removed before
+anything is sent. Convex features: Node.js actions, indexes
+(`convex/firecrawl.ts`, `convex/claims.ts`, `convex/sentry.ts`,
+`convex/lib/hide.ts`).

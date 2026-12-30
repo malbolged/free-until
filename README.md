@@ -15,12 +15,14 @@ AI suggests which button to press next. Plain, tested code decides the result.
 3. Under "Try it with your own link", send the robot to QR.io and watch it reach the wall.
 4. See the countdown on a free QR code that may stop working on 6 January.
 
-| Partner        | What it does here                                          | Where                                                   |
-| -------------- | ---------------------------------------------------------- | ------------------------------------------------------- |
-| Convex         | Data, live updates, scheduling, limits, photos and hosting | `convex/schema.ts`, `convex/races.ts`, `convex/live.ts` |
-| Anchor Browser | Real cloud browsers that do each job                       | `convex/anchor.ts`                                      |
-| Mastra         | An agent that suggests the next button                     | `convex/mastra.ts`                                      |
-| Daytona        | A throwaway sandbox that opens each returned file          | `convex/daytona.ts`                                     |
+| Partner        | What it does here                                            | Where                                                   |
+| -------------- | ------------------------------------------------------------ | ------------------------------------------------------- |
+| Convex         | Data, live updates, scheduling, limits, photos and hosting   | `convex/schema.ts`, `convex/races.ts`, `convex/live.ts` |
+| Anchor Browser | Real cloud browsers that do each job                         | `convex/anchor.ts`                                      |
+| Mastra         | An agent that suggests the next button                       | `convex/mastra.ts`                                      |
+| Daytona        | A throwaway sandbox that opens each returned file            | `convex/daytona.ts`                                     |
+| Firecrawl      | Quotes what each tool promises, and finds new tools to check | `convex/firecrawl.ts`                                   |
+| Sentry         | Times each part of a run and reports crashes                 | `convex/sentry.ts`                                      |
 
 ## How a result gets published
 
@@ -41,8 +43,9 @@ Visitors can send the robot to a QR code tool with their own link. Only they can
 
 ```sh
 npm install
-npx convex dev                      # set ANCHORBROWSER_API_KEY, DAYTONA_API_KEY, GOOGLE_API_KEY
+npx convex dev                      # set ANCHORBROWSER_API_KEY, DAYTONA_API_KEY, GOOGLE_API_KEY, FIRECRAWL_API_KEY; SENTRY_DSN is optional
 npx convex run runs:syncCatalog
+npx convex run firecrawl:readClaim '{"slug":"goqr"}'
 npx convex run anchor:run '{"slug":"goqr","more":1}'
 npm run dev
 ```
