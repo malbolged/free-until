@@ -89,9 +89,13 @@ export default defineSchema({
     /** Our estimate of what the browser cost. */
     dollars: v.number(),
     outcome: v.union(outcome, v.null()),
+    /** Set when a visitor asked for this run. Those never count towards a stamp. */
+    visitor: v.optional(v.string()),
+    /** The visitor's own link. Deleted after an hour. */
+    link: v.optional(v.string()),
   })
     .index("by_started", ["startedAt"])
-    .index("by_tool_and_started", ["toolId", "startedAt"]),
+    .index("by_tool_and_visitor", ["toolId", "visitor", "startedAt"]),
 
   /** One line on the receipt. */
   steps: defineTable({

@@ -15,40 +15,47 @@ const PAIR_WINDOW = 3 * DAY;
 /** Checks every rule for visiting a tool, then opens a new run. */
 export const begin = internalMutation({
   args: { slug: v.string() },
-  handler: async (ctx, { slug }) => {
-    const tool = await ctx.db
-      .query("tools")
-      .withIndex("by_slug", (q) => q.eq("slug", slug))
-      .unique();
-    if (!tool || tool.hidden) throw new Error(`No such tool: ${slug}`);
-    const cleared = await ctx.db
-      .query("clearances")
-      .withIndex("by_tool_and_checked", (q) => q.eq("toolId", tool._id))
-      .order("desc")
-      .first();
-    if (!cleared || cleared.terms === "forbidden") throw new Error(`Not cleared: ${slug}`);
-    const job = await ctx.db.get("jobs", tool.jobId);
-    if (!job) throw new Error(`No job for ${slug}`);
-
-    const now = Date.now();
-    const today = await ctx.db
-      .query("runs")
-      .withIndex("by_started", (q) => q.gte("startedAt", now - DAY))
-      .take(500);
-    const spent = today.reduce((sum, run) => sum + run.dollars, 0);
-    if (spent >= DAY_LIMIT_DOLLARS) throw new Error("Today's browser budget is used up");
-
-    const runId = await ctx.db.insert("runs", {
-      toolId: tool._id,
-      status: "running",
-      startedAt: now,
-      endedAt: null,
-      dollars: 0,
-      outcome: null,
-    });
-    return { runId, tool, job };
-  },
+  handler: async (ctx, { slug }) => await openRun(ctx, slug),
 });
+
+export async function openRun(
+  ctx: MutationCtx,
+  slug: string,
+  live: { visitor?: string; link?: string } = {},
+) {
+  const tool = await ctx.db
+    .query("tools")
+    .withIndex("by_slug", (q) => q.eq("slug", slug))
+    .unique();
+  if (!tool || tool.hidden) throw new Error(`No such tool: ${slug}`);
+  const cleared = await ctx.db
+    .query("clearances")
+    .withIndex("by_tool_and_checked", (q) => q.eq("toolId", tool._id))
+    .order("desc")
+    .first();
+  if (!cleared || cleared.terms === "forbidden") throw new Error(`Not cleared: ${slug}`);
+  const job = await ctx.db.get("jobs", tool.jobId);
+  if (!job) throw new Error(`No job for ${slug}`);
+
+  const now = Date.now();
+  const today = await ctx.db
+    .query("runs")
+    .withIndex("by_started", (q) => q.gte("startedAt", now - DAY))
+    .take(500);
+  const spent = today.reduce((sum, run) => sum + run.dollars, 0);
+  if (spent >= DAY_LIMIT_DOLLARS) throw new Error("Today's browser budget is used up");
+
+  const runId = await ctx.db.insert("runs", {
+    toolId: tool._id,
+    status: "running",
+    startedAt: now,
+    endedAt: null,
+    dollars: 0,
+    outcome: null,
+    ...live,
+  });
+  return { runId, tool, job };
+}
 
 /** Prints one line on the receipt. */
 export const print = internalMutation({
@@ -71,15 +78,18 @@ export const finish = internalMutation({
     if (!run || run.status !== "running") throw new Error("This run is not open");
     const status = outcome ? "done" : "crashed";
     await ctx.db.patch("runs", runId, { status, endedAt: Date.now(), dollars, outcome });
-    return outcome ? await decide(ctx, run.toolId) : null;
+    return outcome && !run.visitor ? await decide(ctx, run.toolId) : null;
   },
 });
 
 async function decide(ctx: MutationCtx, toolId: Id<"tools">) {
   const recent = await ctx.db
     .query("runs")
-    .withIndex("by_tool_and_started", (q) =>
-      q.eq("toolId", toolId).gte("startedAt", Date.now() - PAIR_WINDOW),
+    .withIndex("by_tool_and_visitor", (q) =>
+      q
+        .eq("toolId", toolId)
+        .eq("visitor", undefined)
+        .gte("startedAt", Date.now() - PAIR_WINDOW),
     )
     .order("desc")
     .take(20);

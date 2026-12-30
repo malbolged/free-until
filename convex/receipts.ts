@@ -61,12 +61,16 @@ export async function runBehind(ctx: QueryCtx, verdict: Doc<"verdicts">) {
 export async function printReceipt(ctx: QueryCtx, tool: Doc<"tools">, verdict: Doc<"verdicts">) {
   const run = await runBehind(ctx, verdict);
   if (!run?.outcome) return null;
+  const { stamp, step, rule, because } = verdict;
+  return await printRun(ctx, tool, run, { stamp, step, rule, because });
+}
 
+/** A receipt for one run. It has no verdict while the run is still going. */
+export async function printRun<V>(ctx: QueryCtx, tool: Doc<"tools">, run: Doc<"runs">, verdict: V) {
   const steps = await ctx.db
     .query("steps")
     .withIndex("by_run_and_number", (q) => q.eq("runId", run._id))
     .take(30);
-  const { stamp, step, rule, because } = verdict;
   const ended = run.endedAt ?? run.startedAt;
   // Waiting for a browser is our delay, so the replay clock starts when the page is open.
   const opened = steps[0]?.at ?? run.startedAt;
@@ -76,9 +80,9 @@ export async function printReceipt(ctx: QueryCtx, tool: Doc<"tools">, verdict: D
     url: tool.startUrl,
     ranAt: run.startedAt,
     seconds: Math.round((ended - run.startedAt) / 1000),
-    verdict: { stamp, step, rule, because },
-    picture: run.outcome.file?.picture ? await ctx.storage.getUrl(run.outcome.file.picture) : null,
-    checks: run.outcome.checks,
+    verdict,
+    picture: run.outcome?.file?.picture ? await ctx.storage.getUrl(run.outcome.file.picture) : null,
+    checks: run.outcome?.checks ?? [],
     lines: await Promise.all(
       steps.map(async ({ number, text, screenshot, at }) => ({
         number,

@@ -12,7 +12,7 @@ import { fileSize, printed } from "./lib/receipt";
 import { readRobots } from "./lib/robots";
 import { SAMPLE_PDF_TEXT, samplePdf } from "./lib/samples";
 import type { Check, Demand, Quote } from "./lib/stamps";
-import { demandIn, findNewQuote, isBotCheck, pictureType } from "./lib/words";
+import { demandIn, findNewQuote, isBotCheck, isCloseButton, pictureType } from "./lib/words";
 import { nextMove } from "./mastra";
 
 const API = "https://api.anchorbrowser.io/v1/sessions";
@@ -69,24 +69,38 @@ type Downloaded = { name: string; content: Buffer };
 export const run = internalAction({
   args: { slug: v.string(), more: v.optional(v.number()) },
   handler: async (ctx, { slug, more = 0 }): Promise<unknown> => {
-    const { runId, tool, job } = await ctx.runMutation(internal.runs.begin, { slug });
-    const began = Date.now();
-    const result = await attempt(ctx, runId, tool, job).catch((error: unknown) => ({
-      ended: `crashed: ${String(error).slice(0, 200)}`,
-      trace: [] as Trace[],
-      outcome: null,
-    }));
-    const dollars = BROWSER_DOLLARS + ((Date.now() - began) / 3_600_000) * HOUR_DOLLARS;
-    const { outcome, ended, trace } = result;
-    const stamp: string | null = await ctx.runMutation(internal.runs.finish, {
-      runId,
-      dollars,
-      outcome,
-    });
+    const result = await finishRun(ctx, await ctx.runMutation(internal.runs.begin, { slug }));
     if (more > 0) await ctx.scheduler.runAfter(0, internal.anchor.run, { slug, more: more - 1 });
-    return { ended, stamp, verdict: outcome?.verdict ?? null, trace };
+    return result;
   },
 });
+
+/** Runs one tool with a visitor's own link, while they watch. */
+export const live = internalAction({
+  args: { runId: v.id("runs") },
+  handler: async (ctx, { runId }): Promise<void> => {
+    await finishRun(ctx, await ctx.runQuery(internal.live.load, { runId }));
+  },
+});
+
+type Opened = { runId: Id<"runs">; tool: Doc<"tools">; job: Doc<"jobs"> };
+
+async function finishRun(ctx: ActionCtx, { runId, tool, job }: Opened) {
+  const began = Date.now();
+  const result = await attempt(ctx, runId, tool, job).catch((error: unknown) => ({
+    ended: `crashed: ${String(error).slice(0, 200)}`,
+    trace: [] as Trace[],
+    outcome: null,
+  }));
+  const dollars = BROWSER_DOLLARS + ((Date.now() - began) / 3_600_000) * HOUR_DOLLARS;
+  const { outcome, ended, trace } = result;
+  const stamp: string | null = await ctx.runMutation(internal.runs.finish, {
+    runId,
+    dollars,
+    outcome,
+  });
+  return { ended, stamp, verdict: outcome?.verdict ?? null, trace };
+}
 
 /** Does one job on one tool, and lets `judge` name the result. A null outcome is our own fault. */
 async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, job: Doc<"jobs">) {
@@ -200,7 +214,11 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
         note(`blocked: ${demand} “${quote ?? "NOT NEW ON PAGE: " + move.quote}”`);
         // Marketing copy is not a wall. We must have tried, and the page must really be asking.
         const asking = controls.some((control) => demandOf(control) !== null);
-        if (quote && demand && acted > 0 && asking && (await bringIntoView(page, quote))) {
+        const readable = async (words: string) =>
+          (await bringIntoView(page, words)) ||
+          ((await closePopup(page, startUrl, approvedHosts, print)) &&
+            (await bringIntoView(page, words)));
+        if (quote && demand && acted > 0 && asking && (await readable(quote))) {
           result.wall = { demand, quote: { text: quote, step: lines + 1 } };
           await print(`Stopped. The page asked for ${ASKED[demand]}`, page);
           result.ended = "wall";
@@ -315,6 +333,30 @@ export async function bringIntoView(page: Page, quote: string): Promise<boolean>
   } catch {
     return false;
   }
+}
+
+/** An advert may lie on top of the words. Close it the way a person would, and say so. */
+export async function closePopup(
+  page: Page,
+  home: string,
+  approvedHosts: string[],
+  print: (text: string, page: Page) => Promise<void>,
+): Promise<boolean> {
+  const { controls, frames } = await read(page);
+  const control = controls.find((c) => isCloseButton(c.label) && c.onScreen && !c.covered);
+  const place = control && frames[control.index];
+  if (!control || !place) return false;
+  const action: Action = { kind: "click", control };
+  const used = { steps: 0, seconds: 0, dollars: 0 };
+  if (!gate(action, { home, approvedHosts, used }).ok) return false;
+  try {
+    await perform(page, place, action);
+    await page.waitForTimeout(1000);
+  } catch {
+    return false;
+  }
+  await print("Closed a pop-up", page);
+  return true;
 }
 
 /** True when the last three moves were the same, or kept waiting. */
