@@ -1,9 +1,16 @@
 import { useQuery } from "convex/react";
+import { useState } from "react";
 import { api } from "../convex/_generated/api";
+import { Race } from "./Race";
 import { Receipt } from "./Receipt";
+import { voterId } from "./voter";
 
 export function App() {
+  const [voter] = useState(voterId);
   const jobs = useQuery(api.receipts.board);
+  const race = useQuery(api.races.latest, { voter });
+  // Its receipts are in the race, and showing them twice would give the answer away.
+  const others = race === undefined ? [] : jobs?.filter((job) => job.slug !== race?.job);
   return (
     <>
       <header>
@@ -15,8 +22,11 @@ export function App() {
         </p>
       </header>
       <main>
-        {jobs === undefined && <p className="note">Fetching the receipts&hellip;</p>}
-        {jobs?.map((job) => (
+        {race && <Race key={race.id} race={race} voter={voter} />}
+        {(jobs === undefined || race === undefined) && (
+          <p className="note">Fetching the receipts&hellip;</p>
+        )}
+        {others?.map((job) => (
           <section key={job.slug} aria-labelledby={job.slug}>
             <h2 id={job.slug}>{job.title}</h2>
             {job.pending > 0 && (
