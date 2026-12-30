@@ -13,11 +13,11 @@
 - **Auth:** none
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2026-12-30T05:02:46Z
+- **Last updated:** 2026-12-30T05:32:49Z
 
 ## Partner evidence
 
-- **Convex:** schema and indexes for tools, runs, receipts and verdicts; two-run rule and daily budget in mutations; live receipts; races and rate-limited bets; file storage; site hosting (`convex/schema.ts`, `convex/runs.ts`, `convex/receipts.ts`, `convex/races.ts`, `convex/convex.config.ts`)
+- **Convex:** schema and indexes for tools, runs, receipts and verdicts; two-run rule and daily budget in mutations; live receipts; races and rate-limited bets; file storage; site hosting (`convex/schema.ts`, `convex/runs.ts`, `convex/receipts.ts`, `convex/races.ts`, `convex/clocks.ts`, `convex/convex.config.ts`)
 - **Daytona:** opens each returned file in a throwaway sandbox (`convex/daytona.ts`)
 - **Mastra:** agent that suggests the next move on a page (`convex/mastra.ts`)
 - **Anchor Browser:** cloud browsers that do the job on each tool (`convex/anchor.ts`)
@@ -62,3 +62,11 @@ Running five tools together also exposed a bug: the AI was naming what a wall
 asked for, and gave two answers for the same sentence. Code now reads that from
 the quoted words. Convex features: mutations, rate limiter component
 (`convex/races.ts`, `src/Race.tsx`, `convex/lib/words.ts`).
+
+### 2026-12-30 - ad97767
+Started a seven-day test on a free QR code that a person made by hand. The tool
+says such codes last 7 days and 10 scans, so scheduled checks follow the link
+only a few times, and the link stays private until the test ends. An approved
+bad stamp can now repeat without asking again, but only for the same reason.
+Convex features: scheduler (`convex/clocks.ts`, `convex/lib/hop.ts`,
+`convex/runs.ts`).
