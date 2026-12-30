@@ -15,6 +15,7 @@ import type * as daytona from "../daytona.js";
 import type * as firecrawl from "../firecrawl.js";
 import type * as lib_catalog from "../lib/catalog.js";
 import type * as lib_claim from "../lib/claim.js";
+import type * as lib_first from "../lib/first.js";
 import type * as lib_gate from "../lib/gate.js";
 import type * as lib_hide from "../lib/hide.js";
 import type * as lib_hop from "../lib/hop.js";
@@ -47,6 +48,7 @@ declare const fullApi: ApiFromModules<{
   firecrawl: typeof firecrawl;
   "lib/catalog": typeof lib_catalog;
   "lib/claim": typeof lib_claim;
+  "lib/first": typeof lib_first;
   "lib/gate": typeof lib_gate;
   "lib/hide": typeof lib_hide;
   "lib/hop": typeof lib_hop;

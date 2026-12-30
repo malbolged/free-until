@@ -1,7 +1,9 @@
 "use node";
 import { Agent } from "@mastra/core/agent";
 import { z } from "zod";
+import { firstAnswer } from "./lib/first";
 import type { Listed } from "./lib/page";
+import { span } from "./sentry";
 
 /** Free-tier models, cheapest first. When one is out of requests we move to the next. */
 const MODELS = [
@@ -12,6 +14,9 @@ const MODELS = [
   "google/gemini-3.6-flash",
   "google/gemini-3.5-flash",
 ] as const;
+
+/** A move normally takes about five seconds. After this long we ask the next model as well. */
+const PATIENCE_MS = 8000;
 
 const INSTRUCTIONS = `You help test whether a free online tool really is free. You suggest ONE next move.
 A separate program checks your move and may refuse it. You never decide the result of the test.
@@ -86,26 +91,25 @@ export async function nextMove(
   view: View,
   careful = false,
 ): Promise<{ move: Move; model: string }> {
-  let last: unknown;
   // When the quick model goes round in circles, start with a stronger one.
   const order = careful ? [...MODELS.slice(2), ...MODELS.slice(0, 2)] : MODELS;
-  for (const model of order) {
-    const agent = new Agent({
-      id: "next-move",
-      name: "Next move",
-      instructions: INSTRUCTIONS,
-      model,
-    });
-    try {
-      const { object } = await agent.generate(describe(view), {
-        structuredOutput: { schema: Move },
-        modelSettings: { temperature: 0, maxRetries: 0 },
-        abortSignal: AbortSignal.timeout(25_000),
-      });
-      if (object) return { move: Move.parse(object), model };
-    } catch (error) {
-      last = error;
-    }
-  }
-  throw new Error(`No model answered: ${String(last).slice(0, 200)}`);
+  return await firstAnswer(
+    order,
+    (model, stop) =>
+      span("gen_ai.generate", model, async () => {
+        const agent = new Agent({
+          id: "next-move",
+          name: "Next move",
+          instructions: INSTRUCTIONS,
+          model,
+        });
+        const { object } = await agent.generate(describe(view), {
+          structuredOutput: { schema: Move },
+          modelSettings: { temperature: 0, maxRetries: 0 },
+          abortSignal: AbortSignal.any([stop, AbortSignal.timeout(25_000)]),
+        });
+        return { move: Move.parse(object), model };
+      }),
+    PATIENCE_MS,
+  );
 }
