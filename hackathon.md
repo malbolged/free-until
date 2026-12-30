@@ -13,11 +13,11 @@
 - **Auth:** none
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2026-12-30T05:32:49Z
+- **Last updated:** 2026-12-30T05:45:16Z
 
 ## Partner evidence
 
-- **Convex:** schema and indexes for tools, runs, receipts and verdicts; two-run rule and daily budget in mutations; live receipts; races and rate-limited bets; file storage; site hosting (`convex/schema.ts`, `convex/runs.ts`, `convex/receipts.ts`, `convex/races.ts`, `convex/clocks.ts`, `convex/convex.config.ts`)
+- **Convex:** schema and indexes for tools, runs, receipts and verdicts; two-run rule and daily budget in mutations; live receipts; races and rate-limited bets; file storage; site hosting (`convex/schema.ts`, `convex/runs.ts`, `convex/receipts.ts`, `convex/races.ts`, `convex/clocks.ts`, `convex/live.ts`, `convex/convex.config.ts`)
 - **Daytona:** opens each returned file in a throwaway sandbox (`convex/daytona.ts`)
 - **Mastra:** agent that suggests the next move on a page (`convex/mastra.ts`)
 - **Anchor Browser:** cloud browsers that do the job on each tool (`convex/anchor.ts`)
@@ -70,3 +70,11 @@ only a few times, and the link stays private until the test ends. An approved
 bad stamp can now repeat without asking again, but only for the same reason.
 Convex features: scheduler (`convex/clocks.ts`, `convex/lib/hop.ts`,
 `convex/runs.ts`).
+
+### 2026-12-30 - 1f5d29b
+Visitors can now send the robot off with their own link and watch each step and
+photo arrive. Live runs are private to that visitor, never count towards a
+public stamp, and their link, photos and code are deleted after an hour. The
+robot also learned to close an advert that hides what a page is asking for.
+Convex features: live queries, scheduler, file storage deletion, rate limiter
+component (`convex/live.ts`, `src/TryIt.tsx`, `convex/anchor.ts`).

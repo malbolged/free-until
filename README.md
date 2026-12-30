@@ -19,6 +19,10 @@ AI suggests which button to press next. Plain, tested code decides the result.
 
 Every tool does the same job. You bet on the one that is really free, then watch the recorded runs side by side. `npx convex run races:start '{"job":"qr"}'` sends all five off together. The race opens on the site once every result is published.
 
+## Live runs
+
+Visitors can send the robot to a QR code tool with their own link. Only they can watch it, it never counts towards a public stamp, and the link, photos and code are deleted after an hour. There are 40 live runs a day, and three an hour for each visitor.
+
 ## Run it yourself
 
 ```sh
