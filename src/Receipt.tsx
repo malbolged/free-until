@@ -33,6 +33,12 @@ export function Receipt({
         {stamped && <span>{seconds} seconds</span>}
       </p>
 
+      {receipt.says && (
+        <p className="says">
+          It says: <q>{receipt.says.quote}</q>
+        </p>
+      )}
+
       <ol>
         {lines.map((line) => (
           <li key={line.number} data-number={line.number}>

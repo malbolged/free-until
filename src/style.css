@@ -148,6 +148,12 @@ ol li a {
   color: var(--faded);
 }
 
+.says {
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px dashed var(--faded);
+}
+
 figure {
   margin: 1rem 0 0;
   text-align: center;
@@ -261,7 +267,7 @@ button.plain:hover {
     padding: 0.7rem 1rem 0.9rem;
   }
 
-  .racing :is(li:not(:last-child), li a, .when, .working, .bets),
+  .racing :is(li:not(:last-child), li a, .says, .when, .working, .bets),
   .racing .receipt:has(.stamp) ol {
     display: none;
   }
