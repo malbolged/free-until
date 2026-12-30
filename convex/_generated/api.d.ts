@@ -22,6 +22,7 @@ import type * as lib_hop from "../lib/hop.js";
 import type * as lib_judge from "../lib/judge.js";
 import type * as lib_link from "../lib/link.js";
 import type * as lib_page from "../lib/page.js";
+import type * as lib_photo from "../lib/photo.js";
 import type * as lib_receipt from "../lib/receipt.js";
 import type * as lib_robots from "../lib/robots.js";
 import type * as lib_samples from "../lib/samples.js";
@@ -55,6 +56,7 @@ declare const fullApi: ApiFromModules<{
   "lib/judge": typeof lib_judge;
   "lib/link": typeof lib_link;
   "lib/page": typeof lib_page;
+  "lib/photo": typeof lib_photo;
   "lib/receipt": typeof lib_receipt;
   "lib/robots": typeof lib_robots;
   "lib/samples": typeof lib_samples;

@@ -79,6 +79,8 @@ export function listControls(): Listed[] {
         covered:
           // An open menu often switches off the rest of the page without lying on top of it.
           style.pointerEvents === "none" ||
+          // Its menu is open already, so pressing it again would only close that menu.
+          element.matches("[aria-haspopup][aria-expanded=true]") ||
           (onTop !== null &&
             !element.contains(onTop) &&
             !onTop.contains(element) &&

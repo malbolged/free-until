@@ -51,6 +51,13 @@ describe("listControls, in a real browser", () => {
     expect(JSON.stringify(controls)).not.toContain("secret");
   });
 
+  test("a button whose menu is already open is not pressed again", async () => {
+    const button = (open: boolean) =>
+      `<button aria-haspopup="menu" aria-expanded="${open}">Download</button>`;
+    expect((await list(button(true)))[0]?.covered).toBe(true);
+    expect((await list(button(false)))[0]?.covered).toBe(false);
+  });
+
   test("says when an open menu switches off the rest of the page", async () => {
     const menu = `<div role="menuitem" style="pointer-events:auto;height:20px">PNG</div>`;
     const controls = await list(
