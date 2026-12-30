@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { DEMANDS, type Stamp } from "../convex/lib/stamps";
-import { raceLength, shownAt } from "../src/replay";
-import { asked, betResult, freeOnes, stampText, timeLeft } from "../src/words";
+import { placeAt, raceLength, shownAt } from "../src/replay";
+import { asked, betResult, freeOnes, countdown, stampText } from "../src/words";
 
 test("a wall names its step", () => {
   expect(stampText({ stamp: "WALL", step: 4 })).toBe("Wall at step 4");
@@ -47,10 +47,23 @@ test("the replay never shows a stamp before that run ended", () => {
   expect(raceLength([receipt, { lines: [], stampedAfter: 12_000 }])).toBe(12_000);
 });
 
-test("the countdown reads like speech", () => {
-  const hour = 3_600_000;
-  expect(timeLeft(167.5 * hour)).toBe("6 days 23 hours");
-  expect(timeLeft(25 * hour)).toBe("1 day 1 hour");
-  expect(timeLeft(hour)).toBe("1 hour");
-  expect(timeLeft(hour - 1)).toBe("Less than an hour");
+test("the countdown never goes below zero", () => {
+  const digits = (ms: number) => countdown(ms).map(([number]) => number);
+  expect(digits(6 * 86_400_000 + 3_723_000)).toEqual(["6", "01", "02", "03"]);
+  expect(digits(-5)).toEqual(["0", "00", "00", "00"]);
+});
+
+test("only a robot with a file crosses the finish line", () => {
+  const at = (stamp: Stamp, clock: number) =>
+    placeAt(
+      { lines: [{ after: 0 }, { after: 100 }], stampedAfter: 200, verdict: { stamp } },
+      clock,
+      5,
+    );
+  expect(at("FREE", -1)).toBe(0);
+  expect(at("FREE", 50)).toBe(0.2);
+  expect(at("FREE", 100)).toBe(1);
+  expect(at("FREE_BUT", 100)).toBe(1);
+  expect(at("WALL", Infinity)).toBe(0.4);
+  expect(at("COULDNT_TELL", Infinity)).toBe(0.4);
 });

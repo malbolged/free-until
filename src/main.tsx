@@ -1,7 +1,13 @@
 import "@fontsource/departure-mono/latin.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "@fontsource/ibm-plex-mono/latin-600.css";
-import "./style.css";
+import "@fontsource-variable/bricolage-grotesque/wght.css";
+import "./look/base.css";
+import "./look/paper.css";
+import "./look/hero.css";
+import "./look/race.css";
+import "./look/live.css";
+import "./look/pages.css";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

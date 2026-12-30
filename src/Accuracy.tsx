@@ -1,6 +1,7 @@
 import { useQuery } from "convex/react";
 import { useEffect } from "react";
 import { api } from "../convex/_generated/api";
+import { Shell } from "./Shell";
 import { day, share, stampText } from "./words";
 
 /** Wrong answers we know about. Add new ones at the top, and never remove one. */
@@ -37,45 +38,43 @@ export function Accuracy() {
   const runs = report ? report.answered + report.stuck + report.crashed : 0;
 
   return (
-    <>
-      <header>
-        <p className="name">
-          <a href="/">Free Until</a>
-        </p>
+    <Shell>
+      <header className="page">
         <h1>How often are we wrong?</h1>
         <p className="lead">
           A stamp can hurt a good tool, so here is our own receipt. The numbers are counted from the
           runs behind this site. Visitors&rsquo; private runs are left out.
         </p>
-      </header>
-      <main className="accuracy">
         {!report ? (
           <p className="note">Counting&hellip;</p>
         ) : (
+          <article className="receipt sum">
+            <h2>Free Until</h2>
+            <dl>
+              <dt>Runs</dt>
+              <dd>{runs}</dd>
+              <dt>Finished with an answer</dt>
+              <dd>{share(report.answered, runs)}</dd>
+              <dt>Got stuck or couldn&rsquo;t be sure</dt>
+              <dd>{share(report.stuck, runs)}</dd>
+              <dt>Crashed</dt>
+              <dd>{share(report.crashed, runs)}</dd>
+              <dt>Matched the run before it</dt>
+              <dd>{share(report.agreed, report.pairs)}</dd>
+            </dl>
+            <p className="total">
+              <span>Second look agrees</span>
+              <strong>
+                {agreed} of {looked.length}
+              </strong>
+            </p>
+          </article>
+        )}
+      </header>
+      <main>
+        {report && (
           <>
-            <article className="receipt sum">
-              <h2>Free Until</h2>
-              <dl>
-                <dt>Runs</dt>
-                <dd>{runs}</dd>
-                <dt>Finished with an answer</dt>
-                <dd>{share(report.answered, runs)}</dd>
-                <dt>Got stuck or couldn&rsquo;t be sure</dt>
-                <dd>{share(report.stuck, runs)}</dd>
-                <dt>Crashed</dt>
-                <dd>{share(report.crashed, runs)}</dd>
-                <dt>Matched the run before it</dt>
-                <dd>{share(report.agreed, report.pairs)}</dd>
-              </dl>
-              <p className="total">
-                <span>Second look agrees</span>
-                <strong>
-                  {agreed} of {looked.length}
-                </strong>
-              </p>
-            </article>
-
-            <section aria-labelledby="second">
+            <section className="band mint" aria-labelledby="second">
               <h2 id="second">The second look</h2>
               <p className="prose">
                 Claude, the AI that helps build this site, went through the photos behind each stamp
@@ -111,12 +110,12 @@ export function Accuracy() {
               </div>
             </section>
 
-            <section aria-labelledby="mistakes">
+            <section className="band results" aria-labelledby="mistakes">
               <h2 id="mistakes">What we got wrong</h2>
               <p className="prose">
                 All four turned up while testing, before the stamp was public.
               </p>
-              <div className="counter">
+              <div className="tickets">
                 {MISTAKES.map(({ title, what, now }) => (
                   <article key={title} className="receipt">
                     <h3>{title}</h3>
@@ -129,7 +128,7 @@ export function Accuracy() {
               </div>
             </section>
 
-            <section aria-labelledby="limits">
+            <section className="band pink" aria-labelledby="limits">
               <h2 id="limits">What this can&rsquo;t show</h2>
               <ul className="prose">
                 <li>A free way through that neither the robot nor the second look noticed.</li>
@@ -148,6 +147,6 @@ export function Accuracy() {
           </>
         )}
       </main>
-    </>
+    </Shell>
   );
 }

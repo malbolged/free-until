@@ -1,0 +1,405 @@
+/* A supermarket sale from 1987, printed today. Every band of the page is one flat colour. */
+:root {
+  --black: #15161a;
+  --paper: #fffffb;
+  --yellow: #ffd21f;
+  --deep: #f5b800;
+  --blue: #1f35d8;
+  --night: #17239c;
+  --mint: #7fe3c4;
+  --pink: #ffb3c7;
+  --red: #cf1130;
+  --green: #08713e;
+  --amber: #a34a00;
+  --faded: #595e66;
+  --till: "Departure Mono", ui-monospace, monospace;
+  --print: "IBM Plex Mono", ui-monospace, monospace;
+  --gap: clamp(1rem, 4vw, 4rem);
+  --edge: 1.5rem;
+  color: var(--black);
+  background: var(--black);
+  font:
+    400 1rem/1.5 "Bricolage Grotesque Variable",
+    system-ui,
+    sans-serif;
+  scroll-behavior: smooth;
+  scroll-padding-top: 3.5rem;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  font-size: 1.0625rem;
+  overflow-x: clip;
+  background: var(--yellow);
+}
+
+h1,
+h2,
+h3,
+.name,
+.stamp,
+.lcd,
+button,
+.button {
+  font-family: var(--till);
+  font-weight: 400;
+}
+
+h1 {
+  font-size: clamp(2.6rem, 6.2vw, 5.8rem);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: clamp(1.75rem, 3.6vw, 3rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+h3 {
+  font-size: 1.375rem;
+  line-height: 1.15;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+ol,
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--black);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
+}
+
+.note {
+  max-width: 46rem;
+  font-size: 1.125rem;
+}
+
+.note:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.small {
+  max-width: 34rem;
+  margin-top: 1rem;
+  font-size: 0.9375rem;
+}
+
+.tip {
+  margin-top: 1rem;
+}
+
+/* Chunky keys that really go down. */
+button,
+.button {
+  --lift: 5px;
+  display: inline-block;
+  padding: 0.65rem 1.1rem 0.7rem;
+  border: 3px solid var(--black);
+  background: var(--red);
+  box-shadow: var(--lift) var(--lift) 0 var(--black);
+  color: #fff;
+  font-size: 1.125rem;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    translate 0.08s,
+    box-shadow 0.08s;
+}
+
+:is(button, .button):hover {
+  translate: -1px -1px;
+  box-shadow: calc(var(--lift) + 1px) calc(var(--lift) + 1px) 0 var(--black);
+}
+
+:is(button, .button):active {
+  translate: var(--lift) var(--lift);
+  box-shadow: 0 0 0 var(--black);
+}
+
+:is(button, .button).plain {
+  background: var(--paper);
+  color: var(--black);
+}
+
+button:disabled {
+  background: var(--faded);
+  color: #fff;
+  cursor: progress;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+/* Each band tears off over the one above it. */
+.band {
+  position: relative;
+  margin-top: calc(var(--edge) * -1);
+  padding: clamp(3.5rem, 7vw, 6rem) var(--gap) calc(clamp(3.5rem, 7vw, 6rem) + var(--edge));
+  mask:
+    conic-gradient(from 135deg at top, #000 90deg, #0000 0) top / var(--edge) calc(var(--edge) / 2)
+      repeat-x,
+    linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--edge) / 2 + 1px) no-repeat;
+}
+
+.bar {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: flex;
+  gap: clamp(0.9rem, 2.4vw, 2rem);
+  align-items: center;
+  height: 3.25rem;
+  padding: 0 var(--gap);
+  background: var(--black);
+  color: #fff;
+  font-size: 1rem;
+}
+
+.bar a {
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bar a:not(.name):hover {
+  text-decoration: underline;
+}
+
+.bar .name {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin-right: auto;
+  font-size: 1.375rem;
+}
+
+.bar .robot {
+  width: 1.9rem;
+}
+
+.bar .sound {
+  --lift: 0px;
+  padding: 0.3rem 0.6rem;
+  border: 2px solid #fff;
+  background: none;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.bar .sound[aria-pressed="true"] {
+  background: var(--yellow);
+  color: var(--black);
+}
+
+.bar :focus-visible {
+  outline-color: var(--yellow);
+  box-shadow: none;
+}
+
+.foot {
+  padding-bottom: 3rem;
+  background: var(--black);
+  color: #fff;
+}
+
+.foot p {
+  max-width: 56rem;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 44rem) {
+  .bar a:not(.name) {
+    display: none;
+  }
+}
+
+/* The robot */
+.robot {
+  display: block;
+  width: 4rem;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .robot .torso {
+    animation: breathe 1.6s steps(2, jump-none) infinite;
+  }
+
+  .robot .eyes {
+    transform-origin: 8px 6px;
+    animation: blink 4.2s infinite;
+  }
+
+  .robot:is([data-mood="bonk"], [data-mood="happy"]) .eyes {
+    animation: none;
+  }
+
+  .robot[data-mood="bonk"] {
+    animation: bonk 0.5s;
+  }
+
+  .robot[data-mood="happy"] {
+    animation: jump 0.55s 3;
+  }
+
+  .robot[data-mood="puzzled"] .torso {
+    animation: tilt 1.8s steps(2, jump-none) infinite;
+  }
+
+  .robot[data-walking] .torso {
+    animation: breathe 0.24s steps(2, jump-none) infinite;
+  }
+
+  .robot[data-walking] .leg {
+    animation: stomp 0.24s steps(2, jump-none) infinite;
+  }
+
+  .robot[data-walking] .leg.other {
+    animation-delay: -0.12s;
+  }
+}
+
+@keyframes breathe {
+  to {
+    transform: translateY(0.5px);
+  }
+}
+
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes stomp {
+  to {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes tilt {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes jump {
+  40% {
+    translate: 0 -35%;
+  }
+}
+
+@keyframes bonk {
+  0% {
+    translate: 30% 0;
+  }
+  30% {
+    translate: -35% -20%;
+    rotate: -22deg;
+  }
+  60% {
+    translate: -10% 0;
+    rotate: 8deg;
+  }
+}
+
+/* The wall */
+.bricks {
+  display: block;
+  border: 3px solid var(--black);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='28'%3E%3Cpath fill='%23f6c9a8' d='M0 0h36v28H0z'/%3E%3Cpath fill='%23d63a22' d='M0 0h33v11H0zM0 14h15v11H0zM18 14h18v11H18z'/%3E%3Cpath fill='%23b32812' d='M0 8h33v3H0zM0 22h15v3H0zM18 22h18v3H18z'/%3E%3C/svg%3E")
+    0 0 / 36px 28px;
+}
+
+.confetti {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  pointer-events: none;
+}
+
+.confetti i {
+  --turn: calc(var(--n) * 137.5deg);
+  position: absolute;
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--yellow);
+  opacity: 0;
+}
+
+.confetti i:nth-child(3n) {
+  background: var(--mint);
+}
+
+.confetti i:nth-child(3n + 1) {
+  background: var(--pink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .confetti i {
+    animation: fly 1.1s cubic-bezier(0.1, 0.8, 0.4, 1) backwards;
+    animation-delay: calc(var(--n) * 12ms);
+  }
+}
+
+@keyframes fly {
+  from {
+    transform: rotate(var(--turn)) translateX(0);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--turn)) translateX(calc(5rem + var(--n) * 5px)) rotate(300deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+}
