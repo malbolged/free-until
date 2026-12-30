@@ -69,6 +69,9 @@ export function App() {
           Results describe the day of the run, using a made-up link or file.
         </p>
         <p>
+          <a href="/accuracy">How often are we wrong?</a>
+        </p>
+        <p>
           Is something wrong?{" "}
           <a href="https://github.com/malbolged/free-until/issues">Tell us on GitHub</a>, where the
           code is too.

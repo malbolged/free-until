@@ -5,6 +5,7 @@ import "./style.css";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { Accuracy } from "./Accuracy";
 import { App } from "./App";
 import { Invite } from "./Invite";
 
@@ -20,7 +21,7 @@ createRoot(root).render(
       <Invite />
     ) : (
       <ConvexProvider client={convex}>
-        <App />
+        {path === "/accuracy" ? <Accuracy /> : <App />}
       </ConvexProvider>
     )}
   </StrictMode>,

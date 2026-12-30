@@ -478,3 +478,87 @@ button:disabled {
     order: -1;
   }
 }
+
+.sum {
+  max-width: 34rem;
+  margin-top: 2.5rem;
+  font-size: 1rem;
+}
+
+.sum dl {
+  grid-template-columns: 1fr auto;
+}
+
+.sum dt {
+  font-weight: 400;
+}
+
+.sum dd {
+  margin: 0;
+  text-align: right;
+}
+
+.prose {
+  max-width: 46rem;
+  margin-top: 1rem;
+}
+
+ul.prose {
+  padding: 0;
+  border: 0;
+}
+
+ul.prose li {
+  display: list-item;
+  margin: 0 0 0.5rem 1.25rem;
+  list-style: square;
+}
+
+ul.prose li::before {
+  content: none;
+}
+
+.scroll {
+  margin-top: 1.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--paper);
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+th,
+td {
+  padding: 0.6rem 1.25rem 0.6rem 0;
+  border-bottom: 1px dashed var(--faded);
+  text-align: left;
+  vertical-align: top;
+}
+
+tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+/* On a phone each row becomes its own block, so nothing has to scroll sideways. */
+@media (max-width: 44rem) {
+  thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  tr,
+  tr > * {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  tr {
+    padding: 0.75rem 0;
+    border-bottom: 1px dashed var(--faded);
+  }
+}

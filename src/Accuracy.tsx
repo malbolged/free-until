@@ -1,0 +1,153 @@
+import { useQuery } from "convex/react";
+import { useEffect } from "react";
+import { api } from "../convex/_generated/api";
+import { day, share, stampText } from "./words";
+
+/** Wrong answers we know about. Add new ones at the top, and never remove one. */
+const MISTAKES = [
+  {
+    title: "We called Pixelcut a wall",
+    what: "The full-size picture needs an account, but a smaller free one was on the same menu. The next run found it, so the wrong stamp never went live.",
+    now: "We can’t call it a wall while a button that says “free” is still untried.",
+  },
+  {
+    title: "We gave QR.io two different reasons",
+    what: "One run said it wanted an email, the next said an account. It was the same page both times. The AI was choosing the word.",
+    now: "Plain code reads the reason from the page’s own words.",
+  },
+  {
+    title: "We called The QR Code Generator free",
+    what: "It prints its logo over a corner of the code. Our check missed that, and two runs agreed on the wrong answer. We found it just before this site opened.",
+    now: "We check every square of the code. In a clean one, each is a single colour.",
+  },
+  {
+    title: "We took help text for a wall",
+    what: "On one of our first runs, a sentence about accounts was enough to stop the robot.",
+    now: "The robot has to try the download first, and the words have to be on screen with nothing covering them.",
+  },
+];
+
+export function Accuracy() {
+  const report = useQuery(api.accuracy.report);
+  useEffect(() => {
+    document.title = "How often is Free Until wrong?";
+  }, []);
+  const looked = report?.tools.filter((tool) => tool.review) ?? [];
+  const agreed = looked.filter((tool) => tool.review?.agrees).length;
+  const runs = report ? report.answered + report.stuck + report.crashed : 0;
+
+  return (
+    <>
+      <header>
+        <p className="name">
+          <a href="/">Free Until</a>
+        </p>
+        <h1>How often are we wrong?</h1>
+        <p className="lead">
+          A stamp can hurt a good tool, so here is our own receipt. The numbers are counted from the
+          runs behind this site. Visitors&rsquo; private runs are left out.
+        </p>
+      </header>
+      <main className="accuracy">
+        {!report ? (
+          <p className="note">Counting&hellip;</p>
+        ) : (
+          <>
+            <article className="receipt sum">
+              <h2>Free Until</h2>
+              <dl>
+                <dt>Runs</dt>
+                <dd>{runs}</dd>
+                <dt>Finished with an answer</dt>
+                <dd>{share(report.answered, runs)}</dd>
+                <dt>Got stuck or couldn&rsquo;t be sure</dt>
+                <dd>{share(report.stuck, runs)}</dd>
+                <dt>Crashed</dt>
+                <dd>{share(report.crashed, runs)}</dd>
+                <dt>Matched the run before it</dt>
+                <dd>{share(report.agreed, report.pairs)}</dd>
+              </dl>
+              <p className="total">
+                <span>Second look agrees</span>
+                <strong>
+                  {agreed} of {looked.length}
+                </strong>
+              </p>
+            </article>
+
+            <section aria-labelledby="second">
+              <h2 id="second">The second look</h2>
+              <p className="prose">
+                Claude, the AI that helps build this site, went through the photos behind each stamp
+                and any picture the tool gave back. It is not the AI that guides the robot. We
+                don&rsquo;t keep returned PDFs, so for those it had only the photos and the file
+                checks.
+              </p>
+              <div className="scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Tool</th>
+                      <th scope="col">Our stamp</th>
+                      <th scope="col">Second look</th>
+                      <th scope="col">What it saw</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.tools.map(({ name, stamp, review }) => (
+                      <tr key={name}>
+                        <th scope="row">{name}</th>
+                        <td>{stampText(stamp)}</td>
+                        <td>
+                          {review
+                            ? `${review.agrees ? "Agrees" : "Disagrees"}, ${day(review.at)}`
+                            : "Not yet"}
+                        </td>
+                        <td>{review?.saw}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section aria-labelledby="mistakes">
+              <h2 id="mistakes">What we got wrong</h2>
+              <p className="prose">
+                All four turned up while testing, before the stamp was public.
+              </p>
+              <div className="counter">
+                {MISTAKES.map(({ title, what, now }) => (
+                  <article key={title} className="receipt">
+                    <h3>{title}</h3>
+                    <p className="tip">{what}</p>
+                    <p className="tip">
+                      <strong>Now:</strong> {now}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            <section aria-labelledby="limits">
+              <h2 id="limits">What this can&rsquo;t show</h2>
+              <ul className="prose">
+                <li>A free way through that neither the robot nor the second look noticed.</li>
+                <li>A tool that changed after our last run, or that works differently for you.</li>
+                <li>
+                  {report.leftOut} more tools we wanted to test. Their terms rule robots out, or we
+                  couldn&rsquo;t read them, so we never ran them.
+                </li>
+              </ul>
+              <p className="prose">
+                Found a mistake?{" "}
+                <a href="https://github.com/malbolged/free-until/issues">Tell us on GitHub</a>. We
+                will add it to this page.
+              </p>
+            </section>
+          </>
+        )}
+      </main>
+    </>
+  );
+}
