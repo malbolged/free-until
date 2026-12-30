@@ -1,6 +1,13 @@
 import type { SampleFile } from "./samples";
 
-type Tool = { slug: string; name: string; startUrl: string; termsUrl: string | null };
+type Tool = {
+  slug: string;
+  name: string;
+  startUrl: string;
+  termsUrl: string | null;
+  /** The terms let us use the result, but not show it. */
+  keepPrivate?: true;
+};
 type Job = {
   slug: string;
   title: string;
@@ -11,11 +18,11 @@ type Job = {
   tools: Tool[];
 };
 
-/** A person read these terms on this day. Tools whose terms bar robots are not listed at all. */
-export const TERMS_READ_AT = Date.UTC(2026, 11, 29);
+/** We read these terms on this day. Tools whose terms bar robots are not listed at all. */
+export const TERMS_READ_AT = Date.UTC(2026, 11, 30);
 
-/** Tools we wanted to run, but their terms rule robots out or could not be read. */
-export const LEFT_OUT = 11;
+/** Tools we wanted to run, but their terms rule robots out could not be read. */
+export const LEFT_OUT = 39;
 
 /** Every job we do and every tool we may visit. Nothing outside this list is ever run. */
 export const CATALOG: Job[] = [
@@ -66,18 +73,6 @@ export const CATALOG: Job[] = [
     file: "pdf",
     tools: [
       {
-        slug: "sejda",
-        name: "Sejda",
-        startUrl: "https://www.sejda.com/compress-pdf",
-        termsUrl: "https://www.sejda.com/terms",
-      },
-      {
-        slug: "pdf-candy",
-        name: "PDF Candy",
-        startUrl: "https://pdfcandy.com/compress-pdf.html",
-        termsUrl: "https://pdfcandy.com/terms-of-use.html",
-      },
-      {
         slug: "pdf-resizer",
         name: "PDF Resizer",
         startUrl: "https://pdfresizer.com/optimize",
@@ -94,6 +89,39 @@ export const CATALOG: Job[] = [
         name: "CloudConvert",
         startUrl: "https://cloudconvert.com/compress-pdf",
         termsUrl: "https://cloudconvert.com/terms",
+      },
+    ],
+  },
+  {
+    slug: "word-to-pdf",
+    title: "Turn a Word file into a PDF",
+    task: "Turn the sample Word file into a PDF, then download the PDF.",
+    values: {},
+    file: "word",
+    tools: [
+      {
+        slug: "cloudconvert-word",
+        name: "CloudConvert",
+        startUrl: "https://cloudconvert.com/docx-to-pdf",
+        termsUrl: "https://cloudconvert.com/terms",
+      },
+      {
+        slug: "pdf-resizer-word",
+        name: "PDF Resizer",
+        startUrl: "https://pdfresizer.com/docx-to-pdf",
+        termsUrl: null,
+      },
+      {
+        slug: "anyconv",
+        name: "AnyConv",
+        startUrl: "https://anyconv.com/docx-to-pdf-converter/",
+        termsUrl: "https://anyconv.com/terms/",
+      },
+      {
+        slug: "bigpdf",
+        name: "11zon BigPDF",
+        startUrl: "https://bigpdf.11zon.com/en/word-to-pdf/",
+        termsUrl: "https://policies.11zon.com/en/terms/",
       },
     ],
   },
@@ -115,6 +143,7 @@ export const CATALOG: Job[] = [
         name: "Removal.ai",
         startUrl: "https://removal.ai/upload/",
         termsUrl: "https://removal.ai/terms-conditions/",
+        keepPrivate: true,
       },
     ],
   },

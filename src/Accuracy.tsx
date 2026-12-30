@@ -7,6 +7,11 @@ import { day, share, stampText } from "./words";
 /** Wrong answers we know about. Add new ones at the top, and never remove one. */
 const MISTAKES = [
   {
+    title: "We ran two tools that don’t want us",
+    what: "PDF Candy’s terms forbid automation, and Sejda’s forbid publishing how it performs. We missed both when we first read them, and showed their results for a day.",
+    now: "Both are gone from the site. We read the terms of every other tool again.",
+  },
+  {
     title: "We called Pixelcut a wall",
     what: "The full-size picture needs an account, but a smaller free one was on the same menu. The next run found it, so the wrong stamp never went live.",
     now: "We can’t call it a wall while a button that says “free” is still untried.",
@@ -113,7 +118,8 @@ export function Accuracy() {
             <section className="band results" aria-labelledby="mistakes">
               <h2 id="mistakes">What we got wrong</h2>
               <p className="prose">
-                All four turned up while testing, before the stamp was public.
+                The four wrong stamps turned up while testing, before they were public. The two
+                tools with the wrong terms were on the site.
               </p>
               <div className="tickets">
                 {MISTAKES.map(({ title, what, now }) => (
