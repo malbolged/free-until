@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2026-12-30T16:01:02Z
+- **Last updated:** 2026-12-30T18:21:13Z
 
 ## Partner evidence
 
@@ -109,3 +109,12 @@ picture for size, see-through background and added marks. The first try wrongly
 called a tool walled while a smaller free file was still on offer. The two-run
 rule held it back, and code now refuses a wall while a free button is untried
 (`convex/lib/photo.ts`, `convex/daytona.ts`, `convex/lib/words.ts`).
+
+### 2026-12-30 - 71202a9
+Added an accuracy page. Stuck runs, crashes and disagreements are counted from the
+stored records, never typed in. Claude, which helps build this app, looked again
+at the photos behind all 13 published stamps and agreed with each. The page also
+lists four wrong answers we caught while testing, one of which two runs had
+agreed on. A second look is dropped once the stamp it checked changes. Convex
+features: queries, internal mutations, indexes (`convex/accuracy.ts`,
+`src/Accuracy.tsx`, `tests/accuracy.test.ts`).

@@ -31,6 +31,10 @@ AI suggests which button to press next. Plain, tested code decides the result.
 3. The returned file is opened in a throwaway sandbox.
 4. Two runs must agree. A person approves anything bad the first time it is found. The same result, for the same reason, can then repeat by itself.
 
+## How often it is wrong
+
+[/accuracy](https://giant-snake-344.convex.site/accuracy) counts every stuck run, crash and disagreement from the stored records, shows a second look at each published stamp, and lists the wrong answers we found (`convex/accuracy.ts`, `src/Accuracy.tsx`).
+
 ## The race
 
 Every tool does the same job. You bet on the one that is really free, then watch the recorded runs side by side. `npx convex run races:start '{"job":"qr"}'` sends all five off together. The race opens on the site once every result is published.
