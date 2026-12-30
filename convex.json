@@ -2,6 +2,12 @@
   "$schema": "./node_modules/convex/schemas/convex.schema.json",
   "node": {
     "nodeVersion": "24",
-    "externalPackages": ["playwright-core", "@daytona/sdk", "@mastra/core"]
+    "externalPackages": [
+      "playwright-core",
+      "@daytona/sdk",
+      "@mastra/core",
+      "@sentry/node",
+      "firecrawl"
+    ]
   }
 }
