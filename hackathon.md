@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2026-12-30T15:27:54Z
+- **Last updated:** 2026-12-30T16:01:02Z
 
 ## Partner evidence
 
@@ -101,3 +101,11 @@ anything is sent. Convex features: Node.js actions, indexes
 Sentry showed one suggestion taking two minutes, because stalled models were
 waited for one after another. The robot now asks the next model after eight
 seconds and takes the first answer (`convex/lib/first.ts`, `convex/mastra.ts`).
+
+### 2026-12-30 - a517dcf
+Added a third kind of job: removing a photo's background. We drew the photo in
+code, so we know which pixels should vanish, and Daytona measures the returned
+picture for size, see-through background and added marks. The first try wrongly
+called a tool walled while a smaller free file was still on offer. The two-run
+rule held it back, and code now refuses a wall while a free button is untried
+(`convex/lib/photo.ts`, `convex/daytona.ts`, `convex/lib/words.ts`).
