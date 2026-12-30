@@ -1,0 +1,362 @@
+.race {
+  padding-top: 3.25rem;
+  background: var(--blue);
+  color: #fff;
+}
+
+.race :focus-visible {
+  outline-color: var(--yellow);
+  box-shadow: none;
+}
+
+.loading {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: 34rem;
+  gap: 1rem;
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 2rem;
+  align-items: end;
+  justify-content: space-between;
+}
+
+.heading > div {
+  flex: 1 1 24rem;
+}
+
+.heading .note {
+  margin-top: 0.5rem;
+}
+
+.answer {
+  color: var(--yellow);
+  font-weight: 600;
+}
+
+.lanes {
+  position: relative;
+  margin-top: 1.5rem;
+  border: 4px solid var(--black);
+  box-shadow: 9px 9px 0 var(--black);
+}
+
+.lane {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  background: var(--night);
+}
+
+.lane:not(:last-of-type) {
+  border-bottom: 4px solid var(--black);
+}
+
+.lane[data-lane="0"] {
+  --suit: #ff5a3c;
+}
+.lane[data-lane="1"] {
+  --suit: #ffd21f;
+}
+.lane[data-lane="2"] {
+  --suit: #ff9ec0;
+}
+.lane[data-lane="3"] {
+  --suit: #5be0b5;
+}
+.lane[data-lane="4"] {
+  --suit: #a9b8ff;
+}
+
+.who {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  border-right: 4px solid var(--black);
+  background: var(--suit);
+  color: var(--black);
+}
+
+.who h3 {
+  font-size: 1.125rem;
+}
+
+.who p {
+  flex: none;
+  font-size: 0.9375rem;
+  text-align: right;
+}
+
+.who strong {
+  display: block;
+}
+
+.lane[data-mine] .who {
+  box-shadow: inset 0 0 0 4px #fff;
+}
+
+.bet {
+  --lift: 4px;
+  padding: 0.45rem 0.9rem;
+}
+
+.track {
+  --robot: 4rem;
+  position: relative;
+  min-height: 5.6rem;
+  background: repeating-linear-gradient(90deg, #ffffff14 0 2px, #0000 0) calc(var(--robot) / 2) 0 /
+    calc((100% - var(--robot)) / var(--squares)) 100%;
+}
+
+.finish {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: calc(var(--robot) + 1rem);
+  background: repeating-conic-gradient(#fff 0 25%, var(--black) 0 50%) 0 0 / 1.25rem 1.25rem;
+  opacity: 0.35;
+}
+
+.runner {
+  position: absolute;
+  z-index: 1;
+  bottom: 0.35rem;
+  left: calc(var(--at) * (100% - var(--robot) - 0.5rem));
+  width: var(--robot);
+  transition: left 0.45s cubic-bezier(0.3, 0, 0.3, 1);
+}
+
+.runner .robot {
+  width: 100%;
+}
+
+.runner .bricks {
+  position: absolute;
+  bottom: -0.35rem;
+  left: calc(100% + 0.25rem);
+  width: 2.2rem;
+  height: 5.6rem;
+}
+
+.did {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--at) * (100% - var(--robot) - 0.5rem) + var(--robot) + 0.9rem);
+  max-width: 17rem;
+  padding: 0.3rem 0.7rem;
+  background: var(--paper);
+  color: var(--black);
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  translate: 0 -50%;
+  overflow-wrap: anywhere;
+}
+
+.did::before {
+  position: absolute;
+  top: calc(50% - 0.4rem);
+  right: 100%;
+  border: 0.4rem solid #0000;
+  border-right-color: var(--paper);
+  content: "";
+}
+
+/* Past half way there is only room behind the robot. */
+[data-late] .did {
+  right: calc((1 - var(--at)) * (100% - var(--robot) - 0.5rem) + var(--robot) + 1.1rem);
+  left: auto;
+}
+
+[data-late] .did::before {
+  right: auto;
+  left: 100%;
+  border-color: #0000;
+  border-left-color: var(--paper);
+}
+
+.track:has(.stamp) .did {
+  display: none;
+}
+
+.track .stamp {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--at) * (100% - var(--robot) - 0.5rem) + var(--robot) + 3.4rem);
+  margin: 0;
+  background: var(--paper);
+  font-size: 1.375rem;
+  white-space: nowrap;
+  translate: 0 -50%;
+}
+
+[data-late] .stamp {
+  right: calc((1 - var(--at)) * (100% - var(--robot) - 0.5rem) + var(--robot) + 1.75rem);
+  left: auto;
+}
+
+.ready {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #15161acc;
+  color: var(--yellow);
+  font: 400 clamp(3rem, 11vw, 8rem) / 1 var(--till);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .runner .robot:not([data-mood="bonk"], [data-mood="happy"]) {
+    animation: hop 0.45s;
+  }
+
+  .runner .bricks {
+    animation: drop 0.3s cubic-bezier(0.6, 0, 1, 0.7) backwards;
+  }
+
+  .track .stamp {
+    animation: land 0.28s 0.25s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+  }
+
+  .ready {
+    animation: shout 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  [data-mode="asking"] .runner .robot {
+    animation: fidget 2.4s steps(2, jump-none) infinite;
+  }
+
+  [data-mode="asking"] .lane:nth-child(even) .robot {
+    animation-delay: -1.1s;
+  }
+
+  .lane:has(.bet:hover) .robot {
+    animation: jump 0.4s infinite;
+  }
+}
+
+@keyframes hop {
+  50% {
+    translate: 0 -45%;
+    rotate: 6deg;
+  }
+}
+
+@keyframes drop {
+  from {
+    translate: 0 -120%;
+  }
+}
+
+@keyframes land {
+  from {
+    scale: 2.6;
+    opacity: 0;
+  }
+}
+
+@keyframes shout {
+  from {
+    scale: 1.8;
+    opacity: 0;
+  }
+}
+
+@keyframes fidget {
+  to {
+    translate: 0 -4px;
+  }
+}
+
+/* On a phone the name sits on top of its lane, and all five lanes fit on one screen. */
+@media (max-width: 52rem) {
+  .race {
+    padding: 2.25rem 0.75rem 4rem;
+  }
+
+  .race h2 {
+    font-size: 1.5rem;
+  }
+
+  .heading {
+    gap: 0.75rem;
+  }
+
+  .heading .controls :is(button) {
+    padding: 0.4rem 0.7rem;
+    font-size: 1rem;
+  }
+
+  .heading .note {
+    font-size: 1rem;
+  }
+
+  .lanes {
+    margin-top: 1rem;
+  }
+
+  .heading {
+    padding-inline: 0.25rem;
+  }
+
+  .lane {
+    grid-template-columns: 1fr;
+  }
+
+  .who {
+    min-height: 2.4rem;
+    padding: 0.15rem 0.6rem;
+    border-right: 0;
+    border-bottom: 3px solid var(--black);
+  }
+
+  .who h3 {
+    font-size: 1rem;
+  }
+
+  .who strong {
+    display: inline;
+  }
+
+  .bet {
+    --lift: 3px;
+    margin-block: 0.3rem;
+    padding: 0.4rem 1.2rem;
+  }
+
+  .track {
+    --robot: 2.6rem;
+    min-height: 3.9rem;
+  }
+
+  .runner .bricks {
+    width: 1.3rem;
+    height: 3.9rem;
+  }
+
+  .did {
+    max-width: 9.5rem;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.8125rem;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .track .stamp {
+    left: calc(var(--at) * (100% - var(--robot) - 0.5rem) + var(--robot) + 2rem);
+    padding: 0.15rem 0.5rem 0.2rem;
+    border-width: 3px;
+    font-size: 1rem;
+  }
+
+  [data-late] .stamp {
+    right: calc((1 - var(--at)) * (100% - var(--robot) - 0.5rem) + var(--robot) + 1rem);
+    left: auto;
+  }
+}
