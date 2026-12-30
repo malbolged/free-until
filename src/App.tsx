@@ -4,6 +4,7 @@ import { api } from "../convex/_generated/api";
 import { Clock } from "./Clock";
 import { Race } from "./Race";
 import { Receipt } from "./Receipt";
+import { TryIt } from "./TryIt";
 import { voterId } from "./voter";
 
 export function App() {
@@ -25,6 +26,7 @@ export function App() {
       </header>
       <main>
         {race && <Race key={race.id} race={race} voter={voter} />}
+        {race !== undefined && <TryIt visitor={voter} />}
         {race !== undefined && clock && <Clock clock={clock} />}
         {(jobs === undefined || race === undefined) && (
           <p className="note">Fetching the receipts&hellip;</p>

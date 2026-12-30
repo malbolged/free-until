@@ -1,5 +1,6 @@
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../convex/_generated/api";
+import type { Verdict } from "../convex/lib/stamps";
 import { shownAt } from "./replay";
 import { asked, stampText } from "./words";
 
@@ -10,12 +11,13 @@ export function Receipt({
   receipt,
   clock,
 }: {
-  receipt: Job["receipts"][number];
+  receipt: Omit<Job["receipts"][number], "verdict"> & { verdict: Verdict | null };
   clock?: number | undefined;
 }) {
   const { name, url, ranAt, seconds, verdict, checks, picture } = receipt;
-  const { lines, stamped } = shownAt(receipt, clock ?? Infinity);
-  const whole = clock === undefined;
+  const { lines, stamped: ended } = shownAt(receipt, clock ?? Infinity);
+  const stamped = ended && verdict !== null;
+  const whole = stamped && clock === undefined;
   const ran = new Date(ranAt);
   return (
     <article className="receipt">
