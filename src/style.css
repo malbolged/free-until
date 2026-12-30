@@ -246,23 +246,37 @@ button.plain:hover {
   gap: 1.25rem;
 }
 
-/* On a phone all five must fit on one screen, so only the latest step of each is shown. */
+/* On a phone all five must fit on one screen, so each shows its latest step, then its stamp. */
 @media (max-width: 34rem) {
-  .racing {
-    gap: 0.6rem;
+  .race h2 {
+    font-size: 1.5rem;
+  }
+
+  .race .racing {
+    gap: 0.5rem;
   }
 
   .racing .receipt {
-    padding: 0.75rem 1rem 1.1rem;
+    min-height: 5.4rem;
+    padding: 0.7rem 1rem 0.9rem;
   }
 
-  .racing :is(li:not(:last-child), li a, .when, .working, .bets) {
+  .racing :is(li:not(:last-child), li a, .when, .working, .bets),
+  .racing .receipt:has(.stamp) ol {
     display: none;
   }
 
+  .racing li span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .racing .stamp {
-    margin: 0.4rem 0 0 1.75rem;
-    font-size: 1.25rem;
+    margin: 0.1rem 0 0 auto;
+    padding: 0.15rem 0.6rem 0.2rem;
+    font-size: 1.125rem;
+    rotate: -3deg;
   }
 }
 

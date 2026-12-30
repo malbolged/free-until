@@ -33,8 +33,8 @@ export function Race({ race, voter }: { race: RaceData; voter: string }) {
     return () => clearInterval(timer);
   }, [mode]);
 
-  // The race ends by itself once the last stamp has had a moment to land.
-  const over = mode === "done" || clock >= length + 1000 * SPEED;
+  // The race ends by itself a moment after the last stamp, so there is time to see all of them.
+  const over = mode === "done" || clock >= length + 3000 * SPEED;
   const asking = mode === "asking";
 
   const play = () => {
