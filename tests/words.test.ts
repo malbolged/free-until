@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { DEMANDS, type Stamp } from "../convex/lib/stamps";
 import { raceLength, shownAt } from "../src/replay";
-import { asked, betResult, freeOnes, stampText } from "../src/words";
+import { asked, betResult, freeOnes, stampText, timeLeft } from "../src/words";
 
 test("a wall names its step", () => {
   expect(stampText({ stamp: "WALL", step: 4 })).toBe("Wall at step 4");
@@ -45,4 +45,12 @@ test("the replay never shows a stamp before that run ended", () => {
   expect(shownAt(receipt, 8999)).toMatchObject({ stamped: false });
   expect(shownAt(receipt, 9000)).toEqual({ lines: receipt.lines, stamped: true });
   expect(raceLength([receipt, { lines: [], stampedAfter: 12_000 }])).toBe(12_000);
+});
+
+test("the countdown reads like speech", () => {
+  const hour = 3_600_000;
+  expect(timeLeft(167.5 * hour)).toBe("6 days 23 hours");
+  expect(timeLeft(25 * hour)).toBe("1 day 1 hour");
+  expect(timeLeft(hour)).toBe("1 hour");
+  expect(timeLeft(hour - 1)).toBe("Less than an hour");
 });

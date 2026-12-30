@@ -329,6 +329,21 @@ button.plain:hover {
   }
 }
 
+.clock .receipt {
+  max-width: 40rem;
+  margin-top: 1.5rem;
+  font-size: 1rem;
+}
+
+.left {
+  margin-bottom: 1rem;
+  font: 400 clamp(1.75rem, 7vw, 2.75rem) / 1.1 var(--till);
+}
+
+.tip {
+  margin-top: 1rem;
+}
+
 footer {
   max-width: 46rem;
   margin-top: 5rem;

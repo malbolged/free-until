@@ -1,6 +1,7 @@
 import { useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../convex/_generated/api";
+import { Clock } from "./Clock";
 import { Race } from "./Race";
 import { Receipt } from "./Receipt";
 import { voterId } from "./voter";
@@ -9,6 +10,7 @@ export function App() {
   const [voter] = useState(voterId);
   const jobs = useQuery(api.receipts.board);
   const race = useQuery(api.races.latest, { voter });
+  const clock = useQuery(api.clocks.latest);
   // Its receipts are in the race, and showing them twice would give the answer away.
   const others = race === undefined ? [] : jobs?.filter((job) => job.slug !== race?.job);
   return (
@@ -23,6 +25,7 @@ export function App() {
       </header>
       <main>
         {race && <Race key={race.id} race={race} voter={voter} />}
+        {race !== undefined && clock && <Clock clock={clock} />}
         {(jobs === undefined || race === undefined) && (
           <p className="note">Fetching the receipts&hellip;</p>
         )}
@@ -59,9 +62,9 @@ export function App() {
         </dl>
         <p>
           AI only suggests which button to press. Plain code picks the stamp, and two runs must
-          agree. A person approves every &ldquo;wall&rdquo; and &ldquo;free, but&rdquo;. We never
-          make an account, give an email or get past a robot check. Results describe the day of the
-          run, using a made-up link or file.
+          agree. A person approves each &ldquo;wall&rdquo; and &ldquo;free, but&rdquo; the first
+          time we find it. We never make an account, give an email or get past a robot check.
+          Results describe the day of the run, using a made-up link or file.
         </p>
         <p>
           Is something wrong?{" "}

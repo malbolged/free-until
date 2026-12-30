@@ -53,3 +53,14 @@ export function freeOnes(receipts: Named[], ran: string): string {
   const list = new Intl.ListFormat("en-GB").format(names);
   return `Free all the way to the download on ${ran}: ${list}.`;
 }
+
+export const day = (time: number) =>
+  new Date(time).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+
+export function timeLeft(ms: number): string {
+  const hours = Math.floor(ms / 3_600_000);
+  const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+  if (hours < 1) return "Less than an hour";
+  if (hours < 24) return count(hours, "hour");
+  return `${count(Math.floor(hours / 24), "day")} ${count(hours % 24, "hour")}`;
+}
