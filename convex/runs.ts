@@ -159,10 +159,11 @@ export const waiting = internalQuery({
           )
           .order("desc")
           .first();
-        return verdict && { tool: tool.name, ...verdict };
+        if (!verdict || verdict.stamp === "COULDNT_TELL") return null;
+        return { tool: tool.name, ...verdict };
       }),
     );
-    return found.filter((verdict) => verdict !== null && verdict.stamp !== "COULDNT_TELL");
+    return found.filter((verdict) => verdict !== null);
   },
 });
 

@@ -5,6 +5,7 @@ import {
   findNewQuote,
   findQuote,
   isBotCheck,
+  isUsedUp,
   isCloseButton,
   pictureType,
   freeWayLeft,
@@ -118,4 +119,19 @@ describe("a free way that is still open", () => {
     ];
     expect(freeWayLeft(others, [])).toBeNull();
   });
+});
+
+test("a used-up allowance is told apart from a price", () => {
+  for (const quote of [
+    "Your daily limit of 10 conversion credits exceeded. You can buy credits to continue using this service.",
+    "You have reached your free limit. Subscribe for more.",
+  ]) {
+    expect(isUsedUp(quote)).toBe(true);
+  }
+  for (const quote of [
+    "To download your QR code you need to create a free account.",
+    "Upgrade to download without limits",
+  ]) {
+    expect(isUsedUp(quote)).toBe(false);
+  }
 });

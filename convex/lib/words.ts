@@ -45,6 +45,15 @@ export function demandIn(quote: string): Demand | null {
 }
 
 /**
+ * An allowance that ran out before we came. Our browsers share their address with strangers, so
+ * this says nothing about what the tool asks of a first-time visitor.
+ */
+export const isUsedUp = (quote: string) =>
+  /\b(limit|quota|credits?|allowance|tasks?|conversions?)\b[^.?!]*\b(exceeded|reached|used up|exhausted)\b|\b(exceeded|reached|used up|run out of|ran out of)\b[^.?!]*\b(limit|quota|credits?|allowance|tasks|conversions)\b/i.test(
+    quote,
+  );
+
+/**
  * A button on screen that still offers the file for free, such as "Preview resolution, Free" next
  * to "Full resolution, Free with sign in". While there is one we have not tried, it is no wall.
  */

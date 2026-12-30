@@ -12,6 +12,7 @@ const control = (index: number, label: string, more: Partial<Listed> = {}): List
   holds: "",
   onScreen: true,
   covered: false,
+  top: 0,
   ...more,
 });
 const press: KnownMove = { move: "click", tag: "button", type: "", label: "Download", value: null };

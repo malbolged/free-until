@@ -21,6 +21,7 @@ import {
   freeWayLeft,
   isBotCheck,
   isCloseButton,
+  isUsedUp,
   pictureType,
 } from "./lib/words";
 import { nextMove } from "./mastra";
@@ -272,6 +273,11 @@ async function attempt(
         const quote = findNewQuote(move.quote ?? "", startText, text);
         // The model only points at the words. What they ask for is read by code.
         const demand = quote && demandIn(quote);
+        if (quote && isUsedUp(quote)) {
+          await print("Stopped. Someone before us had used up the free allowance", page);
+          result.ended = "used-up";
+          break;
+        }
         note(`blocked: ${demand} “${quote ?? "NOT NEW ON PAGE: " + move.quote}”`);
         // Marketing copy is not a wall. We must have tried, and the page must really be asking.
         const asking = controls.some((control) => demandOf(control) !== null);

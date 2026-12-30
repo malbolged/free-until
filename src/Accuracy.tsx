@@ -7,9 +7,14 @@ import { day, share, stampText } from "./words";
 /** Wrong answers we know about. Add new ones at the top, and never remove one. */
 const MISTAKES = [
   {
+    title: "We called CloudConvert a wall",
+    what: "It said its daily limit was used up. Our browsers share their address with strangers, so it was their limit, not a first visitor’s. We caught it on the first run, before anything was public.",
+    now: "A used-up allowance is never a wall. It counts as “couldn’t tell”.",
+  },
+  {
     title: "We ran two tools that don’t want us",
     what: "PDF Candy’s terms forbid automation, and Sejda’s forbid publishing how it performs. We missed both when we first read them, and showed their results for a day.",
-    now: "Both are gone from the site. We read the terms of every other tool again.",
+    now: "Both are gone from the site. We checked the terms of every other tool again.",
   },
   {
     title: "We called Pixelcut a wall",
@@ -118,7 +123,7 @@ export function Accuracy() {
             <section className="band results" aria-labelledby="mistakes">
               <h2 id="mistakes">What we got wrong</h2>
               <p className="prose">
-                The four wrong stamps turned up while testing, before they were public. The two
+                The five wrong stamps turned up while testing, before they were public. The two
                 tools with the wrong terms were on the site.
               </p>
               <div className="tickets">
