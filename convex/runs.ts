@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
+import { internal } from "./_generated/api";
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { CATALOG, TERMS_READ_AT } from "./lib/catalog";
 import { settle } from "./lib/judge";
@@ -8,9 +9,12 @@ import { outcome } from "./schema";
 
 /** We stop starting browsers once a day has cost this much. */
 export const DAY_LIMIT_DOLLARS = 3;
+/** The job whose tools race each other. */
+const RACE_JOB = "qr";
 const DAY = 24 * 60 * 60 * 1000;
 /** Two runs only count as a pair when they are this close together. */
 const PAIR_WINDOW = 3 * DAY;
+const KEEP_STAMP = 7 * DAY;
 
 /** Checks every rule for visiting a tool, then opens a new run. */
 export const begin = internalMutation({
@@ -101,11 +105,24 @@ async function decide(ctx: MutationCtx, toolId: Id<"tools">) {
     toolId,
     ...verdict,
     runIds: [first._id, second._id],
-    published: !needsPerson(verdict) || (await approvedBefore(ctx, toolId, verdict)),
+    published:
+      verdict.stamp === "COULDNT_TELL"
+        ? !(await stampedLately(ctx, toolId))
+        : !needsPerson(verdict) || (await approvedBefore(ctx, toolId, verdict)),
     decidedAt: Date.now(),
   });
   await openRace(ctx, toolId);
   return verdict.stamp;
+}
+
+/** While a real stamp is less than a week old, our own bad day does not replace it. */
+async function stampedLately(ctx: MutationCtx, toolId: Id<"tools">) {
+  const last = await ctx.db
+    .query("verdicts")
+    .withIndex("by_tool_and_published", (q) => q.eq("toolId", toolId).eq("published", true))
+    .order("desc")
+    .first();
+  return last !== null && last.stamp !== "COULDNT_TELL" && last.decidedAt > Date.now() - KEEP_STAMP;
 }
 
 /** Saying something bad about a tool is a person's call, not ours. */
@@ -145,7 +162,7 @@ export const waiting = internalQuery({
         return verdict && { tool: tool.name, ...verdict };
       }),
     );
-    return found.filter((verdict) => verdict !== null);
+    return found.filter((verdict) => verdict !== null && verdict.stamp !== "COULDNT_TELL");
   },
 });
 
@@ -160,10 +177,35 @@ export const approve = internalMutation({
   },
 });
 
+/** Looks at every tool again, once a day. The race job goes first, all at once. */
+export const daily = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    if (process.env.DAILY_RUNS !== "on") return;
+    let wait = 0;
+    for (const { slug, tools } of CATALOG) {
+      if (slug === RACE_JOB) {
+        await ctx.scheduler.runAfter(0, internal.races.start, { job: slug });
+        continue;
+      }
+      // One a minute stays well inside what Anchor and the free AI models allow.
+      for (const tool of tools) {
+        wait += 60_000;
+        await ctx.scheduler.runAfter(5 * 60_000 + wait, internal.anchor.run, { slug: tool.slug });
+      }
+    }
+  },
+});
+
 /** Copies the reviewed list in `lib/catalog.ts` into the database. Safe to run again. */
 export const syncCatalog = internalMutation({
   args: {},
   handler: async (ctx) => {
+    // A tool that left the list must not be run or shown again.
+    const listed = new Set(CATALOG.flatMap(({ tools }) => tools.map((tool) => tool.slug)));
+    for (const tool of await ctx.db.query("tools").take(200)) {
+      if (!listed.has(tool.slug)) await ctx.db.patch("tools", tool._id, { hidden: true });
+    }
     for (const { tools, ...job } of CATALOG) {
       const known = await ctx.db
         .query("jobs")
