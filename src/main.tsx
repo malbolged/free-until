@@ -14,6 +14,7 @@ import { createRoot } from "react-dom/client";
 import { Accuracy } from "./Accuracy";
 import { App } from "./App";
 import { Invite } from "./Invite";
+import { Tool } from "./Tool";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");
@@ -27,7 +28,13 @@ createRoot(root).render(
       <Invite />
     ) : (
       <ConvexProvider client={convex}>
-        {path === "/accuracy" ? <Accuracy /> : <App />}
+        {path === "/accuracy" ? (
+          <Accuracy />
+        ) : path.startsWith("/tool/") ? (
+          <Tool slug={path.slice("/tool/".length)} />
+        ) : (
+          <App />
+        )}
       </ConvexProvider>
     )}
   </StrictMode>,
