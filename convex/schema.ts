@@ -79,6 +79,23 @@ export default defineSchema({
     checkedAt: v.number(),
   }).index("by_tool_and_checked", ["toolId", "checkedAt"]),
 
+  /** What a tool says about being free, in its own words, read from its own page. */
+  claims: defineTable({
+    toolId: v.id("tools"),
+    quote: v.string(),
+    url: v.string(),
+    readAt: v.number(),
+  }).index("by_tool", ["toolId"]),
+
+  /** Tools a search turned up. Nothing here is ever run until a person has read the terms. */
+  finds: defineTable({
+    jobId: v.id("jobs"),
+    host: v.string(),
+    title: v.string(),
+    url: v.string(),
+    foundAt: v.number(),
+  }).index("by_job_and_host", ["jobId", "host"]),
+
   /** One attempt at one job on one tool. */
   runs: defineTable({
     toolId: v.id("tools"),

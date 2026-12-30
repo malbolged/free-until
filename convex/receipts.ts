@@ -71,6 +71,11 @@ export async function printRun<V>(ctx: QueryCtx, tool: Doc<"tools">, run: Doc<"r
     .query("steps")
     .withIndex("by_run_and_number", (q) => q.eq("runId", run._id))
     .take(30);
+  const claim = await ctx.db
+    .query("claims")
+    .withIndex("by_tool", (q) => q.eq("toolId", tool._id))
+    .order("desc")
+    .first();
   const ended = run.endedAt ?? run.startedAt;
   // Waiting for a browser is our delay, so the replay clock starts when the page is open.
   const opened = steps[0]?.at ?? run.startedAt;
@@ -78,6 +83,7 @@ export async function printRun<V>(ctx: QueryCtx, tool: Doc<"tools">, run: Doc<"r
     slug: tool.slug,
     name: tool.name,
     url: tool.startUrl,
+    says: claim && { quote: claim.quote, url: claim.url },
     ranAt: run.startedAt,
     seconds: Math.round((ended - run.startedAt) / 1000),
     verdict,

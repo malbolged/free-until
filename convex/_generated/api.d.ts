@@ -9,10 +9,14 @@
  */
 
 import type * as anchor from "../anchor.js";
+import type * as claims from "../claims.js";
 import type * as clocks from "../clocks.js";
 import type * as daytona from "../daytona.js";
+import type * as firecrawl from "../firecrawl.js";
 import type * as lib_catalog from "../lib/catalog.js";
+import type * as lib_claim from "../lib/claim.js";
 import type * as lib_gate from "../lib/gate.js";
+import type * as lib_hide from "../lib/hide.js";
 import type * as lib_hop from "../lib/hop.js";
 import type * as lib_judge from "../lib/judge.js";
 import type * as lib_link from "../lib/link.js";
@@ -27,6 +31,7 @@ import type * as mastra from "../mastra.js";
 import type * as races from "../races.js";
 import type * as receipts from "../receipts.js";
 import type * as runs from "../runs.js";
+import type * as sentry from "../sentry.js";
 
 import type {
   ApiFromModules,
@@ -36,10 +41,14 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   anchor: typeof anchor;
+  claims: typeof claims;
   clocks: typeof clocks;
   daytona: typeof daytona;
+  firecrawl: typeof firecrawl;
   "lib/catalog": typeof lib_catalog;
+  "lib/claim": typeof lib_claim;
   "lib/gate": typeof lib_gate;
+  "lib/hide": typeof lib_hide;
   "lib/hop": typeof lib_hop;
   "lib/judge": typeof lib_judge;
   "lib/link": typeof lib_link;
@@ -54,6 +63,7 @@ declare const fullApi: ApiFromModules<{
   races: typeof races;
   receipts: typeof receipts;
   runs: typeof runs;
+  sentry: typeof sentry;
 }>;
 
 /**
