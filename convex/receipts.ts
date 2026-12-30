@@ -1,3 +1,4 @@
+import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
 
@@ -26,6 +27,36 @@ export const board = query({
   },
 });
 
+/** Everything we can show about one tool. A stamp that waits for a person is never mentioned. */
+export const tool = query({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const tool = await ctx.db
+      .query("tools")
+      .withIndex("by_slug", (q) => q.eq("slug", slug))
+      .unique();
+    const receipt = tool && (await receiptOf(ctx, tool));
+    if (!tool || !receipt) return null;
+    const job = await ctx.db.get("jobs", tool.jobId);
+    const cleared = await ctx.db
+      .query("clearances")
+      .withIndex("by_tool_and_checked", (q) => q.eq("toolId", tool._id))
+      .order("desc")
+      .first();
+    const published = await ctx.db
+      .query("verdicts")
+      .withIndex("by_tool_and_published", (q) => q.eq("toolId", tool._id).eq("published", true))
+      .order("desc")
+      .take(30);
+    return {
+      receipt,
+      job: job?.title ?? "",
+      terms: cleared && { url: cleared.termsUrl, readAt: cleared.checkedAt },
+      history: published.map(({ stamp, step, decidedAt }) => ({ stamp, step, at: decidedAt })),
+    };
+  },
+});
+
 async function receiptOf(ctx: QueryCtx, tool: Doc<"tools">) {
   const verdict = await standing(ctx, tool);
   return verdict && (await printReceipt(ctx, tool, verdict));
@@ -44,6 +75,8 @@ export async function standing(ctx: QueryCtx, tool: Doc<"tools">) {
       .first();
   const [verdict, waiting] = [await latest(true), await latest(false)];
   // An old stamp must not stay up while a newer, different one waits for a person.
+  // Our robot getting stuck says nothing new about the tool, so that never takes a stamp down.
+  if (waiting?.stamp === "COULDNT_TELL") return verdict;
   if (verdict && waiting && waiting.decidedAt >= verdict.decidedAt && !sameStamp(verdict, waiting))
     return null;
   return verdict;
@@ -87,7 +120,10 @@ export async function printRun<V>(ctx: QueryCtx, tool: Doc<"tools">, run: Doc<"r
     ranAt: run.startedAt,
     seconds: Math.round((ended - run.startedAt) / 1000),
     verdict,
-    picture: run.outcome?.file?.picture ? await ctx.storage.getUrl(run.outcome.file.picture) : null,
+    picture:
+      run.outcome?.file?.picture && !tool.keepPrivate
+        ? await ctx.storage.getUrl(run.outcome.file.picture)
+        : null,
     checks: run.outcome?.checks ?? [],
     lines: await Promise.all(
       steps.map(async ({ number, text, screenshot, at }) => ({
