@@ -22,7 +22,7 @@ type Job = {
 export const TERMS_READ_AT = Date.UTC(2026, 11, 30);
 
 /** Tools we wanted to run, but their terms rule robots out could not be read. */
-export const LEFT_OUT = 39;
+export const LEFT_OUT = 37;
 
 /** Every job we do and every tool we may visit. Nothing outside this list is ever run. */
 export const CATALOG: Job[] = [

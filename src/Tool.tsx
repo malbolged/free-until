@@ -121,7 +121,8 @@ export function Tool({ slug }: { slug: string }) {
             ))}
           </ul>
           <p className="prose">
-            Each one took two runs that agreed.{" "}
+            Two runs have to agree. When they don&rsquo;t, or our robot gets stuck, we say we
+            couldn&rsquo;t tell.{" "}
             {terms?.url ? (
               <>
                 We read <a href={terms.url}>its terms</a> on {day(terms.readAt)}, and its rules for
