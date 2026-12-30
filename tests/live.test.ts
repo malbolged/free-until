@@ -118,7 +118,7 @@ describe("live runs", () => {
 
   test("refuses other jobs and bad links", async () => {
     const { start } = await setUp();
-    await expect(start(ANNA, "sejda")).rejects.toThrow("can't be tried live");
+    await expect(start(ANNA, "cloudconvert")).rejects.toThrow("can't be tried live");
     await expect(start(ANNA, "goqr", "nonsense")).rejects.toThrow("web address");
   });
 });
