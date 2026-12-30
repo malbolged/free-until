@@ -1,3 +1,4 @@
+import type { Listed } from "./page";
 import type { Demand } from "./stamps";
 
 /** The picture type, read from the file itself. Anything else is never shown on our site. */
@@ -41,6 +42,24 @@ const NOT_NEEDED = /\bno\b[^.?!]*\b(needed|required|necessary)\b|\b(without|not?
 export function demandIn(quote: string): Demand | null {
   if (NOT_NEEDED.test(quote)) return null;
   return ASKS.find(([, pattern]) => pattern.test(quote))?.[0] ?? null;
+}
+
+/**
+ * A button on screen that still offers the file for free, such as "Preview resolution, Free" next
+ * to "Full resolution, Free with sign in". While there is one we have not tried, it is no wall.
+ */
+export function freeWayLeft(controls: Listed[], history: string[]): string | null {
+  const left = controls.find(
+    ({ label, href, type, onScreen, covered }) =>
+      /\bfree\b/i.test(label) &&
+      !href &&
+      !type &&
+      onScreen &&
+      !covered &&
+      demandIn(label) === null &&
+      !history.some((did) => did.startsWith(`click “${label}”`)),
+  );
+  return left?.label ?? null;
 }
 
 /** Returns the page's own wording if the model's quote is really there, otherwise null. */

@@ -6,7 +6,11 @@ import type { Check } from "./lib/stamps";
 export type Expected =
   | { kind: "qr"; link: string }
   | { kind: "smaller-pdf"; bytes: number; pages: number; text: string }
-  | { kind: "document"; words: string[] };
+  | { kind: "document"; words: string[] }
+  /** `subject` marks the pixels that should stay. */
+  | { kind: "cutout"; photo: Buffer; subject: Buffer; width: number; height: number };
+
+const READS = { qr: "qr", "smaller-pdf": "pdf", document: "pdf", cutout: "cutout" } as const;
 
 /** Opens a file from a stranger's website inside a throwaway sandbox, never on our own server. */
 export async function inspect(file: Buffer, expected: Expected): Promise<Check[]> {
@@ -19,7 +23,11 @@ export async function inspect(file: Buffer, expected: Expected): Promise<Check[]
   try {
     await sandbox.fs.uploadFile(file, "returned");
     await sandbox.fs.uploadFile(Buffer.from(READER), "reader.py");
-    const kind = expected.kind === "qr" ? "qr" : "pdf";
+    if (expected.kind === "cutout") {
+      await sandbox.fs.uploadFile(expected.photo, "sent.png");
+      await sandbox.fs.uploadFile(expected.subject, "subject.png");
+    }
+    const kind = READS[expected.kind];
     const setup = kind === "qr" ? "pip install -q zxing-cpp >/dev/null 2>&1; " : "";
     const run = await sandbox.process.executeCommand(
       `${setup}python3 reader.py ${kind}`,
@@ -40,6 +48,15 @@ export type Facts = {
   code?: string;
   /** Squares of the code that are not one plain colour. Null when we could not measure it. */
   mixed?: number | null;
+  /** Size of a returned picture. */
+  width?: number;
+  height?: number;
+  /** How much of the background became see-through, from 0 to 1. Null when it can't be compared. */
+  cleared?: number | null;
+  /** How much of the subject is still there, from 0 to 1. */
+  kept?: number;
+  /** How much of the subject has other colours than we sent, from 0 to 1. */
+  painted?: number;
   pages?: number;
   text?: string;
 };
@@ -93,8 +110,39 @@ def mixed_squares(cv2, np, image):
         return sum(int(cell.max()) - int(cell.min()) > 90 for cell in cells)
     return None
 
+def cutout(cv2, np):
+    image = cv2.imread("returned", cv2.IMREAD_UNCHANGED)
+    if image is None:
+        return
+    if image.dtype == np.uint16:
+        image = (image // 257).astype(np.uint8)
+    height, width = image.shape[:2]
+    facts.update(opened=True, width=width, height=height, cleared=None)
+    sent, subject = cv2.imread("sent.png"), cv2.imread("subject.png", cv2.IMREAD_GRAYSCALE)
+    tall, wide = subject.shape
+    # A picture cropped to its subject no longer lines up with ours, so we don't compare it.
+    if abs(width / height - wide / tall) > 0.02:
+        return
+    image = cv2.resize(image, (wide, tall), interpolation=cv2.INTER_AREA)
+    clear = image[:, :, 3] if image.ndim == 3 and image.shape[2] == 4 else np.full((tall, wide), 255, np.uint8)
+    # Edges are a matter of taste, so only look well inside and well outside the subject.
+    near = np.ones((25, 25), np.uint8)
+    inside = cv2.erode(subject, near) > 250
+    outside = cv2.dilate(subject, near) < 5
+    colour = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR) if image.ndim == 2 else image[:, :, :3]
+    solid = inside & (clear > 200)
+    other = np.abs(colour.astype(int) - sent.astype(int)).max(2) > 60
+    facts.update(
+        cleared=float((clear[outside] < 30).mean()),
+        kept=float((clear[inside] > 200).mean()),
+        painted=float((other & solid).sum() / max(1, solid.sum())),
+    )
+
 try:
-    if sys.argv[1] == "qr":
+    if sys.argv[1] == "cutout":
+        import cv2, numpy as np
+        cutout(cv2, np)
+    elif sys.argv[1] == "qr":
         import cv2, numpy as np
         image = flat(cv2, np)
         if image is not None:
@@ -138,6 +186,8 @@ export function check(facts: Facts, bytes: number, expected: Expected): Check[] 
     return checks;
   }
 
+  if (expected.kind === "cutout") return [...checks, ...checkCutout(facts, expected)];
+
   const found = new Set(words(facts.text ?? ""));
   if (expected.kind === "document") {
     const missing = expected.words.filter((text) => !words(text).every((word) => found.has(word)));
@@ -164,5 +214,37 @@ export function check(facts: Facts, bytes: number, expected: Expected): Check[] 
       ? pass("untouched", "No text was added.")
       : fail("untouched", `Text was added: “${added.slice(0, 8).join(" ")}”.`),
   );
+  return checks;
+}
+
+function checkCutout(facts: Facts, sent: { width: number; height: number }): Check[] {
+  const { width = 0, height = 0, cleared, kept = 0, painted = 0 } = facts;
+  const checks: Check[] = [];
+  if (typeof cleared !== "number") {
+    checks.push(unknown("removed", "The picture was cropped, so we could not compare it."));
+  } else {
+    checks.push(
+      cleared > 0.998
+        ? pass("removed", "The whole background is gone.")
+        : cleared < 0.1
+          ? fail("removed", "The background is not see-through.")
+          : unknown("removed", "Something is left around the subject. We can't tell why."),
+      // Losing a piece can be an honest mistake by the tool, so it is no proof of a catch.
+      kept > 0.97
+        ? pass("whole", "The subject is all there.")
+        : unknown("whole", "Part of the subject is missing."),
+      painted < 0.005
+        ? pass("clean", "Nothing is printed over the picture.")
+        : fail("clean", "Something is printed over the picture."),
+    );
+    checks.push(
+      width >= sent.width && height >= sent.height
+        ? pass("size", `It is as large as the photo we sent: ${sent.width} × ${sent.height}.`)
+        : fail(
+            "size",
+            `It came back smaller: ${width} × ${height}, and we sent ${sent.width} × ${sent.height}.`,
+          ),
+    );
+  }
   return checks;
 }

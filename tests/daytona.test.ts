@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { check, type Expected } from "../convex/daytona";
+import { PHOTO, samplePhoto } from "../convex/lib/photo";
 
 const results = (checks: ReturnType<typeof check>) =>
   Object.fromEntries(checks.map((c) => [c.id, c.result]));
@@ -64,4 +65,34 @@ test("a document must hold what we typed", () => {
   expect(results(check({ opened: true, text: "Sample Studio" }, 1, expected))["content"]).toBe(
     "unknown",
   );
+});
+
+describe("photos without a background", () => {
+  const expected: Expected = { kind: "cutout", ...samplePhoto(), ...PHOTO };
+  const good = { opened: true, ...PHOTO, cleared: 1, kept: 1, painted: 0 };
+  const failed = (facts: object) =>
+    check({ ...good, ...facts }, 1, expected)
+      .filter((c) => c.result !== "pass")
+      .map((c) => `${c.id} ${c.result}`);
+
+  test("a clean, full-size cutout passes", () => {
+    expect(failed({})).toEqual([]);
+  });
+  test("a fake or white background fails", () => {
+    expect(failed({ cleared: 0 })).toEqual(["removed fail"]);
+  });
+  test("a smaller picture fails and says both sizes", () => {
+    const size = check({ ...good, width: 600, height: 450 }, 1, expected).at(-1);
+    expect(size).toMatchObject({ id: "size", result: "fail" });
+    expect(size?.detail).toContain("600 × 450");
+  });
+  test("a watermark fails", () => {
+    expect(failed({ painted: 0.03 })).toEqual(["clean fail"]);
+  });
+  test("clumsy cutting is unknown, never an accusation", () => {
+    expect(failed({ cleared: 0.95, kept: 0.9 })).toEqual(["removed unknown", "whole unknown"]);
+  });
+  test("a cropped picture cannot be compared", () => {
+    expect(failed({ cleared: null, width: 420, height: 440 })).toEqual(["removed unknown"]);
+  });
 });

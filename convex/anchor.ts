@@ -10,9 +10,17 @@ import { judge } from "./lib/judge";
 import { type Listed, listControls } from "./lib/page";
 import { fileSize, printed } from "./lib/receipt";
 import { readRobots } from "./lib/robots";
-import { SAMPLE_PDF_TEXT, samplePdf } from "./lib/samples";
+import { PHOTO, samplePhoto } from "./lib/photo";
+import { SAMPLE_PDF_TEXT, type SampleFile, samplePdf } from "./lib/samples";
 import type { Check, Demand, Quote } from "./lib/stamps";
-import { demandIn, findNewQuote, isBotCheck, isCloseButton, pictureType } from "./lib/words";
+import {
+  demandIn,
+  findNewQuote,
+  freeWayLeft,
+  isBotCheck,
+  isCloseButton,
+  pictureType,
+} from "./lib/words";
 import { nextMove } from "./mastra";
 import { reportRun, span, watchRun } from "./sentry";
 
@@ -234,13 +242,18 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
           (await bringIntoView(page, words)) ||
           ((await closePopup(page, startUrl, approvedHosts, print)) &&
             (await bringIntoView(page, words)));
-        if (quote && demand && acted > 0 && asking && (await readable(quote))) {
+        const free = freeWayLeft(controls, history);
+        if (quote && demand && !free && acted > 0 && asking && (await readable(quote))) {
           result.wall = { demand, quote: { text: quote, step: lines + 1 } };
           await print(`Stopped. The page asked for ${ASKED[demand]}`, page);
           result.ended = "wall";
           break;
         }
-        history.push("not accepted: try the tool itself before calling it blocked");
+        history.push(
+          free
+            ? `not accepted: “${free}” still says free, so press that first`
+            : "not accepted: try the tool itself before calling it blocked",
+        );
         if (++refusals >= 3) {
           result.ended = "stuck";
           break;
@@ -295,7 +308,7 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
       try {
         const place = frames[control.index];
         if (!place) throw new Error("The control is gone");
-        await perform(page, place, action);
+        await perform(page, place, action, file);
         acted++;
         await page.waitForTimeout(3000).catch(() => undefined);
         await print(
@@ -325,9 +338,11 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
       content,
       file === "pdf"
         ? { kind: "smaller-pdf", bytes: samplePdf().length, pages: 3, text: SAMPLE_PDF_TEXT }
-        : values.link
-          ? { kind: "qr", link: values.link }
-          : { kind: "document", words: Object.values(values) },
+        : file === "photo"
+          ? { kind: "cutout", ...samplePhoto(), ...PHOTO }
+          : values.link
+            ? { kind: "qr", link: values.link }
+            : { kind: "document", words: Object.values(values) },
     ),
   ).catch((): Check[] => []);
   const type = pictureType(returned.content);
@@ -370,7 +385,7 @@ export async function closePopup(
   const used = { steps: 0, seconds: 0, dollars: 0 };
   if (!gate(action, { home, approvedHosts, used }).ok) return false;
   try {
-    await perform(page, place, action);
+    await perform(page, place, action, null);
     await page.waitForTimeout(1000);
   } catch {
     return false;
@@ -407,14 +422,23 @@ async function read(page: Page) {
   return { controls, frames, text, title: await page.title().catch(() => "") };
 }
 
-async function perform(page: Page, at: { frame: Frame; index: number }, action: Action) {
+async function perform(
+  page: Page,
+  at: { frame: Frame; index: number },
+  action: Action,
+  file: SampleFile | null,
+) {
   const handle = await at.frame.evaluateHandle(
     (index) => (window as unknown as { __freeUntil: Element[] }).__freeUntil[index],
     at.index,
   );
   const element = handle.asElement();
   if (!element) throw new Error("The control is gone");
-  const sample = { name: "sample.pdf", mimeType: "application/pdf", buffer: samplePdf() };
+
+  const sample =
+    file === "photo"
+      ? { name: "sample.png", mimeType: "image/png", buffer: samplePhoto().photo }
+      : { name: "sample.pdf", mimeType: "application/pdf", buffer: samplePdf() };
 
   if (action.kind === "type") {
     // Clear the field, then press real keys. Some pages only react to those.

@@ -95,6 +95,27 @@ export const CATALOG: Job[] = [
     ],
   },
   {
+    slug: "cutout",
+    title: "Remove a photo background",
+    task: "Remove the background from the sample photo, then download the picture.",
+    values: {},
+    file: "photo",
+    tools: [
+      {
+        slug: "pixelcut",
+        name: "Pixelcut",
+        startUrl: "https://www.pixelcut.ai/background-remover",
+        termsUrl: "https://www.pixelcut.ai/terms",
+      },
+      {
+        slug: "removal-ai",
+        name: "Removal.ai",
+        startUrl: "https://removal.ai/upload/",
+        termsUrl: "https://removal.ai/terms-conditions/",
+      },
+    ],
+  },
+  {
     slug: "invoice",
     title: "Make an invoice",
     task: "Make a simple invoice with the listed values, then download it as a PDF.",

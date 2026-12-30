@@ -54,7 +54,7 @@ export default defineSchema({
     /** What the browser is asked to do, and the only values it may type. */
     task: v.string(),
     values: v.record(v.string(), v.string()),
-    file: v.union(v.literal("pdf"), v.null()),
+    file: v.union(v.literal("pdf"), v.literal("photo"), v.null()),
   }).index("by_slug", ["slug"]),
 
   /** One website that claims to do a job for free. */

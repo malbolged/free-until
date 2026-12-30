@@ -1,6 +1,7 @@
 import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
 import { api, internal } from "../convex/_generated/api";
+import { CATALOG } from "../convex/lib/catalog";
 import type { Stamp } from "../convex/lib/stamps";
 import schema from "../convex/schema";
 
@@ -123,6 +124,8 @@ describe("starting a run", () => {
   test("syncing the catalog twice adds nothing twice", async () => {
     const { t } = await setUp();
     await t.mutation(internal.runs.syncCatalog, {});
-    expect(await t.run((ctx) => ctx.db.query("tools").collect())).toHaveLength(11);
+    expect(await t.run((ctx) => ctx.db.query("tools").collect())).toHaveLength(
+      CATALOG.flatMap((job) => job.tools).length,
+    );
   });
 });

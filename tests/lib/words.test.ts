@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import type { Listed } from "../../convex/lib/page";
 import {
   demandIn,
   findNewQuote,
@@ -6,6 +7,7 @@ import {
   isBotCheck,
   isCloseButton,
   pictureType,
+  freeWayLeft,
 } from "../../convex/lib/words";
 
 describe("findQuote", () => {
@@ -77,5 +79,43 @@ describe("pictureType", () => {
     expect(pictureType(new Uint8Array([0xff, 0xd8, 0xff]))).toBe("image/jpeg");
     expect(pictureType(new TextEncoder().encode("<svg onload=alert(1)>"))).toBeNull();
     expect(pictureType(new Uint8Array())).toBeNull();
+  });
+});
+
+describe("a free way that is still open", () => {
+  const control = (label: string, more: Partial<Listed> = {}): Listed => ({
+    index: 0,
+    tag: "div",
+    label,
+    type: "",
+    hints: "",
+    href: null,
+    onScreen: true,
+    covered: false,
+    top: 0,
+    holds: "",
+    ...more,
+  });
+  const preview = control("Preview resolution 1080×810 Free");
+  const full = control("Full resolution 1200×900 Free with sign in");
+
+  test("the smaller free file counts, the one behind a sign-in does not", () => {
+    expect(freeWayLeft([full, preview], [])).toBe(preview.label);
+    expect(freeWayLeft([full], [])).toBeNull();
+  });
+  test("once pressed, it no longer stands in the way of a wall", () => {
+    expect(freeWayLeft([preview], [`click “${preview.label}”`])).toBeNull();
+    expect(freeWayLeft([preview], [`not accepted: “${preview.label}” still says free`])).toBe(
+      preview.label,
+    );
+  });
+  test("menus, hidden buttons and account offers don't count", () => {
+    const others = [
+      control("Free tools", { href: "https://tool.example/free" }),
+      control("Free download", { covered: true }),
+      control("Create a free account"),
+      control("Start free trial"),
+    ];
+    expect(freeWayLeft(others, [])).toBeNull();
   });
 });
