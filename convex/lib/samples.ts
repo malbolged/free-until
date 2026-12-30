@@ -1,5 +1,5 @@
 /** Files we made ourselves, for tools that need one. */
-export type SampleFile = "pdf" | "photo";
+export type SampleFile = "pdf" | "photo" | "word";
 
 /** Every word in the sample, so we can tell when a tool adds its own. */
 export const SAMPLE_PDF_TEXT = "Free Until sample, page 1 of 3, page 2 of 3, page 3 of 3";
@@ -72,3 +72,7 @@ export function samplePdf(): Buffer {
   );
   return Buffer.concat(parts);
 }
+
+/** Every word in the sample Word file. */
+export const SAMPLE_WORD_TEXT =
+  "Free Until sample letter. Dear reader, this file was made by hand. If you can read this line, the text survived.";
