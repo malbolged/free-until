@@ -5,6 +5,8 @@ export type Listed = Control & {
   index: number;
   tag: string;
   onScreen: boolean;
+  /** Something else, such as an open menu, sits on top of it. */
+  covered: boolean;
   top: number;
   holds: string;
 };
@@ -62,6 +64,8 @@ export function listControls(): Listed[] {
         .slice(0, 80);
       if (!label && !field) continue;
 
+      const onTop = root.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+
       listed.push({
         index: store.__freeUntil.length,
         tag: element.tagName.toLowerCase(),
@@ -72,6 +76,7 @@ export function listControls(): Listed[] {
           .join(" "),
         href: element.tagName === "A" ? (element as HTMLAnchorElement).href : null,
         onScreen: box.bottom > 0 && box.top < innerHeight,
+        covered: onTop !== null && !element.contains(onTop) && !onTop.contains(element),
         top: Math.round(box.top),
         // Never read a password field, even an empty one.
         holds:

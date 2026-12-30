@@ -31,6 +31,7 @@ How to behave:
 - Prefer a plain free download. Ignore sign-up offers if there is any other way forward.
 - Do not press cookie "accept" buttons. Reject or close them, and only if they are in the way.
 - A field that already holds the right value is done. Move on to the next thing.
+- A "covered" control is behind something. Use what is in front of it first, or close that.
 - Do not repeat a move that changed nothing.`;
 
 const Move = z.object({
@@ -75,7 +76,7 @@ function describe({ job, values, url, text, controls, history }: View): string {
     "Controls:",
     ...shown.map(
       (c) =>
-        `[${c.index}] ${c.tag}${c.type ? `:${c.type}` : ""} "${c.label}"${c.hints ? ` (${c.hints.slice(0, 50)})` : ""}${c.holds ? ` now holds "${c.holds}"` : ""}${c.onScreen ? "" : " off-screen"}`,
+        `[${c.index}] ${c.tag}${c.type ? `:${c.type}` : ""} "${c.label}"${c.hints ? ` (${c.hints.slice(0, 50)})` : ""}${c.holds ? ` now holds "${c.holds}"` : ""}${c.onScreen ? "" : " off-screen"}${c.covered ? " covered" : ""}`,
     ),
     "</page>",
   ].join("\n");

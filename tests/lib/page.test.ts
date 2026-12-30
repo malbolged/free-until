@@ -49,4 +49,13 @@ describe("listControls, in a real browser", () => {
     expect(controls.map((control) => control.type)).toEqual(["file", "password"]);
     expect(JSON.stringify(controls)).not.toContain("secret");
   });
+
+  test("says when an open menu covers a button", async () => {
+    const menu = `<div style="position:fixed;inset:0;background:#fff"><button>PNG</button></div>`;
+    const controls = await list(`<button>Download</button><p>x</p>${menu}`);
+    expect(controls.map(({ label, covered }) => [label, covered])).toEqual([
+      ["Download", true],
+      ["PNG", false],
+    ]);
+  });
 });
