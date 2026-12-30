@@ -12,7 +12,7 @@ import { fileSize, printed } from "./lib/receipt";
 import { readRobots } from "./lib/robots";
 import { SAMPLE_PDF_TEXT, samplePdf } from "./lib/samples";
 import type { Check, Demand, Quote } from "./lib/stamps";
-import { findNewQuote, isBotCheck, pictureType } from "./lib/words";
+import { demandIn, findNewQuote, isBotCheck, pictureType } from "./lib/words";
 import { nextMove } from "./mastra";
 
 const API = "https://api.anchorbrowser.io/v1/sessions";
@@ -195,12 +195,14 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
 
       if (move.move === "blocked") {
         const quote = findNewQuote(move.quote ?? "", startText, text);
-        note(`blocked: ${move.demand} “${quote ?? "NOT NEW ON PAGE: " + move.quote}”`);
+        // The model only points at the words. What they ask for is read by code.
+        const demand = quote && demandIn(quote);
+        note(`blocked: ${demand} “${quote ?? "NOT NEW ON PAGE: " + move.quote}”`);
         // Marketing copy is not a wall. We must have tried, and the page must really be asking.
         const asking = controls.some((control) => demandOf(control) !== null);
-        if (quote && move.demand && acted > 0 && asking && (await bringIntoView(page, quote))) {
-          result.wall = { demand: move.demand, quote: { text: quote, step: lines + 1 } };
-          await print(`Stopped. The page asked for ${ASKED[move.demand]}`, page);
+        if (quote && demand && acted > 0 && asking && (await bringIntoView(page, quote))) {
+          result.wall = { demand, quote: { text: quote, step: lines + 1 } };
+          await print(`Stopped. The page asked for ${ASKED[demand]}`, page);
           result.ended = "wall";
           break;
         }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { findNewQuote, findQuote, isBotCheck, pictureType } from "../../convex/lib/words";
+import { demandIn, findNewQuote, findQuote, isBotCheck, pictureType } from "../../convex/lib/words";
 
 describe("findQuote", () => {
   const page = "Your file is ready.\n  Create a free\taccount to download it.";
@@ -34,6 +34,24 @@ describe("findNewQuote", () => {
   });
   test("refuses help text that was there from the start", () => {
     expect(findNewQuote("need a free account", help, `${help} Something else`)).toBeNull();
+  });
+});
+
+describe("demandIn", () => {
+  test.each([
+    ["To download your QR code you need to create a free account.", "account"],
+    ["Sign up with your email to download", "account"],
+    ["Your free QR code will be sent to your email", "email"],
+    ["Enter your card number to start your free trial", "card"],
+    ["Upgrade to Premium to download", "payment"],
+    ["Confirm your phone number", "phone"],
+  ])("%s", (quote, demand) => {
+    expect(demandIn(quote)).toBe(demand);
+  });
+  test("finds nothing when nothing is asked for", () => {
+    expect(demandIn("No sign up needed")).toBeNull();
+    expect(demandIn("Download without an account")).toBeNull();
+    expect(demandIn("Something went wrong")).toBeNull();
   });
 });
 

@@ -2,7 +2,6 @@
 import { Agent } from "@mastra/core/agent";
 import { z } from "zod";
 import type { Listed } from "./lib/page";
-import { DEMANDS } from "./lib/stamps";
 
 /** Free-tier models, cheapest first. When one is out of requests we move to the next. */
 const MODELS = [
@@ -37,7 +36,6 @@ const Move = z.object({
   move: z.enum(["upload", "type", "click", "wait", "blocked"]),
   control: z.number().int().nullable(),
   value: z.string().nullable(),
-  demand: z.enum(DEMANDS).nullable(),
   quote: z.string().nullable(),
   why: z.string(),
 });

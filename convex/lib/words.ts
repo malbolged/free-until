@@ -1,3 +1,5 @@
+import type { Demand } from "./stamps";
+
 /** The picture type, read from the file itself. Anything else is never shown on our site. */
 export function pictureType(file: Uint8Array): "image/png" | "image/jpeg" | null {
   if (file[0] === 0x89 && file[1] === 0x50 && file[2] === 0x4e && file[3] === 0x47) {
@@ -18,6 +20,21 @@ export function isBotCheck(title: string, text: string): boolean {
     ) ||
     (short && /access denied|just a moment|attention required|request blocked/i.test(head))
   );
+}
+
+const ASKS: [Demand, RegExp][] = [
+  ["account", /\b(account|register|registration|log ?in|sign ?(up|in))\b/i],
+  ["card", /\b(credit|debit|bank) card\b|\bcard (number|details)\b/i],
+  ["payment", /\b(pay|payment|purchase|buy|subscribe|subscription|upgrade|premium|trial)\b/i],
+  ["phone", /\b(phone|mobile) number\b/i],
+  ["email", /\be-?mail\b/i],
+];
+const NOT_NEEDED = /\bno\b[^.?!]*\b(needed|required|necessary)\b|\b(without|not? need)\b/i;
+
+/** What a quoted sentence asks for. The same words always give the same answer. */
+export function demandIn(quote: string): Demand | null {
+  if (NOT_NEEDED.test(quote)) return null;
+  return ASKS.find(([, pattern]) => pattern.test(quote))?.[0] ?? null;
 }
 
 /** Returns the page's own wording if the model's quote is really there, otherwise null. */
