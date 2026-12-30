@@ -4,6 +4,7 @@ import { components, internal } from "./_generated/api";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
 import { cleanLink } from "./lib/link";
 import { printRun } from "./receipts";
+import { movesFor } from "./routes";
 import { openRun } from "./runs";
 
 /** The job visitors may try with a link of their own. */
@@ -39,6 +40,9 @@ export const start = mutation({
   args: { visitor: v.string(), tool: v.string(), link: v.string() },
   handler: async (ctx, { visitor, tool: slug, link: typed }) => {
     if (!/^[0-9a-f-]{36}$/.test(visitor)) throw new ConvexError("Bad visitor id");
+    if (process.env.LIVE_RUNS === "off") {
+      throw new ConvexError("Live runs are paused. The race is still here.");
+    }
     const link = cleanLink(typed);
     if (!link) throw new ConvexError("That does not look like a web address.");
 
@@ -81,7 +85,8 @@ export const load = internalQuery({
     const tool = run && (await ctx.db.get("tools", run.toolId));
     const job = tool && (await ctx.db.get("jobs", tool.jobId));
     if (!run?.link || !tool || !job) throw new Error("Not a live run");
-    return { runId, tool, job: { ...job, values: { link: run.link } } };
+    const route = await movesFor(ctx, tool._id);
+    return { runId, tool, job: { ...job, values: { link: run.link } }, route };
   },
 });
 

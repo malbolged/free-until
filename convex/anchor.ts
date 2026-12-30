@@ -11,7 +11,9 @@ import { type Listed, listControls } from "./lib/page";
 import { fileSize, printed } from "./lib/receipt";
 import { readRobots } from "./lib/robots";
 import { PHOTO, samplePhoto } from "./lib/photo";
-import { SAMPLE_PDF_TEXT, type SampleFile, samplePdf } from "./lib/samples";
+import { type KnownMove, recall } from "./lib/route";
+import { SAMPLE_PDF_TEXT, SAMPLE_WORD_TEXT, type SampleFile, samplePdf } from "./lib/samples";
+import { sampleWord } from "./lib/word";
 import type { Check, Demand, Quote } from "./lib/stamps";
 import {
   demandIn,
@@ -92,18 +94,25 @@ export const live = internalAction({
   },
 });
 
-type Opened = { runId: Id<"runs">; tool: Doc<"tools">; job: Doc<"jobs"> };
+type Opened = {
+  runId: Id<"runs">;
+  tool: Doc<"tools">;
+  job: Doc<"jobs">;
+  /** The moves that worked last time. Only visitors' runs use them. */
+  route?: KnownMove[];
+};
 
 const finishRun = (ctx: ActionCtx, opened: Opened) =>
   watchRun(opened.tool.slug, () => complete(ctx, opened));
 
-async function complete(ctx: ActionCtx, { runId, tool, job }: Opened) {
+async function complete(ctx: ActionCtx, { runId, tool, job, route }: Opened) {
   const began = Date.now();
-  const result = await attempt(ctx, runId, tool, job).catch((error: unknown) => ({
+  const result = await attempt(ctx, runId, tool, job, route).catch((error: unknown) => ({
     ended: `crashed: ${String(error).slice(0, 200)}`,
     error,
     trace: [] as Trace[],
     outcome: null,
+    taken: [] as KnownMove[],
   }));
   const dollars = BROWSER_DOLLARS + ((Date.now() - began) / 3_600_000) * HOUR_DOLLARS;
   const { outcome, ended, trace, error } = result;
@@ -114,6 +123,10 @@ async function complete(ctx: ActionCtx, { runId, tool, job }: Opened) {
     error,
     secrets: Object.values(job.values),
   });
+  // Two public runs must each find their own way, so routes only ever come from them.
+  if (!route && (ended === "file" || ended === "wall")) {
+    await ctx.runMutation(internal.routes.save, { toolId: tool._id, moves: result.taken });
+  }
   const stamp: string | null = await ctx.runMutation(internal.runs.finish, {
     runId,
     dollars,
@@ -123,11 +136,19 @@ async function complete(ctx: ActionCtx, { runId, tool, job }: Opened) {
 }
 
 /** Does one job on one tool, and lets `judge` name the result. A null outcome is our own fault. */
-async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, job: Doc<"jobs">) {
+async function attempt(
+  ctx: ActionCtx,
+  runId: Id<"runs">,
+  tool: Doc<"tools">,
+  job: Doc<"jobs">,
+  route: KnownMove[] = [],
+) {
   const { startUrl, approvedHosts } = tool;
   const { values, file } = job;
   const began = Date.now();
   const trace: Trace[] = [];
+  /** What we really did, in order, so the next visitor does not have to wait for the AI. */
+  const taken: KnownMove[] = [];
   let lines = 0;
   const print = async (text: string, page?: Page) => {
     const picture = await page
@@ -153,6 +174,7 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
     ended: result.ended,
     error: result.error,
     trace,
+    taken,
     outcome: result.ended.startsWith("crashed")
       ? null
       : {
@@ -202,6 +224,7 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
     const { text: startText } = await read(first);
     let refusals = 0;
     let acted = 0;
+    let following = route.length > 0;
     for (let step = 1; ; step++) {
       const page = context.pages().at(-1) ?? first;
       if (downloads > 0) {
@@ -220,12 +243,26 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
         result.ended = "bot-check";
         break;
       }
-      const { move, model } = await span("gen_ai.invoke_agent", "Mastra next move", () =>
-        nextMove(
-          { job: job.task, values, url: page.url(), text, controls, history },
-          circling(history),
-        ),
-      );
+      // Follow the known route for as long as the page looks the same. After that, ask.
+      let known = following ? recall(route[taken.length], controls) : null;
+      if (following && !known && route[taken.length]) {
+        await page.waitForTimeout(2500);
+        const again = await read(page);
+        known = recall(route[taken.length], again.controls);
+        if (known) {
+          controls.splice(0, controls.length, ...again.controls);
+          frames.splice(0, frames.length, ...again.frames);
+        }
+      }
+      if (!known) following = false;
+      const { move, model } = known
+        ? { move: known, model: "known route" }
+        : await span("gen_ai.invoke_agent", "Mastra next move", () =>
+            nextMove(
+              { job: job.task, values, url: page.url(), text, controls, history },
+              circling(history),
+            ),
+          );
       const note = (did: string) => {
         history.push(did);
         trace.push({ step, did, url: page.url().slice(0, 120), model });
@@ -310,6 +347,9 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
         if (!place) throw new Error("The control is gone");
         await perform(page, place, action, file);
         acted++;
+        const value = Object.keys(values).find((name) => values[name] === typed) ?? null;
+        const { tag, type, label } = control;
+        taken.push({ move: move.move, tag, type, label, value: typed ? value : null });
         await page.waitForTimeout(3000).catch(() => undefined);
         await print(
           printed(action, action.kind === "type" ? nameOf(values, action.text) : null),
@@ -340,9 +380,11 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
         ? { kind: "smaller-pdf", bytes: samplePdf().length, pages: 3, text: SAMPLE_PDF_TEXT }
         : file === "photo"
           ? { kind: "cutout", ...samplePhoto(), ...PHOTO }
-          : values.link
-            ? { kind: "qr", link: values.link }
-            : { kind: "document", words: Object.values(values) },
+          : file === "word"
+            ? { kind: "same-text", text: SAMPLE_WORD_TEXT }
+            : values.link
+              ? { kind: "qr", link: values.link }
+              : { kind: "document", words: Object.values(values) },
     ),
   ).catch((): Check[] => []);
   const type = pictureType(returned.content);
@@ -422,6 +464,16 @@ async function read(page: Page) {
   return { controls, frames, text, title: await page.title().catch(() => "") };
 }
 
+const SAMPLES: Record<SampleFile, () => { name: string; mimeType: string; buffer: Buffer }> = {
+  pdf: () => ({ name: "sample.pdf", mimeType: "application/pdf", buffer: samplePdf() }),
+  photo: () => ({ name: "sample.png", mimeType: "image/png", buffer: samplePhoto().photo }),
+  word: () => ({
+    name: "sample.docx",
+    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    buffer: sampleWord(),
+  }),
+};
+
 async function perform(
   page: Page,
   at: { frame: Frame; index: number },
@@ -435,10 +487,7 @@ async function perform(
   const element = handle.asElement();
   if (!element) throw new Error("The control is gone");
 
-  const sample =
-    file === "photo"
-      ? { name: "sample.png", mimeType: "image/png", buffer: samplePhoto().photo }
-      : { name: "sample.pdf", mimeType: "application/pdf", buffer: samplePdf() };
+  const sample = SAMPLES[file ?? "pdf"]();
 
   if (action.kind === "type") {
     // Clear the field, then press real keys. Some pages only react to those.

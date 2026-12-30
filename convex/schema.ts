@@ -38,6 +38,15 @@ export const outcome = v.object({
   verdict,
 });
 
+/** One move of a route that worked. Used by `lib/route.ts`. */
+export const knownMove = v.object({
+  move: v.union(v.literal("click"), v.literal("type"), v.literal("upload")),
+  tag: v.string(),
+  type: v.string(),
+  label: v.string(),
+  value: v.union(v.string(), v.null()),
+});
+
 /** Where a short link led when we followed it. Worked out in `lib/hop.ts`. */
 export const hop = v.union(
   v.literal("working"),
@@ -54,7 +63,7 @@ export default defineSchema({
     /** What the browser is asked to do, and the only values it may type. */
     task: v.string(),
     values: v.record(v.string(), v.string()),
-    file: v.union(v.literal("pdf"), v.literal("photo"), v.null()),
+    file: v.union(v.literal("pdf"), v.literal("photo"), v.literal("word"), v.null()),
   }).index("by_slug", ["slug"]),
 
   /** One website that claims to do a job for free. */
@@ -66,6 +75,8 @@ export default defineSchema({
     approvedHosts: v.array(v.string()),
     /** Hidden while a complaint is being checked. */
     hidden: v.boolean(),
+    /** The tool's terms don't let us show what it made. */
+    keepPrivate: v.optional(v.boolean()),
   })
     .index("by_job", ["jobId"])
     .index("by_slug", ["slug"]),
@@ -122,6 +133,21 @@ export default defineSchema({
     screenshot: v.union(v.id("_storage"), v.null()),
     at: v.number(),
   }).index("by_run_and_number", ["runId", "number"]),
+
+  /** The moves that last got through a tool, so a visitor's run is quick. */
+  routes: defineTable({
+    toolId: v.id("tools"),
+    moves: v.array(knownMove),
+    savedAt: v.number(),
+  }).index("by_tool", ["toolId"]),
+
+  /** "This is wrong", sent from a tool's page. Never shown to other visitors. */
+  reports: defineTable({
+    toolId: v.id("tools"),
+    text: v.string(),
+    at: v.number(),
+    handled: v.boolean(),
+  }).index("by_handled", ["handled", "at"]),
 
   /** The stamp, the rule behind it, and the two runs that agreed. */
   verdicts: defineTable({
