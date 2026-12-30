@@ -48,7 +48,7 @@ async function receiptOf(ctx: QueryCtx, tool: Doc<"tools">) {
     ranAt: run.startedAt,
     seconds: Math.round(((run.endedAt ?? run.startedAt) - run.startedAt) / 1000),
     verdict: { stamp, step, rule, because },
-    file: run.outcome.file,
+    picture: run.outcome.file?.picture ? await ctx.storage.getUrl(run.outcome.file.picture) : null,
     checks: run.outcome.checks,
     lines: await Promise.all(
       steps.map(async ({ number, text, screenshot }) => ({

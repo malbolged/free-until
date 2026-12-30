@@ -16,6 +16,14 @@ describe("QR codes", () => {
     expect(destination).toMatchObject({ result: "fail" });
     expect(destination?.detail).toContain("https://go.example/abc");
   });
+  test("a logo over the code fails, a clean code passes, and no measurement says nothing", () => {
+    const code = "https://example.com/invite";
+    const clean = (mixed: number | null) =>
+      results(check({ opened: true, code, mixed }, 1, expected))["clean"];
+    expect(clean(21)).toBe("fail");
+    expect(clean(0)).toBe("pass");
+    expect(clean(null)).toBeUndefined();
+  });
   test("a code we cannot read is our problem, not the tool's", () => {
     expect(results(check({ opened: true, code: "" }, 1, expected))["destination"]).toBe("unknown");
     expect(results(check({ opened: false }, 1, expected))).toEqual({ opens: "unknown" });

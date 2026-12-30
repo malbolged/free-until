@@ -1,7 +1,64 @@
+import { useQuery } from "convex/react";
+import { api } from "../convex/_generated/api";
+import { Receipt } from "./Receipt";
+
 export function App() {
+  const jobs = useQuery(api.receipts.board);
   return (
-    <main>
-      <h1>It&rsquo;s free. Until you press Download.</h1>
-    </main>
+    <>
+      <header>
+        <p className="name">Free Until</p>
+        <h1>It&rsquo;s free. Until you press Download.</h1>
+        <p className="lead">
+          We do the whole job on free online tools, right up to the download. Each receipt shows
+          every step, and what the tool asked for before it handed over the file.
+        </p>
+      </header>
+      <main>
+        {jobs === undefined && <p className="note">Fetching the receipts&hellip;</p>}
+        {jobs?.map((job) => (
+          <section key={job.slug} aria-labelledby={job.slug}>
+            <h2 id={job.slug}>{job.title}</h2>
+            {job.pending > 0 && (
+              <p className="note">
+                {job.pending === 1 ? "1 more result is" : `${job.pending} more results are`} still
+                being checked.
+              </p>
+            )}
+            <div className="counter">
+              {job.receipts.map((receipt) => (
+                <Receipt key={receipt.slug} receipt={receipt} />
+              ))}
+            </div>
+          </section>
+        ))}
+      </main>
+      <footer>
+        <h2>How a stamp is decided</h2>
+        <dl>
+          <dt>Free</dt>
+          <dd>The file came back, it passed our checks, and nothing was asked for.</dd>
+          <dt>Free, but</dt>
+          <dd>The file came back with a catch, such as added text.</dd>
+          <dt>Wall</dt>
+          <dd>The tool asked for something before it would hand over the file. We quote it.</dd>
+          <dt>Couldn&rsquo;t tell</dt>
+          <dd>Our robot got stuck, or two runs disagreed. That is on us, not the tool.</dd>
+          <dt>No robots</dt>
+          <dd>The site asks robots to stay out, so we did.</dd>
+        </dl>
+        <p>
+          AI only suggests which button to press. Plain code picks the stamp, and two runs must
+          agree. A person approves every &ldquo;wall&rdquo; and &ldquo;free, but&rdquo;. We never
+          make an account, give an email or get past a robot check. Results describe the day of the
+          run, using a made-up link or file.
+        </p>
+        <p>
+          Is something wrong?{" "}
+          <a href="https://github.com/malbolged/free-until/issues">Tell us on GitHub</a>, where the
+          code is too.
+        </p>
+      </footer>
+    </>
   );
 }

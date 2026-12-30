@@ -76,7 +76,12 @@ export function listControls(): Listed[] {
           .join(" "),
         href: element.tagName === "A" ? (element as HTMLAnchorElement).href : null,
         onScreen: box.bottom > 0 && box.top < innerHeight,
-        covered: onTop !== null && !element.contains(onTop) && !onTop.contains(element),
+        covered:
+          onTop !== null &&
+          !element.contains(onTop) &&
+          !onTop.contains(element) &&
+          // A see-through file field on top of a button is how many upload buttons work.
+          onTop.tagName !== "INPUT",
         top: Math.round(box.top),
         // Never read a password field, even an empty one.
         holds:

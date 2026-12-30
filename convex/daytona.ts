@@ -34,30 +34,67 @@ export async function inspect(file: Buffer, expected: Expected): Promise<Check[]
   }
 }
 
-export type Facts = { opened: boolean; code?: string; pages?: number; text?: string };
+export type Facts = {
+  opened: boolean;
+  code?: string;
+  /** Squares of the code that are not one plain colour. Null when we could not measure it. */
+  mixed?: number | null;
+  pages?: number;
+  text?: string;
+};
 
 /** Prints plain facts about the file. It gives no opinion. */
 const READER = `
-import json, sys
+import json, subprocess, sys
 facts = {"opened": False}
+
+def flat(cv2, np):
+    image = cv2.imread("returned", cv2.IMREAD_UNCHANGED)
+    if image is not None and image.ndim == 3 and image.shape[2] == 4:
+        alpha = image[:, :, 3:] / 255.0
+        image = (image[:, :, :3] * alpha + 255 * (1 - alpha)).astype(np.uint8)
+    if image is not None and image.ndim == 2:
+        image = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+    return image
+
+def decode(cv2, image):
+    for width in (image.shape[1], 600, 1000):
+        scale = width / image.shape[1]
+        sized = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_NEAREST if scale > 1 else cv2.INTER_AREA)
+        framed = cv2.copyMakeBorder(sized, 50, 50, 50, 50, cv2.BORDER_CONSTANT, value=(255, 255, 255))
+        text = cv2.QRCodeDetector().detectAndDecode(framed)[0]
+        if text:
+            return text
+    # A second reader, closer to what phones use, copes with codes that have a logo on them.
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "zxing-cpp"], capture_output=True, timeout=25)
+    import zxingcpp
+    found = zxingcpp.read_barcodes(framed)
+    return found[0].text if found else ""
+
+def mixed_squares(cv2, np, image):
+    """Every square of a clean code is one colour. Counts those that are not."""
+    grey = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    dark = grey < 128
+    rows, cols = np.where(dark.any(1))[0], np.where(dark.any(0))[0]
+    box = grey[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1]
+    size = int(np.argmax(box[0] >= 128)) / 7
+    if size < 3:
+        return None
+    side = round(box.shape[1] / size)
+    if side < 21 or (side - 17) % 4 or abs(box.shape[0] - box.shape[1]) > size:
+        return None
+    spans = [(int((n + 0.3) * size), int((n + 0.7) * size) + 1) for n in range(side)]
+    cells = [box[a:b, c:d] for a, b in spans for c, d in spans]
+    return sum(int(cell.max()) - int(cell.min()) > 90 for cell in cells)
+
 try:
     if sys.argv[1] == "qr":
         import cv2, numpy as np
-        image = cv2.imread("returned", cv2.IMREAD_UNCHANGED)
+        image = flat(cv2, np)
         if image is not None:
             facts["opened"] = True
-            if image.ndim == 3 and image.shape[2] == 4:
-                alpha = image[:, :, 3:] / 255.0
-                image = (image[:, :, :3] * alpha + 255 * (1 - alpha)).astype(np.uint8)
-            if image.ndim == 2:
-                image = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
-            for width in (image.shape[1], 600, 1000):
-                scale = width / image.shape[1]
-                sized = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_NEAREST if scale > 1 else cv2.INTER_AREA)
-                framed = cv2.copyMakeBorder(sized, 50, 50, 50, 50, cv2.BORDER_CONSTANT, value=(255, 255, 255))
-                facts["code"] = cv2.QRCodeDetector().detectAndDecode(framed)[0]
-                if facts["code"]:
-                    break
+            facts["mixed"] = mixed_squares(cv2, np, image)
+            facts["code"] = decode(cv2, image)
     else:
         from pypdf import PdfReader
         pages = PdfReader("returned").pages
@@ -85,6 +122,13 @@ export function check(facts: Facts, bytes: number, expected: Expected): Check[] 
         ? pass("destination", "The code holds exactly the link we typed.")
         : fail("destination", `The code holds ${facts.code.slice(0, 80)}, not the link we typed.`),
     );
+    if (typeof facts.mixed === "number") {
+      checks.push(
+        facts.mixed < 5
+          ? pass("clean", "Nothing is printed over the code.")
+          : fail("clean", "Something else is printed over part of the code."),
+      );
+    }
     return checks;
   }
 

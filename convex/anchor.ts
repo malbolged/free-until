@@ -12,7 +12,7 @@ import { fileSize, printed } from "./lib/receipt";
 import { readRobots } from "./lib/robots";
 import { SAMPLE_PDF_TEXT, samplePdf } from "./lib/samples";
 import type { Check, Demand, Quote } from "./lib/stamps";
-import { findQuote, isBotCheck } from "./lib/words";
+import { findNewQuote, isBotCheck, pictureType } from "./lib/words";
 import { nextMove } from "./mastra";
 
 const API = "https://api.anchorbrowser.io/v1/sessions";
@@ -110,7 +110,11 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
     wall: null as { demand: Demand; quote: Quote } | null,
     ended: "",
   };
-  const close = (returned: Downloaded | null, checks: Check[]) => ({
+  const close = (
+    returned: Downloaded | null,
+    checks: Check[],
+    picture: Id<"_storage"> | null = null,
+  ) => ({
     ended: result.ended,
     trace,
     outcome: result.ended.startsWith("crashed")
@@ -118,7 +122,7 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
       : {
           robots: result.robots,
           ended: result.ended,
-          file: returned && { name: returned.name, bytes: returned.content.length },
+          file: returned && { name: returned.name, bytes: returned.content.length, picture },
           checks,
           verdict: judge({ ...result, fileReturned: returned !== null, checks, limits: [] }),
         },
@@ -159,6 +163,7 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
     await print(`Opened ${new URL(startUrl).hostname.replace(/^www\./, "")}`, first);
 
     const history: string[] = [];
+    const { text: startText } = await read(first);
     let refusals = 0;
     let acted = 0;
     for (let step = 1; ; step++) {
@@ -189,8 +194,8 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
       };
 
       if (move.move === "blocked") {
-        const quote = findQuote(move.quote ?? "", text);
-        note(`blocked: ${move.demand} “${quote ?? "NOT ON PAGE: " + move.quote}”`);
+        const quote = findNewQuote(move.quote ?? "", startText, text);
+        note(`blocked: ${move.demand} “${quote ?? "NOT NEW ON PAGE: " + move.quote}”`);
         // Marketing copy is not a wall. We must have tried, and the page must really be asking.
         const asking = controls.some((control) => demandOf(control) !== null);
         if (quote && move.demand && acted > 0 && asking) {
@@ -285,7 +290,11 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
         ? { kind: "qr", link: values.link }
         : { kind: "document", words: Object.values(values) },
   ).catch((): Check[] => []);
-  return close(returned, checks);
+  const type = pictureType(returned.content);
+  const picture = type
+    ? await ctx.storage.store(new Blob([new Uint8Array(returned.content)], { type }))
+    : null;
+  return close(returned, checks, picture);
 }
 
 const nameOf = (values: Record<string, string>, text: string) =>

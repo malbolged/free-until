@@ -1,3 +1,11 @@
+/** The picture type, read from the file itself. Anything else is never shown on our site. */
+export function pictureType(file: Uint8Array): "image/png" | "image/jpeg" | null {
+  if (file[0] === 0x89 && file[1] === 0x50 && file[2] === 0x4e && file[3] === 0x47) {
+    return "image/png";
+  }
+  return file[0] === 0xff && file[1] === 0xd8 && file[2] === 0xff ? "image/jpeg" : null;
+}
+
 const squash = (text: string) => text.replace(/\s+/g, " ").trim();
 
 /** Pages that exist to stop robots. We leave when we see one. */
@@ -19,4 +27,13 @@ export function findQuote(quote: string, pageText: string, limit = 160): string 
   if (wanted.length < 4) return null;
   const at = page.toLowerCase().indexOf(wanted.toLowerCase());
   return at < 0 ? null : page.slice(at, at + Math.min(wanted.length, limit));
+}
+
+/**
+ * A wall appears because we asked for the file. Words that were on the page all along are
+ * marketing or help text, and quoting those once made us accuse a tool that was really free.
+ */
+export function findNewQuote(quote: string, startText: string, pageText: string): string | null {
+  const found = findQuote(quote, pageText);
+  return found && findQuote(found, startText) === null ? found : null;
 }

@@ -19,7 +19,15 @@ const verdict = v.object({
 export const outcome = v.object({
   robots: v.union(v.literal("allowed"), v.literal("refused"), v.literal("unknown")),
   ended: v.string(),
-  file: v.union(v.object({ name: v.string(), bytes: v.number() }), v.null()),
+  file: v.union(
+    v.object({
+      name: v.string(),
+      bytes: v.number(),
+      /** The file itself, only when it is a picture. */
+      picture: v.union(v.id("_storage"), v.null()),
+    }),
+    v.null(),
+  ),
   checks: v.array(
     v.object({
       id: v.string(),
