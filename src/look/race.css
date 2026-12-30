@@ -211,6 +211,10 @@
   left: auto;
 }
 
+.lanes[data-mode="ready"] {
+  overflow: clip;
+}
+
 .ready {
   position: absolute;
   z-index: 3;
