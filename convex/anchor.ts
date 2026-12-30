@@ -198,7 +198,7 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
         note(`blocked: ${move.demand} “${quote ?? "NOT NEW ON PAGE: " + move.quote}”`);
         // Marketing copy is not a wall. We must have tried, and the page must really be asking.
         const asking = controls.some((control) => demandOf(control) !== null);
-        if (quote && move.demand && acted > 0 && asking) {
+        if (quote && move.demand && acted > 0 && asking && (await bringIntoView(page, quote))) {
           result.wall = { demand: move.demand, quote: { text: quote, step: lines + 1 } };
           await print(`Stopped. The page asked for ${ASKED[move.demand]}`, page);
           result.ended = "wall";
@@ -299,6 +299,21 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
 
 const nameOf = (values: Record<string, string>, text: string) =>
   Object.keys(values).find((name) => values[name] === text) ?? null;
+
+/** The photo of a wall must show the words we quote. If a person can't see them, it is no wall. */
+export async function bringIntoView(page: Page, quote: string): Promise<boolean> {
+  const words = page.getByText(quote).filter({ visible: true }).first();
+  try {
+    await words.scrollIntoViewIfNeeded({ timeout: 4000 });
+    return await words.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const onTop = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return onTop !== null && (element.contains(onTop) || onTop.contains(element));
+    });
+  } catch {
+    return false;
+  }
+}
 
 /** True when the last three moves were the same, or kept waiting. */
 function circling(history: string[]): boolean {

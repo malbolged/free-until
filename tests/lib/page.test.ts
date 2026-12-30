@@ -1,5 +1,6 @@
 import { type Browser, chromium } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { bringIntoView } from "../../convex/anchor";
 import { listControls } from "../../convex/lib/page";
 
 let browser: Browser;
@@ -57,5 +58,24 @@ describe("listControls, in a real browser", () => {
       ["Download", true],
       ["PNG", false],
     ]);
+  });
+});
+
+describe("bringIntoView", () => {
+  const see = async (html: string) => {
+    const page = await browser.newPage();
+    await page.setContent(html);
+    const seen = await bringIntoView(page, "Create an account to download");
+    await page.close();
+    return seen;
+  };
+  const words = `<p>Create an account to download</p>`;
+
+  test("finds words far down the page", async () => {
+    expect(await see(`<div style="height:3000px"></div>${words}`)).toBe(true);
+  });
+  test("refuses words hidden behind a pop-up", async () => {
+    const popup = `<div style="position:fixed;inset:0;background:#fff">Welcome gift</div>`;
+    expect(await see(words + popup)).toBe(false);
   });
 });
