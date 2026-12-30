@@ -9,9 +9,11 @@
  */
 
 import type * as anchor from "../anchor.js";
+import type * as clocks from "../clocks.js";
 import type * as daytona from "../daytona.js";
 import type * as lib_catalog from "../lib/catalog.js";
 import type * as lib_gate from "../lib/gate.js";
+import type * as lib_hop from "../lib/hop.js";
 import type * as lib_judge from "../lib/judge.js";
 import type * as lib_page from "../lib/page.js";
 import type * as lib_receipt from "../lib/receipt.js";
@@ -32,9 +34,11 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   anchor: typeof anchor;
+  clocks: typeof clocks;
   daytona: typeof daytona;
   "lib/catalog": typeof lib_catalog;
   "lib/gate": typeof lib_gate;
+  "lib/hop": typeof lib_hop;
   "lib/judge": typeof lib_judge;
   "lib/page": typeof lib_page;
   "lib/receipt": typeof lib_receipt;

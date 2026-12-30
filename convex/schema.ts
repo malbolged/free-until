@@ -38,6 +38,14 @@ export const outcome = v.object({
   verdict,
 });
 
+/** Where a short link led when we followed it. Worked out in `lib/hop.ts`. */
+export const hop = v.union(
+  v.literal("working"),
+  v.literal("elsewhere"),
+  v.literal("gone"),
+  v.literal("unclear"),
+);
+
 export default defineSchema({
   /** Something a person wants done, such as "a QR code for my wedding invitation". */
   jobs: defineTable({
@@ -119,4 +127,21 @@ export default defineSchema({
     voter: v.string(),
     toolId: v.id("tools"),
   }).index("by_race_and_voter", ["raceId", "voter"]),
+
+  /** A free QR code that may stop working, made by hand so we can find out. */
+  clocks: defineTable({
+    tool: v.string(),
+    /** Where the tool itself says how long its free codes last. */
+    source: v.string(),
+    link: v.string(),
+    leadsTo: v.string(),
+    madeAt: v.number(),
+    endsAt: v.number(),
+    scans: v.number(),
+  }),
+  clockChecks: defineTable({
+    clockId: v.id("clocks"),
+    at: v.number(),
+    result: hop,
+  }).index("by_clock", ["clockId", "at"]),
 });
