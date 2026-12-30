@@ -17,7 +17,12 @@ export function claimIn(markdown: string): string | null {
     // Turning a page into text can lose the space before a number: "200 pages or100 MB".
     .replace(/\b(or|and|to)(?=\d)/gi, "$1 ")
     .split(/\n+|(?<=[.!?])\s+/)
-    .map((line) => line.replace(/\s+/g, " ").trim())
+    .map((line) =>
+      line
+        .replace(/\s+/g, " ")
+        .replace(/^ ?[-–•+] /, "")
+        .trim(),
+    )
     .filter((line) => line.length >= 12 && line.length <= 110);
 
   let best: { line: string; score: number } | null = null;
