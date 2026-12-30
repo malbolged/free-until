@@ -1,0 +1,52 @@
+import { type Browser, chromium } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { listControls } from "../../convex/lib/page";
+
+let browser: Browser;
+beforeAll(async () => {
+  browser = await chromium.launch({ channel: "chrome" });
+}, 30_000);
+afterAll(() => browser.close());
+
+async function list(html: string) {
+  const page = await browser.newPage();
+  await page.setContent(html);
+  const controls = await page.evaluate(listControls);
+  await page.close();
+  return controls;
+}
+const labels = async (html: string) => (await list(html)).map((control) => control.label);
+
+describe("listControls, in a real browser", () => {
+  test("finds ordinary buttons, links and fields", async () => {
+    const html = `<button>Make</button><a href="/x">Help</a><label>Link <input name="u"></label>`;
+    expect(await labels(html)).toEqual(["Make", "Help", "Link", "Link"]);
+  });
+
+  test("finds a button made from a plain box", async () => {
+    expect(await labels(`<div style="cursor:pointer">COMPRESS</div>`)).toEqual(["COMPRESS"]);
+  });
+
+  test("lists such a box once, not again for everything inside it", async () => {
+    const html = `<div style="cursor:pointer"><span>Get</span> <b>file</b></div>`;
+    expect(await labels(html)).toEqual(["Get file"]);
+  });
+
+  test("prefers the real link inside a pressable box, so its address is checked", async () => {
+    const html = `<div style="cursor:pointer"><a href="https://elsewhere.example/">Get</a></div>`;
+    const controls = await list(html);
+    expect(controls).toHaveLength(1);
+    expect(controls[0]).toMatchObject({ tag: "a", href: "https://elsewhere.example/" });
+  });
+
+  test("ignores plain text and hidden controls", async () => {
+    expect(await labels(`<p>Free!</p><button style="display:none">Pay</button>`)).toEqual([]);
+  });
+
+  test("keeps hidden file fields, and never reads a password", async () => {
+    const html = `<input type="file" hidden id="f"><input type="password" value="secret">`;
+    const controls = await list(html);
+    expect(controls.map((control) => control.type)).toEqual(["file", "password"]);
+    expect(JSON.stringify(controls)).not.toContain("secret");
+  });
+});

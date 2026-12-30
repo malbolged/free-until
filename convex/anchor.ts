@@ -284,7 +284,10 @@ async function perform(page: Page, at: { frame: Frame; index: number }, action: 
   const sample = { name: "sample.pdf", mimeType: "application/pdf", buffer: samplePdf() };
 
   if (action.kind === "type") {
-    await element.fill(action.text, { timeout: 8000 });
+    // Clear the field, then press real keys. Some pages only react to those.
+    await element.fill("", { timeout: 8000 });
+    await element.focus();
+    await page.keyboard.type(action.text, { delay: 15 });
   } else if (action.kind === "upload" && action.control.type === "file") {
     await element.setInputFiles(sample);
   } else if (action.kind === "upload") {

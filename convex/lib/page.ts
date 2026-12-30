@@ -26,11 +26,17 @@ export function listControls(): Listed[] {
   for (const root of roots) {
     for (const element of root.querySelectorAll("*")) {
       if (element.shadowRoot) roots.push(element.shadowRoot);
-      if (!element.matches(wanted)) continue;
+      const style = getComputedStyle(element);
+      if (!element.matches(wanted)) {
+        // Some sites build buttons from plain boxes. The hand cursor is the only sign of it.
+        const parent = element.parentElement;
+        const looksPressable =
+          style.cursor === "pointer" && (!parent || getComputedStyle(parent).cursor !== "pointer");
+        if (!looksPressable || element.closest(wanted) || element.querySelector(wanted)) continue;
+      }
       const input = element as HTMLInputElement;
       const isFile = element.tagName === "INPUT" && input.type === "file";
       const box = element.getBoundingClientRect();
-      const style = getComputedStyle(element);
       const hidden =
         box.width < 4 ||
         box.height < 4 ||

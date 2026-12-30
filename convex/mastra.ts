@@ -54,8 +54,13 @@ export type View = {
 
 function describe({ job, values, url, text, controls, history }: View): string {
   const shown = controls
-    // Skip off-screen links, except the ones that lead to the file.
-    .filter((c) => c.onScreen || c.tag !== "a" || /download|save|export|result/i.test(c.label))
+    // Skip off-screen links and boxes, except the ones that lead to the file.
+    .filter(
+      (c) =>
+        c.onScreen ||
+        /^(button|input|textarea|select|label)$/.test(c.tag) ||
+        /download|save|export|result/i.test(c.label),
+    )
     .slice(0, 110);
   return [
     `Job: ${job}`,
