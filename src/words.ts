@@ -57,12 +57,16 @@ export function freeOnes(receipts: Named[], ran: string): string {
 export const day = (time: number) =>
   new Date(time).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 
-export function timeLeft(ms: number): string {
-  const hours = Math.floor(ms / 3_600_000);
-  const count = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
-  if (hours < 1) return "Less than an hour";
-  if (hours < 24) return count(hours, "hour");
-  return `${count(Math.floor(hours / 24), "day")} ${count(hours % 24, "hour")}`;
+/** Days, hours, minutes and seconds, ready for the display. */
+export function countdown(ms: number): [string, string][] {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  const two = (n: number) => String(n).padStart(2, "0");
+  return [
+    [String(Math.floor(seconds / 86_400)), "days"],
+    [two(Math.floor(seconds / 3600) % 24), "hrs"],
+    [two(Math.floor(seconds / 60) % 60), "min"],
+    [two(seconds % 60), "sec"],
+  ];
 }
 
 /** "39 of 44 (89%)". Never rounds a miss away: only a full score is 100%. */
