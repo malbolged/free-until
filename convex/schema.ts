@@ -133,6 +133,15 @@ export default defineSchema({
     decidedAt: v.number(),
   }).index("by_tool_and_published", ["toolId", "published", "decidedAt"]),
 
+  /** A second look at a published receipt, by someone other than the robot. */
+  reviews: defineTable({
+    toolId: v.id("tools"),
+    verdictId: v.id("verdicts"),
+    agrees: v.boolean(),
+    saw: v.string(),
+    at: v.number(),
+  }).index("by_tool", ["toolId"]),
+
   /** One job, run on every tool at about the same time. Only published results can race. */
   races: defineTable({
     jobId: v.id("jobs"),

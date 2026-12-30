@@ -14,6 +14,9 @@ type Job = {
 /** A person read these terms on this day. Tools whose terms bar robots are not listed at all. */
 export const TERMS_READ_AT = Date.UTC(2026, 11, 29);
 
+/** Tools we wanted to run, but their terms rule robots out or could not be read. */
+export const LEFT_OUT = 11;
+
 /** Every job we do and every tool we may visit. Nothing outside this list is ever run. */
 export const CATALOG: Job[] = [
   {

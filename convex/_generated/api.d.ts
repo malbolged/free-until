@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as accuracy from "../accuracy.js";
 import type * as anchor from "../anchor.js";
 import type * as claims from "../claims.js";
 import type * as clocks from "../clocks.js";
@@ -42,6 +43,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  accuracy: typeof accuracy;
   anchor: typeof anchor;
   claims: typeof claims;
   clocks: typeof clocks;

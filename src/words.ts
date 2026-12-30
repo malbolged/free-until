@@ -64,3 +64,10 @@ export function timeLeft(ms: number): string {
   if (hours < 24) return count(hours, "hour");
   return `${count(Math.floor(hours / 24), "day")} ${count(hours % 24, "hour")}`;
 }
+
+/** "39 of 44 (89%)". Never rounds a miss away: only a full score is 100%. */
+export function share(part: number, whole: number): string {
+  if (whole === 0) return "none yet";
+  const percent = part === whole ? 100 : Math.min(99, Math.round((part / whole) * 100));
+  return `${part} of ${whole} (${percent}%)`;
+}
