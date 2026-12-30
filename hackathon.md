@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2026-12-30T05:45:16Z
+- **Last updated:** 2026-12-30T06:02:25Z
 
 ## Partner evidence
 
@@ -78,3 +78,9 @@ public stamp, and their link, photos and code are deleted after an hour. The
 robot also learned to close an advert that hides what a page is asking for.
 Convex features: live queries, scheduler, file storage deletion, rate limiter
 component (`convex/live.ts`, `src/TryIt.tsx`, `convex/anchor.ts`).
+
+### 2026-12-30 - bf3bbbd
+Ran all five QR code tools together on the live site: two were free, one was
+free with a catch, and two hit a wall. The new race opened by itself once a
+person had approved the one new bad stamp. Added a two-minute guide and a
+sharing image (`README.md`, `index.html`).
