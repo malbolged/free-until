@@ -1,0 +1,117 @@
+import type { SampleFile } from "./samples";
+
+type Tool = { slug: string; name: string; startUrl: string; termsUrl: string | null };
+type Job = {
+  slug: string;
+  title: string;
+  /** What the browser is asked to do. */
+  task: string;
+  values: Record<string, string>;
+  file: SampleFile | null;
+  tools: Tool[];
+};
+
+/** A person read these terms on this day. Tools whose terms bar robots are not listed at all. */
+export const TERMS_READ_AT = Date.UTC(2026, 11, 29);
+
+/** Every job we do and every tool we may visit. Nothing outside this list is ever run. */
+export const CATALOG: Job[] = [
+  {
+    slug: "qr",
+    title: "Make a QR code",
+    task: "Make a QR code that opens the link, then download it as an image file.",
+    values: { link: "https://example.com/invite" },
+    file: null,
+    tools: [
+      {
+        slug: "goqr",
+        name: "goQR.me",
+        startUrl: "https://goqr.me/",
+        termsUrl: "https://goqr.me/legal/",
+      },
+      {
+        slug: "qrcode-monkey",
+        name: "QRCode Monkey",
+        startUrl: "https://www.qrcode-monkey.com/",
+        termsUrl: null,
+      },
+      {
+        slug: "the-qr-code-generator",
+        name: "The QR Code Generator",
+        startUrl: "https://www.the-qrcode-generator.com/",
+        termsUrl: "https://www.the-qrcode-generator.com/terms",
+      },
+      {
+        slug: "qr-tiger",
+        name: "QR Tiger",
+        startUrl: "https://www.qrcode-tiger.com/",
+        termsUrl: "https://www.qrcode-tiger.com/terms-and-conditions",
+      },
+      {
+        slug: "qr-io",
+        name: "QR.io",
+        startUrl: "https://qr.io/",
+        termsUrl: "https://qr.io/tos",
+      },
+    ],
+  },
+  {
+    slug: "shrink-pdf",
+    title: "Shrink a PDF",
+    task: "Make the sample PDF smaller, then download the smaller PDF.",
+    values: {},
+    file: "pdf",
+    tools: [
+      {
+        slug: "sejda",
+        name: "Sejda",
+        startUrl: "https://www.sejda.com/compress-pdf",
+        termsUrl: "https://www.sejda.com/terms",
+      },
+      {
+        slug: "pdf-candy",
+        name: "PDF Candy",
+        startUrl: "https://pdfcandy.com/compress-pdf.html",
+        termsUrl: "https://pdfcandy.com/terms-of-use.html",
+      },
+      {
+        slug: "pdf-resizer",
+        name: "PDF Resizer",
+        startUrl: "https://pdfresizer.com/optimize",
+        termsUrl: null,
+      },
+      {
+        slug: "pdfcompressor",
+        name: "PDFCompressor",
+        startUrl: "https://pdfcompressor.com/",
+        termsUrl: "https://pdfcompressor.com/terms",
+      },
+      {
+        slug: "cloudconvert",
+        name: "CloudConvert",
+        startUrl: "https://cloudconvert.com/compress-pdf",
+        termsUrl: "https://cloudconvert.com/terms",
+      },
+    ],
+  },
+  {
+    slug: "invoice",
+    title: "Make an invoice",
+    task: "Make a simple invoice with the listed values, then download it as a PDF.",
+    values: {
+      from: "Sample Studio",
+      to: "Sample Client",
+      item: "Free Until sample item",
+      rate: "25",
+    },
+    file: null,
+    tools: [
+      {
+        slug: "invoice-generator",
+        name: "Invoice Generator",
+        startUrl: "https://invoice-generator.com/",
+        termsUrl: "https://invoice-generator.com/terms",
+      },
+    ],
+  },
+];

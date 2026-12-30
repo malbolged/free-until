@@ -1,0 +1,168 @@
+import { v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
+import { CATALOG, TERMS_READ_AT } from "./lib/catalog";
+import { settle } from "./lib/judge";
+import { outcome } from "./schema";
+
+/** We stop starting browsers once a day has cost this much. */
+export const DAY_LIMIT_DOLLARS = 3;
+const DAY = 24 * 60 * 60 * 1000;
+/** Two runs only count as a pair when they are this close together. */
+const PAIR_WINDOW = 3 * DAY;
+
+/** Checks every rule for visiting a tool, then opens a new run. */
+export const begin = internalMutation({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const tool = await ctx.db
+      .query("tools")
+      .withIndex("by_slug", (q) => q.eq("slug", slug))
+      .unique();
+    if (!tool || tool.hidden) throw new Error(`No such tool: ${slug}`);
+    const cleared = await ctx.db
+      .query("clearances")
+      .withIndex("by_tool_and_checked", (q) => q.eq("toolId", tool._id))
+      .order("desc")
+      .first();
+    if (!cleared || cleared.terms === "forbidden") throw new Error(`Not cleared: ${slug}`);
+    const job = await ctx.db.get("jobs", tool.jobId);
+    if (!job) throw new Error(`No job for ${slug}`);
+
+    const now = Date.now();
+    const today = await ctx.db
+      .query("runs")
+      .withIndex("by_started", (q) => q.gte("startedAt", now - DAY))
+      .take(500);
+    const spent = today.reduce((sum, run) => sum + run.dollars, 0);
+    if (spent >= DAY_LIMIT_DOLLARS) throw new Error("Today's browser budget is used up");
+
+    const runId = await ctx.db.insert("runs", {
+      toolId: tool._id,
+      status: "running",
+      startedAt: now,
+      endedAt: null,
+      dollars: 0,
+      outcome: null,
+    });
+    return { runId, tool, job };
+  },
+});
+
+/** Prints one line on the receipt. */
+export const print = internalMutation({
+  args: {
+    runId: v.id("runs"),
+    number: v.number(),
+    text: v.string(),
+    screenshot: v.union(v.id("_storage"), v.null()),
+  },
+  handler: async (ctx, line) => {
+    await ctx.db.insert("steps", { ...line, at: Date.now() });
+  },
+});
+
+/** Closes a run. When the last two runs agree, their stamp becomes the tool's verdict. */
+export const finish = internalMutation({
+  args: { runId: v.id("runs"), dollars: v.number(), outcome: v.union(outcome, v.null()) },
+  handler: async (ctx, { runId, dollars, outcome }) => {
+    const run = await ctx.db.get("runs", runId);
+    if (!run || run.status !== "running") throw new Error("This run is not open");
+    const status = outcome ? "done" : "crashed";
+    await ctx.db.patch("runs", runId, { status, endedAt: Date.now(), dollars, outcome });
+    return outcome ? await decide(ctx, run.toolId) : null;
+  },
+});
+
+async function decide(ctx: MutationCtx, toolId: Id<"tools">) {
+  const recent = await ctx.db
+    .query("runs")
+    .withIndex("by_tool_and_started", (q) =>
+      q.eq("toolId", toolId).gte("startedAt", Date.now() - PAIR_WINDOW),
+    )
+    .order("desc")
+    .take(20);
+  const [second, first] = recent.filter((run) => run.status === "done");
+  if (!first?.outcome || !second?.outcome) return null;
+
+  const verdict = settle(first.outcome.verdict, second.outcome.verdict);
+  await ctx.db.insert("verdicts", {
+    toolId,
+    ...verdict,
+    runIds: [first._id, second._id],
+    published: !needsPerson(verdict),
+    decidedAt: Date.now(),
+  });
+  return verdict.stamp;
+}
+
+/** Saying something bad about a tool is a person's call, not ours. */
+const needsPerson = ({ stamp }: Pick<Doc<"verdicts">, "stamp">) =>
+  stamp === "WALL" || stamp === "FREE_BUT";
+
+/** Bad stamps that a person has not looked at yet. */
+export const waiting = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const tools = await ctx.db.query("tools").take(100);
+    const found = await Promise.all(
+      tools.map(async (tool) => {
+        const verdict = await ctx.db
+          .query("verdicts")
+          .withIndex("by_tool_and_published", (q) =>
+            q.eq("toolId", tool._id).eq("published", false),
+          )
+          .order("desc")
+          .first();
+        return verdict && { tool: tool.name, ...verdict };
+      }),
+    );
+    return found.filter((verdict) => verdict !== null);
+  },
+});
+
+/** A person has compared the receipt with the site, and agrees. */
+export const approve = internalMutation({
+  args: { verdictId: v.id("verdicts") },
+  handler: async (ctx, { verdictId }) => {
+    await ctx.db.patch("verdicts", verdictId, { published: true });
+  },
+});
+
+/** Copies the reviewed list in `lib/catalog.ts` into the database. Safe to run again. */
+export const syncCatalog = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    for (const { tools, ...job } of CATALOG) {
+      const known = await ctx.db
+        .query("jobs")
+        .withIndex("by_slug", (q) => q.eq("slug", job.slug))
+        .unique();
+      if (known) await ctx.db.patch("jobs", known._id, job);
+      const jobId = known?._id ?? (await ctx.db.insert("jobs", job));
+
+      for (const { termsUrl, ...tool } of tools) {
+        const listed = await ctx.db
+          .query("tools")
+          .withIndex("by_slug", (q) => q.eq("slug", tool.slug))
+          .unique();
+        if (listed) {
+          await ctx.db.patch("tools", listed._id, { ...tool, jobId });
+          continue;
+        }
+        const toolId = await ctx.db.insert("tools", {
+          ...tool,
+          jobId,
+          approvedHosts: [],
+          hidden: false,
+        });
+        await ctx.db.insert("clearances", {
+          toolId,
+          terms: termsUrl ? "ok" : "none-found",
+          termsUrl,
+          checkedAt: TERMS_READ_AT,
+        });
+      }
+    }
+  },
+});

@@ -1,0 +1,104 @@
+import { convexTest } from "convex-test";
+import { describe, expect, test } from "vitest";
+import { api, internal } from "../convex/_generated/api";
+import type { Stamp } from "../convex/lib/stamps";
+import schema from "../convex/schema";
+
+const modules = import.meta.glob("../convex/**/*.ts");
+
+async function setUp() {
+  const t = convexTest(schema, modules);
+  await t.mutation(internal.runs.syncCatalog, {});
+  const run = async (stamp: Stamp | null, dollars = 0.01) => {
+    const { runId } = await t.mutation(internal.runs.begin, { slug: "goqr" });
+    await t.mutation(internal.runs.print, { runId, number: 1, text: "Opened", screenshot: null });
+    const verdict = stamp && { stamp, step: null, rule: `rule-${stamp}`, because: "Because." };
+    const outcome = verdict && {
+      robots: "allowed" as const,
+      ended: "file",
+      file: null,
+      checks: [],
+      verdict,
+    };
+    return await t.mutation(internal.runs.finish, { runId, dollars, outcome });
+  };
+  const qr = async () => (await t.query(api.receipts.board)).find((job) => job.slug === "qr");
+  return { t, run, qr };
+}
+
+describe("publishing a stamp", () => {
+  test("one run is never enough", async () => {
+    const { run, qr } = await setUp();
+    expect(await run("FREE")).toBeNull();
+    expect((await qr())?.receipts).toEqual([]);
+  });
+
+  test("two matching runs publish FREE, with its receipt lines", async () => {
+    const { run, qr } = await setUp();
+    await run("FREE");
+    expect(await run("FREE")).toBe("FREE");
+    const receipt = (await qr())?.receipts[0];
+    expect(receipt?.verdict.stamp).toBe("FREE");
+    expect(receipt?.lines.map((line) => line.text)).toEqual(["Opened"]);
+  });
+
+  test.each(["WALL", "FREE_BUT"] as const)("%s waits for a person", async (stamp) => {
+    const { t, run, qr } = await setUp();
+    await run(stamp);
+    await run(stamp);
+    expect(await qr()).toMatchObject({ receipts: [], pending: 5 });
+    expect(JSON.stringify(await qr())).not.toContain("goQR");
+
+    const [verdict] = await t.query(internal.runs.waiting, {});
+    if (!verdict) throw new Error("Nothing is waiting");
+    await t.mutation(internal.runs.approve, { verdictId: verdict._id });
+    expect((await qr())?.receipts[0]?.verdict.stamp).toBe(stamp);
+  });
+
+  test("two runs that disagree become COULDN'T TELL", async () => {
+    const { run } = await setUp();
+    await run("FREE");
+    expect(await run("WALL")).toBe("COULDNT_TELL");
+  });
+
+  test("a crash is our fault and does not count", async () => {
+    const { run } = await setUp();
+    await run("FREE");
+    expect(await run(null)).toBeNull();
+    expect(await run("FREE")).toBe("FREE");
+  });
+});
+
+describe("starting a run", () => {
+  test("stops when the day's budget is used up", async () => {
+    const { run } = await setUp();
+    await run("FREE", 3);
+    await expect(run("FREE")).rejects.toThrow("budget");
+  });
+
+  test("refuses hidden tools, forbidden tools and tools we never listed", async () => {
+    const { t } = await setUp();
+    const begin = (slug: string) => t.mutation(internal.runs.begin, { slug });
+    await t.run(async (ctx) => {
+      const tools = await ctx.db.query("tools").collect();
+      const [hidden, forbidden] = tools;
+      if (!hidden || !forbidden) throw new Error("No tools");
+      await ctx.db.patch("tools", hidden._id, { hidden: true });
+      await ctx.db.insert("clearances", {
+        toolId: forbidden._id,
+        terms: "forbidden",
+        termsUrl: null,
+        checkedAt: Date.now(),
+      });
+    });
+    await expect(begin("goqr")).rejects.toThrow("No such tool");
+    await expect(begin("qrcode-monkey")).rejects.toThrow("Not cleared");
+    await expect(begin("elsewhere")).rejects.toThrow("No such tool");
+  });
+
+  test("syncing the catalog twice adds nothing twice", async () => {
+    const { t } = await setUp();
+    await t.mutation(internal.runs.syncCatalog, {});
+    expect(await t.run((ctx) => ctx.db.query("tools").collect())).toHaveLength(11);
+  });
+});

@@ -10,14 +10,18 @@
 
 import type * as anchor from "../anchor.js";
 import type * as daytona from "../daytona.js";
+import type * as lib_catalog from "../lib/catalog.js";
 import type * as lib_gate from "../lib/gate.js";
 import type * as lib_judge from "../lib/judge.js";
 import type * as lib_page from "../lib/page.js";
+import type * as lib_receipt from "../lib/receipt.js";
 import type * as lib_robots from "../lib/robots.js";
 import type * as lib_samples from "../lib/samples.js";
 import type * as lib_stamps from "../lib/stamps.js";
 import type * as lib_words from "../lib/words.js";
 import type * as mastra from "../mastra.js";
+import type * as receipts from "../receipts.js";
+import type * as runs from "../runs.js";
 
 import type {
   ApiFromModules,
@@ -28,14 +32,18 @@ import type {
 declare const fullApi: ApiFromModules<{
   anchor: typeof anchor;
   daytona: typeof daytona;
+  "lib/catalog": typeof lib_catalog;
   "lib/gate": typeof lib_gate;
   "lib/judge": typeof lib_judge;
   "lib/page": typeof lib_page;
+  "lib/receipt": typeof lib_receipt;
   "lib/robots": typeof lib_robots;
   "lib/samples": typeof lib_samples;
   "lib/stamps": typeof lib_stamps;
   "lib/words": typeof lib_words;
   mastra: typeof mastra;
+  receipts: typeof receipts;
+  runs: typeof runs;
 }>;
 
 /**
@@ -64,4 +72,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  staticHosting: import("@convex-dev/static-hosting/_generated/component.js").ComponentApi<"staticHosting">;
+};

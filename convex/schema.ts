@@ -8,14 +8,37 @@ const stamp = v.union(
   v.literal("COULDNT_TELL"),
   v.literal("NO_ROBOTS"),
 );
-const robots = v.union(v.literal("allowed"), v.literal("refused"), v.literal("unknown"));
+const verdict = v.object({
+  stamp,
+  step: v.union(v.number(), v.null()),
+  rule: v.string(),
+  because: v.string(),
+});
+
+/** What one run found. The verdict is worked out by `lib/judge.ts`, never by a model. */
+export const outcome = v.object({
+  robots: v.union(v.literal("allowed"), v.literal("refused"), v.literal("unknown")),
+  ended: v.string(),
+  file: v.union(v.object({ name: v.string(), bytes: v.number() }), v.null()),
+  checks: v.array(
+    v.object({
+      id: v.string(),
+      result: v.union(v.literal("pass"), v.literal("fail"), v.literal("unknown")),
+      detail: v.string(),
+    }),
+  ),
+  verdict,
+});
 
 export default defineSchema({
   /** Something a person wants done, such as "a QR code for my wedding invitation". */
   jobs: defineTable({
     slug: v.string(),
     title: v.string(),
-    live: v.boolean(),
+    /** What the browser is asked to do, and the only values it may type. */
+    task: v.string(),
+    values: v.record(v.string(), v.string()),
+    file: v.union(v.literal("pdf"), v.null()),
   }).index("by_slug", ["slug"]),
 
   /** One website that claims to do a job for free. */
@@ -31,12 +54,11 @@ export default defineSchema({
     .index("by_job", ["jobId"])
     .index("by_slug", ["slug"]),
 
-  /** Proof that we checked a site's robot rules and terms, and when. */
+  /** Proof that we read a site's terms, and when. Robot rules are read again before every run. */
   clearances: defineTable({
     toolId: v.id("tools"),
-    robots,
-    /** A person reads the terms. Until then a tool cannot run. */
-    terms: v.union(v.literal("ok"), v.literal("forbidden"), v.literal("unread")),
+    /** Without "ok" or "none-found" a tool cannot run. */
+    terms: v.union(v.literal("ok"), v.literal("none-found"), v.literal("forbidden")),
     termsUrl: v.union(v.string(), v.null()),
     checkedAt: v.number(),
   }).index("by_tool_and_checked", ["toolId", "checkedAt"]),
@@ -44,18 +66,16 @@ export default defineSchema({
   /** One attempt at one job on one tool. */
   runs: defineTable({
     toolId: v.id("tools"),
-    status: v.union(
-      v.literal("queued"),
-      v.literal("running"),
-      v.literal("done"),
-      v.literal("crashed"),
-    ),
+    /** Crashed means our own fault, so it never counts towards a stamp. */
+    status: v.union(v.literal("running"), v.literal("done"), v.literal("crashed")),
     startedAt: v.number(),
     endedAt: v.union(v.number(), v.null()),
+    /** Our estimate of what the browser cost. */
     dollars: v.number(),
+    outcome: v.union(outcome, v.null()),
   })
-    .index("by_tool_and_started", ["toolId", "startedAt"])
-    .index("by_status", ["status"]),
+    .index("by_started", ["startedAt"])
+    .index("by_tool_and_started", ["toolId", "startedAt"]),
 
   /** One line on the receipt. */
   steps: defineTable({
@@ -69,15 +89,10 @@ export default defineSchema({
   /** The stamp, the rule behind it, and the two runs that agreed. */
   verdicts: defineTable({
     toolId: v.id("tools"),
-    stamp,
-    step: v.union(v.number(), v.null()),
-    rule: v.string(),
-    because: v.string(),
+    ...verdict.fields,
     runIds: v.array(v.id("runs")),
     /** Bad stamps wait for a person before anyone else sees them. */
     published: v.boolean(),
     decidedAt: v.number(),
-  })
-    .index("by_tool_and_decided", ["toolId", "decidedAt"])
-    .index("by_published_and_decided", ["published", "decidedAt"]),
+  }).index("by_tool_and_published", ["toolId", "published", "decidedAt"]),
 });
