@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2026-12-30T15:23:47Z
+- **Last updated:** 2026-12-30T15:27:54Z
 
 ## Partner evidence
 
@@ -96,3 +96,8 @@ crash we had just caused ourselves. What a visitor types is removed before
 anything is sent. Convex features: Node.js actions, indexes
 (`convex/firecrawl.ts`, `convex/claims.ts`, `convex/sentry.ts`,
 `convex/lib/hide.ts`).
+
+### 2026-12-30 - 3287c22
+Sentry showed one suggestion taking two minutes, because stalled models were
+waited for one after another. The robot now asks the next model after eight
+seconds and takes the first answer (`convex/lib/first.ts`, `convex/mastra.ts`).
