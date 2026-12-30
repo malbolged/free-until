@@ -1,5 +1,7 @@
 "use node";
 import * as Sentry from "@sentry/node";
+import { v } from "convex/values";
+import { internalAction } from "./_generated/server";
 import { hide } from "./lib/hide";
 
 // Without SENTRY_DSN this does nothing, so the app runs the same without an account.
@@ -56,3 +58,12 @@ export function reportRun(run: {
     Sentry.captureMessage(`Robot ${ended} on ${run.tool}`, { level: "warning", tags });
   }
 }
+
+/** Tells us that someone thinks a stamp is wrong. What they wrote stays in our own database. */
+export const reported = internalAction({
+  args: { slug: v.string() },
+  handler: async (_ctx, { slug }) => {
+    Sentry.captureMessage(`Someone says the ${slug} stamp is wrong`, { tags: { tool: slug } });
+    await Sentry.flush(3000);
+  },
+});
