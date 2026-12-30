@@ -3,21 +3,21 @@
 - **Project:** Free Until
 - **Event:** Build Break
 - **What it does:** Does a job on "free" online tools all the way to the download, and prints what it really took.
-- **Live app:** not deployed
+- **Live app:** https://giant-snake-344.convex.site
 - **Repo:** https://github.com/malbolged/free-until
-- **Frontend:** not deployed
-- **Convex deployment:** not deployed
-- **Components:** none
+- **Frontend:** Convex static hosting
+- **Convex deployment:** giant-snake-344
+- **Components:** @convex-dev/static-hosting
 - **Partner stack:** convex, daytona, mastra, anchorbrowser
-- **Convex features:** schema, indexes, internal actions, Node.js actions
+- **Convex features:** schema, indexes, queries, internal mutations, internal actions, Node.js actions, scheduler, file storage, components
 - **Auth:** none
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2026-12-29T22:28:11Z
+- **Last updated:** 2026-12-30T01:23:37Z
 
 ## Partner evidence
 
-- **Convex:** schema and indexes for tools, runs, receipts and verdicts (`convex/schema.ts`)
+- **Convex:** schema and indexes for tools, runs, receipts and verdicts; two-run rule and daily budget in mutations; live receipts; file storage; site hosting (`convex/schema.ts`, `convex/runs.ts`, `convex/receipts.ts`, `convex/convex.config.ts`)
 - **Daytona:** opens each returned file in a throwaway sandbox (`convex/daytona.ts`)
 - **Mastra:** agent that suggests the next move on a page (`convex/mastra.ts`)
 - **Anchor Browser:** cloud browsers that do the job on each tool (`convex/anchor.ts`)
@@ -45,3 +45,11 @@ file, and plain code picks the stamp. A wall now needs a real attempt first,
 because an early run mistook marketing copy for one. Convex features: internal
 actions in the Node.js runtime (`convex/anchor.ts`, `convex/mastra.ts`,
 `convex/daytona.ts`).
+
+### 2026-12-30 - bb837b6
+Put the first version online, with receipts from 11 real tools. Every run is
+saved with a photo of each step, and a stamp needs two runs that agree. Bad
+stamps wait for a person. Testing caught two wrong results before publication:
+help text mistaken for a wall, and a logo printed over a QR code that we first
+missed. Both now have tests. Convex features: file storage, scheduler, static
+hosting component (`convex/runs.ts`, `convex/receipts.ts`, `convex/daytona.ts`).

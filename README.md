@@ -6,4 +6,23 @@ Free Until does a job on "free" online tools, all the way to the end, and prints
 
 AI suggests which button to press next. Plain, tested code decides the result.
 
+**Live:** https://giant-snake-344.convex.site
+
+## How a result gets published
+
+1. We read the tool's terms once, and its robots.txt before every run.
+2. A cloud browser does the job. Code checks every move before it happens.
+3. The returned file is opened in a throwaway sandbox.
+4. Two runs must agree. A person approves anything bad before it is shown.
+
+## Run it yourself
+
+```sh
+npm install
+npx convex dev                      # set ANCHORBROWSER_API_KEY, DAYTONA_API_KEY, GOOGLE_API_KEY
+npx convex run runs:syncCatalog
+npx convex run anchor:run '{"slug":"goqr","more":1}'
+npm run dev
+```
+
 Status: early build, started 29 December 2026.
