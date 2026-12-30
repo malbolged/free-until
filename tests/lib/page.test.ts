@@ -51,6 +51,17 @@ describe("listControls, in a real browser", () => {
     expect(JSON.stringify(controls)).not.toContain("secret");
   });
 
+  test("says when an open menu switches off the rest of the page", async () => {
+    const menu = `<div role="menuitem" style="pointer-events:auto;height:20px">PNG</div>`;
+    const controls = await list(
+      `<div style="pointer-events:none"><button>Download</button>${menu}</div>`,
+    );
+    expect(controls.map(({ label, covered }) => [label, covered])).toEqual([
+      ["Download", true],
+      ["PNG", false],
+    ]);
+  });
+
   test("says when an open menu covers a button", async () => {
     const menu = `<div style="position:fixed;inset:0;background:#fff"><button>PNG</button></div>`;
     const controls = await list(`<button>Download</button><p>x</p>${menu}`);
