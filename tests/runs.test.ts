@@ -61,6 +61,12 @@ describe("publishing a stamp", () => {
     expect(await run("WALL")).toBe("COULDNT_TELL");
   });
 
+  test("an old FREE comes down while a newer wall waits for a person", async () => {
+    const { run, qr } = await setUp();
+    for (const stamp of ["FREE", "FREE", "WALL", "WALL"] as const) await run(stamp);
+    expect(await qr()).toMatchObject({ receipts: [], pending: 5 });
+  });
+
   test("a crash is our fault and does not count", async () => {
     const { run } = await setUp();
     await run("FREE");

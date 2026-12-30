@@ -20,8 +20,9 @@ export async function inspect(file: Buffer, expected: Expected): Promise<Check[]
     await sandbox.fs.uploadFile(file, "returned");
     await sandbox.fs.uploadFile(Buffer.from(READER), "reader.py");
     const kind = expected.kind === "qr" ? "qr" : "pdf";
+    const setup = kind === "qr" ? "pip install -q zxing-cpp >/dev/null 2>&1; " : "";
     const run = await sandbox.process.executeCommand(
-      `python3 reader.py ${kind}`,
+      `${setup}python3 reader.py ${kind}`,
       undefined,
       undefined,
       40,
@@ -45,7 +46,7 @@ export type Facts = {
 
 /** Prints plain facts about the file. It gives no opinion. */
 const READER = `
-import json, subprocess, sys
+import json, sys
 facts = {"opened": False}
 
 def flat(cv2, np):
@@ -66,7 +67,6 @@ def decode(cv2, image):
         if text:
             return text
     # A second reader, closer to what phones use, copes with codes that have a logo on them.
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "zxing-cpp"], capture_output=True, timeout=25)
     import zxingcpp
     found = zxingcpp.read_barcodes(framed)
     return found[0].text if found else ""
@@ -77,15 +77,21 @@ def mixed_squares(cv2, np, image):
     dark = grey < 128
     rows, cols = np.where(dark.any(1))[0], np.where(dark.any(0))[0]
     box = grey[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1]
-    size = int(np.argmax(box[0] >= 128)) / 7
-    if size < 3:
-        return None
-    side = round(box.shape[1] / size)
-    if side < 21 or (side - 17) % 4 or abs(box.shape[0] - box.shape[1]) > size:
-        return None
-    spans = [(int((n + 0.3) * size), int((n + 0.7) * size) + 1) for n in range(side)]
-    cells = [box[a:b, c:d] for a, b in spans for c, d in spans]
-    return sum(int(cell.max()) - int(cell.min()) > 90 for cell in cells)
+    ring = np.array([[max(abs(r - 3), abs(c - 3)) != 2 for c in range(7)] for r in range(7)])
+    for side in range(21, 78, 4):
+        size = box.shape[1] / side
+        if size < 3 or abs(box.shape[0] - box.shape[1]) > size:
+            continue
+        middle = ((np.arange(side) + 0.5) * size).astype(int).clip(0, min(box.shape) - 1)
+        squares = box[np.ix_(middle, middle)] < 128
+        # The three big corner squares only line up when we guessed the size of the code right.
+        corners = [squares[:7, :7], squares[:7, -7:], squares[-7:, :7]]
+        if sum(int((corner == ring).sum()) for corner in corners) < 145:
+            continue
+        spans = [(int((n + 0.3) * size), int((n + 0.7) * size) + 1) for n in range(side)]
+        cells = [box[a:b, c:d] for a, b in spans for c, d in spans]
+        return sum(int(cell.max()) - int(cell.min()) > 90 for cell in cells)
+    return None
 
 try:
     if sys.argv[1] == "qr":
@@ -122,13 +128,13 @@ export function check(facts: Facts, bytes: number, expected: Expected): Check[] 
         ? pass("destination", "The code holds exactly the link we typed.")
         : fail("destination", `The code holds ${facts.code.slice(0, 80)}, not the link we typed.`),
     );
-    if (typeof facts.mixed === "number") {
-      checks.push(
-        facts.mixed < 5
+    checks.push(
+      typeof facts.mixed !== "number"
+        ? unknown("clean", "We could not check whether anything is printed over the code.")
+        : facts.mixed < 5
           ? pass("clean", "Nothing is printed over the code.")
           : fail("clean", "Something else is printed over part of the code."),
-      );
-    }
+    );
     return checks;
   }
 

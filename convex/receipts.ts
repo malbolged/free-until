@@ -27,11 +27,18 @@ export const board = query({
 });
 
 async function receiptOf(ctx: QueryCtx, tool: Doc<"tools">) {
-  const verdict = await ctx.db
-    .query("verdicts")
-    .withIndex("by_tool_and_published", (q) => q.eq("toolId", tool._id).eq("published", true))
-    .order("desc")
-    .first();
+  const latest = (published: boolean) =>
+    ctx.db
+      .query("verdicts")
+      .withIndex("by_tool_and_published", (q) =>
+        q.eq("toolId", tool._id).eq("published", published),
+      )
+      .order("desc")
+      .first();
+  const [verdict, waiting] = [await latest(true), await latest(false)];
+  // An old stamp must not stay up while a newer, worse one waits for a person.
+  if (verdict && waiting && waiting.decidedAt >= verdict.decidedAt) return null;
+
   const runId = verdict?.runIds.at(-1);
   const run = runId && (await ctx.db.get("runs", runId));
   if (!verdict || !run?.outcome) return null;
