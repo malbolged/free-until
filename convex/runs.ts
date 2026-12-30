@@ -91,7 +91,7 @@ async function decide(ctx: MutationCtx, toolId: Id<"tools">) {
     toolId,
     ...verdict,
     runIds: [first._id, second._id],
-    published: !needsPerson(verdict),
+    published: !needsPerson(verdict) || (await approvedBefore(ctx, toolId, verdict)),
     decidedAt: Date.now(),
   });
   await openRace(ctx, toolId);
@@ -101,6 +101,22 @@ async function decide(ctx: MutationCtx, toolId: Id<"tools">) {
 /** Saying something bad about a tool is a person's call, not ours. */
 const needsPerson = ({ stamp }: Pick<Doc<"verdicts">, "stamp">) =>
   stamp === "WALL" || stamp === "FREE_BUT";
+
+/** A person has already agreed to this stamp on this tool, for exactly the same reason. */
+async function approvedBefore(
+  ctx: MutationCtx,
+  toolId: Id<"tools">,
+  { stamp, rule, because }: Pick<Doc<"verdicts">, "stamp" | "rule" | "because">,
+) {
+  const published = await ctx.db
+    .query("verdicts")
+    .withIndex("by_tool_and_published", (q) => q.eq("toolId", toolId).eq("published", true))
+    .order("desc")
+    .take(50);
+  return published.some(
+    (known) => known.stamp === stamp && known.rule === rule && known.because === because,
+  );
+}
 
 /** Bad stamps that a person has not looked at yet. */
 export const waiting = internalQuery({

@@ -9,10 +9,10 @@ const modules = import.meta.glob("../convex/**/*.ts");
 async function setUp() {
   const t = convexTest(schema, modules);
   await t.mutation(internal.runs.syncCatalog, {});
-  const run = async (stamp: Stamp | null, dollars = 0.01) => {
+  const run = async (stamp: Stamp | null, dollars = 0.01, because = "Because.") => {
     const { runId } = await t.mutation(internal.runs.begin, { slug: "goqr" });
     await t.mutation(internal.runs.print, { runId, number: 1, text: "Opened", screenshot: null });
-    const verdict = stamp && { stamp, step: null, rule: `rule-${stamp}`, because: "Because." };
+    const verdict = stamp && { stamp, step: null, rule: `rule-${stamp}`, because };
     const outcome = verdict && {
       robots: "allowed" as const,
       ended: "file",
@@ -53,6 +53,24 @@ describe("publishing a stamp", () => {
     if (!verdict) throw new Error("Nothing is waiting");
     await t.mutation(internal.runs.approve, { verdictId: verdict._id });
     expect((await qr())?.receipts[0]?.verdict.stamp).toBe(stamp);
+  });
+
+  test("a repeat of an approved wall publishes itself, but a new reason does not", async () => {
+    const { t, run, qr } = await setUp();
+    const wall = (because: string) => run("WALL", 0.01, because);
+    for (const because of ["Pay.", "Pay."]) await wall(because);
+    const [first] = await t.query(internal.runs.waiting, {});
+    if (!first) throw new Error("Nothing is waiting");
+    await t.mutation(internal.runs.approve, { verdictId: first._id });
+
+    await wall("Pay.");
+    expect(await t.query(internal.runs.waiting, {})).toEqual([]);
+    expect((await qr())?.receipts).toHaveLength(1);
+
+    await wall("Give us your card.");
+    expect(await t.query(internal.runs.waiting, {})).toMatchObject([
+      { because: "Give us your card.", published: false },
+    ]);
   });
 
   test("two runs that disagree become COULDN'T TELL", async () => {

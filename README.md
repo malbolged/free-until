@@ -13,7 +13,7 @@ AI suggests which button to press next. Plain, tested code decides the result.
 1. We read the tool's terms once, and its robots.txt before every run.
 2. A cloud browser does the job. Code checks every move before it happens.
 3. The returned file is opened in a throwaway sandbox.
-4. Two runs must agree. A person approves anything bad before it is shown.
+4. Two runs must agree. A person approves anything bad the first time it is found. The same result, for the same reason, can then repeat by itself.
 
 ## The race
 
