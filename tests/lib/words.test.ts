@@ -1,5 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { demandIn, findNewQuote, findQuote, isBotCheck, pictureType } from "../../convex/lib/words";
+import {
+  demandIn,
+  findNewQuote,
+  findQuote,
+  isBotCheck,
+  isCloseButton,
+  pictureType,
+} from "../../convex/lib/words";
 
 describe("findQuote", () => {
   const page = "Your file is ready.\n  Create a free\taccount to download it.";
@@ -53,6 +60,15 @@ describe("demandIn", () => {
     expect(demandIn("Download without an account")).toBeNull();
     expect(demandIn("Something went wrong")).toBeNull();
   });
+});
+
+test("isCloseButton only matches buttons that do nothing else", () => {
+  for (const label of ["close", "×", " Close dialog ", "No thanks", "X"]) {
+    expect(isCloseButton(label)).toBe(true);
+  }
+  for (const label of ["Close account", "Copy Code", "Close and subscribe", "X (Twitter)", ""]) {
+    expect(isCloseButton(label)).toBe(false);
+  }
 });
 
 describe("pictureType", () => {

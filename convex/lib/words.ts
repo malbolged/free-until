@@ -22,6 +22,12 @@ export function isBotCheck(title: string, text: string): boolean {
   );
 }
 
+/** True for the little button that only closes a pop-up. */
+export const isCloseButton = (label: string) =>
+  /^(close|dismiss|no,? thanks|not now|maybe later|[×✕✖x])( (dialog|modal|pop-?up|window|banner))?$/i.test(
+    squash(label),
+  );
+
 const ASKS: [Demand, RegExp][] = [
   ["account", /\b(account|register|registration|log ?in|sign ?(up|in))\b/i],
   ["card", /\b(credit|debit|bank) card\b|\bcard (number|details)\b/i],

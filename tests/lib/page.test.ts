@@ -1,6 +1,6 @@
 import { type Browser, chromium } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { bringIntoView } from "../../convex/anchor";
+import { bringIntoView, closePopup } from "../../convex/anchor";
 import { listControls } from "../../convex/lib/page";
 
 let browser: Browser;
@@ -77,5 +77,39 @@ describe("bringIntoView", () => {
   test("refuses words hidden behind a pop-up", async () => {
     const popup = `<div style="position:fixed;inset:0;background:#fff">Welcome gift</div>`;
     expect(await see(words + popup)).toBe(false);
+  });
+});
+
+describe("closePopup", () => {
+  const popup = (button: string) =>
+    `<p>Create an account to download</p>
+     <div id="ad" style="position:fixed;inset:0;background:#fff">Gift ${button}</div>`;
+  const close = `<div style="cursor:pointer" onclick="ad.remove()">close</div>`;
+  const attempt = async (html: string) => {
+    const page = await browser.newPage();
+    await page.setContent(html);
+    const printed: string[] = [];
+    const closed = await closePopup(page, "https://tool.example/", [], (text) => {
+      printed.push(text);
+      return Promise.resolve();
+    });
+    const seen = await bringIntoView(page, "Create an account to download");
+    await page.close();
+    return { closed, seen, printed };
+  };
+
+  test("closes an advert, says so, and then the words can be read", async () => {
+    expect(await attempt(popup(close))).toEqual({
+      closed: true,
+      seen: true,
+      printed: ["Closed a pop-up"],
+    });
+  });
+  test("leaves everything alone when there is nothing to close", async () => {
+    expect(await attempt(popup("<button>Copy code</button>"))).toEqual({
+      closed: false,
+      seen: false,
+      printed: [],
+    });
   });
 });
