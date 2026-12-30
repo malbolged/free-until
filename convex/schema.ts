@@ -103,4 +103,20 @@ export default defineSchema({
     published: v.boolean(),
     decidedAt: v.number(),
   }).index("by_tool_and_published", ["toolId", "published", "decidedAt"]),
+
+  /** One job, run on every tool at about the same time. Only published results can race. */
+  races: defineTable({
+    jobId: v.id("jobs"),
+    ranAt: v.number(),
+    runners: v.array(
+      v.object({ toolId: v.id("tools"), verdictId: v.id("verdicts"), bets: v.number() }),
+    ),
+  }).index("by_job", ["jobId"]),
+
+  /** One guess per visitor per race. The voter is a random id made in their browser. */
+  bets: defineTable({
+    raceId: v.id("races"),
+    voter: v.string(),
+    toolId: v.id("tools"),
+  }).index("by_race_and_voter", ["raceId", "voter"]),
 });

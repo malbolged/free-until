@@ -3,6 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { CATALOG, TERMS_READ_AT } from "./lib/catalog";
 import { settle } from "./lib/judge";
+import { openRace } from "./races";
 import { outcome } from "./schema";
 
 /** We stop starting browsers once a day has cost this much. */
@@ -93,6 +94,7 @@ async function decide(ctx: MutationCtx, toolId: Id<"tools">) {
     published: !needsPerson(verdict),
     decidedAt: Date.now(),
   });
+  await openRace(ctx, toolId);
   return verdict.stamp;
 }
 
@@ -125,7 +127,10 @@ export const waiting = internalQuery({
 export const approve = internalMutation({
   args: { verdictId: v.id("verdicts") },
   handler: async (ctx, { verdictId }) => {
+    const verdict = await ctx.db.get("verdicts", verdictId);
+    if (!verdict) throw new Error("No such verdict");
     await ctx.db.patch("verdicts", verdictId, { published: true });
+    await openRace(ctx, verdict.toolId);
   },
 });
 

@@ -20,6 +20,7 @@ import type * as lib_samples from "../lib/samples.js";
 import type * as lib_stamps from "../lib/stamps.js";
 import type * as lib_words from "../lib/words.js";
 import type * as mastra from "../mastra.js";
+import type * as races from "../races.js";
 import type * as receipts from "../receipts.js";
 import type * as runs from "../runs.js";
 
@@ -42,6 +43,7 @@ declare const fullApi: ApiFromModules<{
   "lib/stamps": typeof lib_stamps;
   "lib/words": typeof lib_words;
   mastra: typeof mastra;
+  races: typeof races;
   receipts: typeof receipts;
   runs: typeof runs;
 }>;
@@ -74,4 +76,5 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   staticHosting: import("@convex-dev/static-hosting/_generated/component.js").ComponentApi<"staticHosting">;
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
 };

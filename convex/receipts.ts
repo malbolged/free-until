@@ -27,6 +27,13 @@ export const board = query({
 });
 
 async function receiptOf(ctx: QueryCtx, tool: Doc<"tools">) {
+  const verdict = await standing(ctx, tool);
+  return verdict && (await printReceipt(ctx, tool, verdict));
+}
+
+/** The stamp we stand behind right now, if there is one. */
+export async function standing(ctx: QueryCtx, tool: Doc<"tools">) {
+  if (tool.hidden) return null;
   const latest = (published: boolean) =>
     ctx.db
       .query("verdicts")
@@ -36,33 +43,50 @@ async function receiptOf(ctx: QueryCtx, tool: Doc<"tools">) {
       .order("desc")
       .first();
   const [verdict, waiting] = [await latest(true), await latest(false)];
-  // An old stamp must not stay up while a newer, worse one waits for a person.
-  if (verdict && waiting && waiting.decidedAt >= verdict.decidedAt) return null;
+  // An old stamp must not stay up while a newer, different one waits for a person.
+  if (verdict && waiting && waiting.decidedAt >= verdict.decidedAt && !sameStamp(verdict, waiting))
+    return null;
+  return verdict;
+}
 
-  const runId = verdict?.runIds.at(-1);
-  const run = runId && (await ctx.db.get("runs", runId));
-  if (!verdict || !run?.outcome) return null;
+export const sameStamp = (a: Doc<"verdicts">, b: Doc<"verdicts">) =>
+  a.stamp === b.stamp && a.rule === b.rule;
+
+/** The run behind a verdict is the later of the two that agreed. */
+export async function runBehind(ctx: QueryCtx, verdict: Doc<"verdicts">) {
+  const runId = verdict.runIds.at(-1);
+  return runId ? await ctx.db.get("runs", runId) : null;
+}
+
+export async function printReceipt(ctx: QueryCtx, tool: Doc<"tools">, verdict: Doc<"verdicts">) {
+  const run = await runBehind(ctx, verdict);
+  if (!run?.outcome) return null;
 
   const steps = await ctx.db
     .query("steps")
     .withIndex("by_run_and_number", (q) => q.eq("runId", run._id))
     .take(30);
   const { stamp, step, rule, because } = verdict;
+  const ended = run.endedAt ?? run.startedAt;
+  // Waiting for a browser is our delay, so the replay clock starts when the page is open.
+  const opened = steps[0]?.at ?? run.startedAt;
   return {
     slug: tool.slug,
     name: tool.name,
     url: tool.startUrl,
     ranAt: run.startedAt,
-    seconds: Math.round(((run.endedAt ?? run.startedAt) - run.startedAt) / 1000),
+    seconds: Math.round((ended - run.startedAt) / 1000),
     verdict: { stamp, step, rule, because },
     picture: run.outcome.file?.picture ? await ctx.storage.getUrl(run.outcome.file.picture) : null,
     checks: run.outcome.checks,
     lines: await Promise.all(
-      steps.map(async ({ number, text, screenshot }) => ({
+      steps.map(async ({ number, text, screenshot, at }) => ({
         number,
         text,
+        after: at - opened,
         screenshot: screenshot && (await ctx.storage.getUrl(screenshot)),
       })),
     ),
+    stampedAfter: ended - opened,
   };
 }
