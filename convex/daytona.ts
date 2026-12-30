@@ -6,11 +6,18 @@ import type { Check } from "./lib/stamps";
 export type Expected =
   | { kind: "qr"; link: string }
   | { kind: "smaller-pdf"; bytes: number; pages: number; text: string }
+  | { kind: "same-text"; text: string }
   | { kind: "document"; words: string[] }
   /** `subject` marks the pixels that should stay. */
   | { kind: "cutout"; photo: Buffer; subject: Buffer; width: number; height: number };
 
-const READS = { qr: "qr", "smaller-pdf": "pdf", document: "pdf", cutout: "cutout" } as const;
+const READS = {
+  qr: "qr",
+  "smaller-pdf": "pdf",
+  "same-text": "pdf",
+  document: "pdf",
+  cutout: "cutout",
+} as const;
 
 /** Opens a file from a stranger's website inside a throwaway sandbox, never on our own server. */
 export async function inspect(file: Buffer, expected: Expected): Promise<Check[]> {
@@ -199,15 +206,23 @@ export function check(facts: Facts, bytes: number, expected: Expected): Check[] 
     return checks;
   }
 
-  checks.push(
-    facts.pages === expected.pages
-      ? pass("pages", "Every page is there.")
-      : fail("pages", `We sent ${expected.pages} pages and got ${facts.pages ?? 0} back.`),
-    bytes < expected.bytes
-      ? pass("smaller", `${Math.round((1 - bytes / expected.bytes) * 100)}% smaller.`)
-      : fail("smaller", "The file did not get smaller."),
-  );
   const known = new Set(words(expected.text));
+  if (expected.kind === "smaller-pdf") {
+    checks.push(
+      facts.pages === expected.pages
+        ? pass("pages", "Every page is there.")
+        : fail("pages", `We sent ${expected.pages} pages and got ${facts.pages ?? 0} back.`),
+      bytes < expected.bytes
+        ? pass("smaller", `${Math.round((1 - bytes / expected.bytes) * 100)}% smaller.`)
+        : fail("smaller", "The file did not get smaller."),
+    );
+  } else {
+    checks.push(
+      [...known].every((word) => found.has(word))
+        ? pass("content", "Every word is still there.")
+        : unknown("content", "We could not find all of our words in the file."),
+    );
+  }
   const added = [...found].filter((word) => !known.has(word));
   checks.push(
     added.length === 0
