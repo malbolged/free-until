@@ -8,6 +8,20 @@ AI suggests which button to press next. Plain, tested code decides the result.
 
 **Live:** https://giant-snake-344.convex.site
 
+## Two minutes with it
+
+1. Open the live site and bet on the QR code tool you think is really free.
+2. Watch the five recorded runs until the stamps land, then open a photo on any receipt.
+3. Under "Try it with your own link", send the robot to QR.io and watch it reach the wall.
+4. See the countdown on a free QR code that may stop working on 6 January.
+
+| Partner        | What it does here                                          | Where                                                   |
+| -------------- | ---------------------------------------------------------- | ------------------------------------------------------- |
+| Convex         | Data, live updates, scheduling, limits, photos and hosting | `convex/schema.ts`, `convex/races.ts`, `convex/live.ts` |
+| Anchor Browser | Real cloud browsers that do each job                       | `convex/anchor.ts`                                      |
+| Mastra         | An agent that suggests the next button                     | `convex/mastra.ts`                                      |
+| Daytona        | A throwaway sandbox that opens each returned file          | `convex/daytona.ts`                                     |
+
 ## How a result gets published
 
 1. We read the tool's terms once, and its robots.txt before every run.
