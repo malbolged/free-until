@@ -165,6 +165,19 @@
   content: "";
 }
 
+/* The robot lands first, then says what it did. */
+@media (prefers-reduced-motion: no-preference) {
+  .did {
+    animation: speak 0.15s 0.4s backwards;
+  }
+}
+
+@keyframes speak {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Past half way there is only room behind the robot. */
 [data-late] .did {
   right: calc((1 - var(--at)) * (100% - var(--robot) - 0.5rem) + var(--robot) + 1.1rem);
