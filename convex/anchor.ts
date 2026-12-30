@@ -14,6 +14,7 @@ import { SAMPLE_PDF_TEXT, samplePdf } from "./lib/samples";
 import type { Check, Demand, Quote } from "./lib/stamps";
 import { demandIn, findNewQuote, isBotCheck, isCloseButton, pictureType } from "./lib/words";
 import { nextMove } from "./mastra";
+import { reportRun, span, watchRun } from "./sentry";
 
 const API = "https://api.anchorbrowser.io/v1/sessions";
 /** Every site we visit is told who we are. */
@@ -85,15 +86,26 @@ export const live = internalAction({
 
 type Opened = { runId: Id<"runs">; tool: Doc<"tools">; job: Doc<"jobs"> };
 
-async function finishRun(ctx: ActionCtx, { runId, tool, job }: Opened) {
+const finishRun = (ctx: ActionCtx, opened: Opened) =>
+  watchRun(opened.tool.slug, () => complete(ctx, opened));
+
+async function complete(ctx: ActionCtx, { runId, tool, job }: Opened) {
   const began = Date.now();
   const result = await attempt(ctx, runId, tool, job).catch((error: unknown) => ({
     ended: `crashed: ${String(error).slice(0, 200)}`,
+    error,
     trace: [] as Trace[],
     outcome: null,
   }));
   const dollars = BROWSER_DOLLARS + ((Date.now() - began) / 3_600_000) * HOUR_DOLLARS;
-  const { outcome, ended, trace } = result;
+  const { outcome, ended, trace, error } = result;
+  reportRun({
+    tool: tool.slug,
+    ended,
+    stamp: outcome?.verdict.stamp ?? null,
+    error,
+    secrets: Object.values(job.values),
+  });
   const stamp: string | null = await ctx.runMutation(internal.runs.finish, {
     runId,
     dollars,
@@ -123,6 +135,7 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
     botCheck: false,
     wall: null as { demand: Demand; quote: Quote } | null,
     ended: "",
+    error: null as unknown,
   };
   const close = (
     returned: Downloaded | null,
@@ -130,6 +143,7 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
     picture: Id<"_storage"> | null = null,
   ) => ({
     ended: result.ended,
+    error: result.error,
     trace,
     outcome: result.ended.startsWith("crashed")
       ? null
@@ -157,7 +171,7 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
   }
 
   let returned: Downloaded | null = null;
-  const { id, browser } = await startBrowser();
+  const { id, browser } = await span("browser.start", "Anchor browser", startBrowser);
   try {
     const context = browser.contexts()[0] ?? (await browser.newContext());
     let downloads = 0;
@@ -198,9 +212,11 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
         result.ended = "bot-check";
         break;
       }
-      const { move, model } = await nextMove(
-        { job: job.task, values, url: page.url(), text, controls, history },
-        circling(history),
+      const { move, model } = await span("gen_ai.invoke_agent", "Mastra next move", () =>
+        nextMove(
+          { job: job.task, values, url: page.url(), text, controls, history },
+          circling(history),
+        ),
       );
       const note = (did: string) => {
         history.push(did);
@@ -294,6 +310,7 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
     }
   } catch (error) {
     result.ended = `crashed: ${String(error).slice(0, 200)}`;
+    result.error = error;
   } finally {
     await browser.close().catch(() => undefined);
     // Closing the connection does not end the session, and an open session keeps costing money.
@@ -302,13 +319,16 @@ async function attempt(ctx: ActionCtx, runId: Id<"runs">, tool: Doc<"tools">, jo
 
   if (!returned) return close(null, []);
   await print(`A file came back: ${returned.name}, ${fileSize(returned.content.length)}`);
-  const checks = await inspect(
-    returned.content,
-    file === "pdf"
-      ? { kind: "smaller-pdf", bytes: samplePdf().length, pages: 3, text: SAMPLE_PDF_TEXT }
-      : values.link
-        ? { kind: "qr", link: values.link }
-        : { kind: "document", words: Object.values(values) },
+  const { content } = returned;
+  const checks = await span("file.inspect", "Daytona file check", () =>
+    inspect(
+      content,
+      file === "pdf"
+        ? { kind: "smaller-pdf", bytes: samplePdf().length, pages: 3, text: SAMPLE_PDF_TEXT }
+        : values.link
+          ? { kind: "qr", link: values.link }
+          : { kind: "document", words: Object.values(values) },
+    ),
   ).catch((): Check[] => []);
   const type = pictureType(returned.content);
   const picture = type
