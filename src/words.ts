@@ -50,6 +50,17 @@ export function countdown(ms: number): [string, string][] {
   ];
 }
 
+/** The short answer at the top of a job's page. */
+export function oneIn(free: number, tried: number): string {
+  if (free === 0) return `None of the ${tried} tools we tried is free all the way.`;
+  if (free === tried) {
+    return tried === 1
+      ? "Yes. The one tool we tried is free all the way."
+      : `Yes. All ${tried} tools we tried are free all the way.`;
+  }
+  return `Sometimes. ${free} of the ${tried} tools we tried ${free === 1 ? "is" : "are"} free all the way.`;
+}
+
 /** "39 of 44 (89%)". Never rounds a miss away: only a full score is 100%. */
 export function share(part: number, whole: number): string {
   if (whole === 0) return "none yet";

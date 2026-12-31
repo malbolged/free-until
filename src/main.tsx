@@ -15,6 +15,7 @@ import { createRoot } from "react-dom/client";
 import { Accuracy } from "./Accuracy";
 import { App } from "./App";
 import { Invite } from "./Invite";
+import { Job } from "./Job";
 import { Tool } from "./Tool";
 
 /** Signing in needs a big library, so only the makers' page loads it. */
@@ -40,6 +41,8 @@ createRoot(root).render(
           </Suspense>
         ) : path.startsWith("/tool/") ? (
           <Tool slug={path.slice("/tool/".length)} />
+        ) : path.startsWith("/job/") ? (
+          <Job slug={path.slice("/job/".length)} />
         ) : (
           <App />
         )}

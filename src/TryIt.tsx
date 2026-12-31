@@ -21,9 +21,9 @@ const OURS: Record<string, string> = {
 };
 
 /** Lets a visitor send the robot off on any job, and watch it work. */
-export function TryIt({ visitor }: { visitor: string }) {
+export function TryIt({ visitor, first = null }: { visitor: string; first?: string | null }) {
   const jobs = useQuery(api.live.jobs);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState(first);
   const job = jobs?.find(({ slug }) => slug === picked) ?? jobs?.[0];
   const start = useMutation(api.live.start);
   const [runId, setRunId] = useState<Id<"runs"> | null>(null);

@@ -9,7 +9,7 @@ import { Ticket } from "./Ticket";
 export type Board = FunctionReturnType<typeof api.receipts.board>;
 
 /** Best news first, so the tools worth using are at the front. */
-const ORDER = ["FREE", "FREE_BUT", "WALL", "COULDNT_TELL", "NO_ROBOTS"];
+export const ORDER = ["FREE", "FREE_BUT", "WALL", "COULDNT_TELL", "NO_ROBOTS"];
 
 /** Pick a job, and see which tools do it for nothing. */
 export function Results({ board }: { board: Board }) {
@@ -96,6 +96,11 @@ export function Results({ board }: { board: Board }) {
           />
         ))}
       </div>
+      {!named && (
+        <p className="note tip">
+          <a href={`/job/${job.slug}`}>A page just for this job</a>, to keep or to share.
+        </p>
+      )}
       <p className="note tip">
         On your phone? Ask <a href="https://t.me/FreeUntilBot">our Telegram bot</a> before you press
         Download. It understands voice messages too.

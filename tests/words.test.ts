@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { DEMANDS, type Stamp } from "../convex/lib/stamps";
 import { placeAt, raceLength, shownAt } from "../src/replay";
-import { asked, betResult, freeOnes, countdown, stampText, whyNoRace } from "../src/words";
+import { asked, betResult, freeOnes, countdown, stampText, whyNoRace, oneIn } from "../src/words";
 
 test("a wall names its step", () => {
   expect(stampText({ stamp: "WALL", step: 4 })).toBe("Wall at step 4");
@@ -73,4 +73,14 @@ test("only a robot with a file crosses the finish line", () => {
   expect(at("FREE_BUT", 100)).toBe(1);
   expect(at("WALL", Infinity)).toBe(0.4);
   expect(at("COULDNT_TELL", Infinity)).toBe(0.4);
+});
+
+test.each([
+  [0, 4, "None of the 4 tools we tried is free all the way."],
+  [1, 3, "Sometimes. 1 of the 3 tools we tried is free all the way."],
+  [5, 6, "Sometimes. 5 of the 6 tools we tried are free all the way."],
+  [7, 7, "Yes. All 7 tools we tried are free all the way."],
+  [1, 1, "Yes. The one tool we tried is free all the way."],
+])("answers %i free of %i in one sentence", (free, tried, answer) => {
+  expect(oneIn(free, tried)).toBe(answer);
 });

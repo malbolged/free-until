@@ -36,6 +36,23 @@ test("a promise stands next to what happened", async ({ page }) => {
   await expect(page).toHaveURL(/tool\/wall-cut/);
 });
 
+test("a job has its own page, with its own race", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "A page just for this job" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Turn a Word file into a PDF, for free?",
+  );
+  await expect(page.locator("main")).toContainText(
+    "Yes. All 2 tools we tried are free all the way",
+  );
+  await expect(race(page)).toHaveCount(0);
+
+  await page.goto("/job/cutout");
+  await expect(page.locator("main")).toContainText("Sometimes. 2 of the 3 tools we tried are free");
+  await expect(race(page).getByRole("button", { name: "Bet on Wall Cut" })).toBeVisible();
+  await expect(tryIt(page).getByLabel("Job")).toHaveValue("cutout");
+});
+
 test("betting works with only a keyboard", async ({ page }) => {
   await page.goto("/");
   await race(page).getByRole("button", { name: "Bet on Clean Cut" }).focus();
@@ -113,7 +130,15 @@ test("a visitor opens a receipt and says it is wrong", async ({ page }) => {
   await expect(page.getByRole("status")).toContainText("We will run Wall Cut again");
 });
 
-for (const path of ["/", "/tool/wall-cut", "/tool/unknown", "/accuracy", "/invite"]) {
+for (const path of [
+  "/",
+  "/tool/wall-cut",
+  "/tool/unknown",
+  "/job/cutout",
+  "/job/unknown",
+  "/accuracy",
+  "/invite",
+]) {
   test(`${path} fits the screen and can be read by everyone`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
