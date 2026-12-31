@@ -126,7 +126,7 @@ export async function printRun<V>(ctx: QueryCtx, tool: Doc<"tools">, run: Doc<"r
     slug: tool.slug,
     name: tool.name,
     url: tool.startUrl,
-    says: claim && { quote: claim.quote, url: claim.url },
+    says: claim && { quote: claim.quote, url: claim.url, readAt: claim.readAt },
     ranAt: run.startedAt,
     seconds: Math.round((ended - run.startedAt) / 1000),
     verdict,

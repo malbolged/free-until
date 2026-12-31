@@ -37,7 +37,7 @@ function receipt(slug: string, name: string, verdict: Verdict): Printed {
     slug,
     name,
     url: `https://${slug}.example/`,
-    says: { quote: "100% free", url: `https://${slug}.example/` },
+    says: { quote: "100% free", url: `https://${slug}.example/`, readAt: DAY },
     ranAt: DAY,
     seconds: 20,
     verdict,
