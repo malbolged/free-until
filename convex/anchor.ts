@@ -14,6 +14,7 @@ import { inspect } from "./daytona";
 import { type Action, demandOf, gate, RUN_LIMITS } from "./lib/gate";
 import { judge } from "./lib/judge";
 import { type Listed, listControls, looks, withoutHiddenFields } from "./lib/page";
+import { priceIn } from "./lib/price";
 import { fileSize, printed } from "./lib/receipt";
 import { readRobots } from "./lib/robots";
 import { type KnownMove, recall } from "./lib/route";
@@ -185,7 +186,8 @@ const finishRun = (ctx: ActionCtx, opened: Opened) =>
 
 async function complete(ctx: ActionCtx, { runId, tool, job, route, repeat }: Opened) {
   const began = Date.now();
-  const result = await attempt(ctx, runId, tool, job, route).catch((error: unknown) => ({
+  const used = { asks: 0 };
+  const result = await attempt(ctx, runId, tool, job, used, route).catch((error: unknown) => ({
     ended: `crashed: ${String(error).slice(0, 200)}`,
     error,
     trace: [] as Trace[],
@@ -209,6 +211,7 @@ async function complete(ctx: ActionCtx, { runId, tool, job, route, repeat }: Ope
     runId,
     dollars,
     outcome,
+    asks: used.asks,
   });
   return { ended, stamp, verdict: outcome?.verdict ?? null, trace };
 }
@@ -219,6 +222,7 @@ async function attempt(
   runId: Id<"runs">,
   tool: Doc<"tools">,
   job: Doc<"jobs">,
+  used: { asks: number },
   route: KnownMove[] = [],
 ) {
   const { startUrl, approvedHosts } = tool;
@@ -323,7 +327,10 @@ async function attempt(
           frames.splice(0, frames.length, ...again.frames);
         }
       }
-      if (!known) following = false;
+      if (!known) {
+        following = false;
+        used.asks++;
+      }
       const { move, model } = known
         ? { move: known, model: "known route" }
         : await span("gen_ai.invoke_agent", "Mastra next move", () =>
@@ -364,6 +371,8 @@ async function attempt(
         if (quote && demand && !free && acted > 0 && asking && (await readable(quote))) {
           result.wall = { demand, quote: { text: quote, step: lines + 1 } };
           await print(`Stopped. The page asked for ${ASKED[demand]}`, page);
+          const price = priceIn(text, startText);
+          if (price) await print(`The price it showed: “${price}”`);
           result.ended = "wall";
           break;
         }
