@@ -8,12 +8,12 @@
 - **Frontend:** Convex static hosting
 - **Convex deployment:** giant-snake-344
 - **Components:** @convex-dev/static-hosting, @convex-dev/rate-limiter
-- **Partner stack:** convex, daytona, mastra, anchorbrowser, firecrawl, sentry
-- **Convex features:** schema, indexes, queries, mutations, internal mutations, internal actions, Node.js actions, scheduler, cron jobs, file storage, components
-- **Auth:** none
+- **Partner stack:** convex, daytona, mastra, anchorbrowser, firecrawl, sentry, assemblyai, photon, workos
+- **Convex features:** schema, indexes, queries, mutations, internal mutations, internal actions, Node.js actions, scheduler, cron jobs, HTTP actions, custom JWT auth, file storage, components
+- **Auth:** WorkOS AuthKit, only for people who make a tool
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2026-12-31T11:55:00Z
+- **Last updated:** 2026-12-31T12:34:00Z
 
 ## Partner evidence
 
@@ -23,6 +23,9 @@
 - **Anchor Browser:** cloud browsers that do the job on each tool (`convex/anchor.ts`)
 - **Firecrawl:** reads each tool's own page for its promise, and searches for new tools that wait for a person to clear them (`convex/firecrawl.ts`, `convex/lib/claim.ts`)
 - **Sentry:** a trace for every run, with crashes and stuck robots reported (`convex/sentry.ts`)
+- **AssemblyAI:** turns a spoken question into text, on the site and in Telegram voice messages (`convex/assemblyai.ts`, `convex/lib/hear.ts`, `src/Ask.tsx`)
+- **Photon:** Spectrum SDK in direct mode runs the Telegram bot that answers with public stamps (`convex/photon.ts`, `convex/http.ts`)
+- **WorkOS:** AuthKit sign-in for the people who make a tool; a proven email domain lets them reply or ask for new runs (`convex/workos.ts`, `convex/auth.config.ts`, `src/Maker.tsx`)
 
 ## Log
 
@@ -146,3 +149,11 @@ The first morning run checked every tool and started a new race by itself. New b
 stamps are now reviewed by Claude, which helps build this app, instead of a person.
 It can also reject one: the stamp then stays private and the last good one returns
 (`convex/runs.ts`, `convex/receipts.ts`, `tests/runs.test.ts`).
+
+### 2026-12-31 - 3465c0a
+Three new ways in. You can ask out loud, and AssemblyAI turns it into text. A
+Telegram bot, built with Photon, answers the same questions. People who make a tool
+can sign in with WorkOS and reply under its receipt. A test caught our own mistake
+first: "notpixelcut.ai" was answered as Pixelcut, so links are now matched exactly
+(`convex/lib/ask.ts`, `convex/assemblyai.ts`, `convex/photon.ts`,
+`convex/workos.ts`, `tests/lib/ask.test.ts`).

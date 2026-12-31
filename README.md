@@ -12,18 +12,21 @@ AI suggests which button to press next. Plain, tested code decides the result.
 
 1. Press the big Download button. It is a pretend tool, and it keeps asking for more.
 2. Bet on a robot. Five recorded runs race for the file, and walls drop where a tool asked for something.
-3. Pick a job under "What do you need to do?" to see which tools are really free. Each has its own page with the robot's photos and a receipt you can print.
+3. Under "What do you need to do?", pick a job, name a tool, or press "Say it" and ask out loud. Each has its own page with the robot's photos and a receipt you can print.
 4. Under "Now send one yourself", send the robot to QR.io and watch it reach the wall.
 5. See the countdown on a free QR code that may stop working on 6 January.
 
-| Partner        | What it does here                                            | Where                                                   |
-| -------------- | ------------------------------------------------------------ | ------------------------------------------------------- |
-| Convex         | Data, live updates, scheduling, limits, photos and hosting   | `convex/schema.ts`, `convex/races.ts`, `convex/live.ts` |
-| Anchor Browser | Real cloud browsers that do each job                         | `convex/anchor.ts`                                      |
-| Mastra         | An agent that suggests the next button                       | `convex/mastra.ts`                                      |
-| Daytona        | A throwaway sandbox that opens each returned file            | `convex/daytona.ts`                                     |
-| Firecrawl      | Quotes what each tool promises, and finds new tools to check | `convex/firecrawl.ts`                                   |
-| Sentry         | Times each part of a run and reports crashes                 | `convex/sentry.ts`                                      |
+| Partner        | What it does here                                              | Where                                                   |
+| -------------- | -------------------------------------------------------------- | ------------------------------------------------------- |
+| Convex         | Data, live updates, scheduling, limits, photos and hosting     | `convex/schema.ts`, `convex/races.ts`, `convex/live.ts` |
+| Anchor Browser | Real cloud browsers that do each job                           | `convex/anchor.ts`                                      |
+| Mastra         | An agent that suggests the next button                         | `convex/mastra.ts`                                      |
+| Daytona        | A throwaway sandbox that opens each returned file              | `convex/daytona.ts`                                     |
+| Firecrawl      | Quotes what each tool promises, and finds new tools to check   | `convex/firecrawl.ts`                                   |
+| Sentry         | Times each part of a run and reports crashes                   | `convex/sentry.ts`                                      |
+| AssemblyAI     | Turns a spoken question into text, on the site and in the chat | `convex/assemblyai.ts`, `convex/lib/hear.ts`            |
+| Photon         | A Telegram bot that says what a tool really asks for           | `convex/photon.ts`, `convex/http.ts`                    |
+| WorkOS         | Proves who makes a tool, so they can reply to its receipt      | `convex/workos.ts`, `convex/auth.config.ts`             |
 
 ## How a result gets published
 
@@ -44,6 +47,16 @@ Every tool does the same job. You bet on the one that is really free, then watch
 
 Visitors can send the robot to a QR code tool with their own link. The robot repeats the moves that worked last time, and only asks the AI when the page has changed (`convex/lib/route.ts`). Every move still passes the safety gate. Public runs always find their own way, so two that agree are two separate answers. Only the visitor can watch, it never counts towards a public stamp, and the link, photos and code are deleted after an hour. There are 40 live runs a day, and three an hour for each visitor.
 
+## Ask it anywhere
+
+The box on the site and [@FreeUntilBot](https://t.me/FreeUntilBot) on Telegram answer the same way. Plain code works out which tool or job you mean (`convex/lib/ask.ts`), and the answer only uses public stamps, so nothing is made up. Voice goes through AssemblyAI. We don't store recordings or messages.
+
+Photon runs in its direct mode: Telegram posts to our own address with a secret word, and Photon's SDK checks it, reads it and replies. One bot can only answer from one deployment, so run `npx convex run photon:connect` on the one you want.
+
+## If you make one of the tools
+
+Sign in at [/maker](https://giant-snake-344.convex.site/maker) with an email on your tool's own domain. You can reply under your receipt, after we have read it, or ask for two fresh runs once a day. You can't edit a stamp. We keep the domain, never the address (`convex/lib/owner.ts`).
+
 ## Every morning
 
 A daily job runs every tool again and starts a new race (`convex/crons.ts`). A stamp stays up if our robot has a bad day, but comes down as soon as a different one is waiting for review. Set `DAILY_RUNS=on` to switch it on, and `LIVE_RUNS=off` to pause visitors' runs.
@@ -56,7 +69,7 @@ Every tool's page has a form that reaches us (`convex/reports.ts`). `npx convex 
 
 ```sh
 npm install
-npx convex dev                      # set ANCHORBROWSER_API_KEY, DAYTONA_API_KEY, GOOGLE_API_KEY, FIRECRAWL_API_KEY; SENTRY_DSN is optional
+npx convex dev                      # set ANCHORBROWSER_API_KEY, DAYTONA_API_KEY, GOOGLE_API_KEY, FIRECRAWL_API_KEY; the rest are optional: SENTRY_DSN, ASSEMBLYAI_API_KEY, SPECTRUM_TELEGRAM_BOT_TOKEN
 npx convex run runs:syncCatalog
 npx convex run firecrawl:readClaim '{"slug":"goqr"}'
 npx convex run anchor:run '{"slug":"goqr","more":1}'
