@@ -34,11 +34,11 @@ export function Hero() {
           then prints a receipt of what they really asked for.
         </p>
         <p className="controls">
-          <a className="button" href="#race">
-            Bet on a robot
+          <a className="button" href="#results">
+            Show me what&rsquo;s free
           </a>
-          <a className="button plain" href="#results">
-            Just show me what&rsquo;s free
+          <a className="button plain" href="#race">
+            Bet on a robot
           </a>
         </p>
       </div>

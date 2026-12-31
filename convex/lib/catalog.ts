@@ -27,72 +27,6 @@ export const LEFT_OUT = 37;
 /** Every job we do and every tool we may visit. Nothing outside this list is ever run. */
 export const CATALOG: Job[] = [
   {
-    slug: "qr",
-    title: "Make a QR code",
-    task: "Make a QR code that opens the link, then download it as an image file.",
-    values: { link: "https://example.com/invite" },
-    file: null,
-    tools: [
-      {
-        slug: "goqr",
-        name: "goQR.me",
-        startUrl: "https://goqr.me/",
-        termsUrl: "https://goqr.me/legal/",
-      },
-      {
-        slug: "qrcode-monkey",
-        name: "QRCode Monkey",
-        startUrl: "https://www.qrcode-monkey.com/",
-        termsUrl: null,
-      },
-      {
-        slug: "the-qr-code-generator",
-        name: "The QR Code Generator",
-        startUrl: "https://www.the-qrcode-generator.com/",
-        termsUrl: "https://www.the-qrcode-generator.com/terms",
-      },
-      {
-        slug: "qr-tiger",
-        name: "QR Tiger",
-        startUrl: "https://www.qrcode-tiger.com/",
-        termsUrl: "https://www.qrcode-tiger.com/terms-and-conditions",
-      },
-      {
-        slug: "qr-io",
-        name: "QR.io",
-        startUrl: "https://qr.io/",
-        termsUrl: "https://qr.io/tos",
-      },
-    ],
-  },
-  {
-    slug: "shrink-pdf",
-    title: "Shrink a PDF",
-    task: "Make the sample PDF smaller, then download the smaller PDF.",
-    values: {},
-    file: "pdf",
-    tools: [
-      {
-        slug: "pdf-resizer",
-        name: "PDF Resizer",
-        startUrl: "https://pdfresizer.com/optimize",
-        termsUrl: null,
-      },
-      {
-        slug: "pdfcompressor",
-        name: "PDFCompressor",
-        startUrl: "https://pdfcompressor.com/",
-        termsUrl: "https://pdfcompressor.com/terms",
-      },
-      {
-        slug: "cloudconvert",
-        name: "CloudConvert",
-        startUrl: "https://cloudconvert.com/compress-pdf",
-        termsUrl: "https://cloudconvert.com/terms",
-      },
-    ],
-  },
-  {
     slug: "word-to-pdf",
     title: "Turn a Word file into a PDF",
     task: "Turn the sample Word file into a PDF, then download the PDF.",
@@ -167,4 +101,76 @@ export const CATALOG: Job[] = [
       },
     ],
   },
+  {
+    slug: "shrink-pdf",
+    title: "Shrink a PDF",
+    task: "Make the sample PDF smaller, then download the smaller PDF.",
+    values: {},
+    file: "pdf",
+    tools: [
+      {
+        slug: "pdf-resizer",
+        name: "PDF Resizer",
+        startUrl: "https://pdfresizer.com/optimize",
+        termsUrl: null,
+      },
+      {
+        slug: "pdfcompressor",
+        name: "PDFCompressor",
+        startUrl: "https://pdfcompressor.com/",
+        termsUrl: "https://pdfcompressor.com/terms",
+      },
+      {
+        slug: "cloudconvert",
+        name: "CloudConvert",
+        startUrl: "https://cloudconvert.com/compress-pdf",
+        termsUrl: "https://cloudconvert.com/terms",
+      },
+    ],
+  },
+  {
+    slug: "qr",
+    title: "Make a QR code",
+    task: "Make a QR code that opens the link, then download it as an image file.",
+    values: { link: "https://example.com/invite" },
+    file: null,
+    tools: [
+      {
+        slug: "goqr",
+        name: "goQR.me",
+        startUrl: "https://goqr.me/",
+        termsUrl: "https://goqr.me/legal/",
+      },
+      {
+        slug: "qrcode-monkey",
+        name: "QRCode Monkey",
+        startUrl: "https://www.qrcode-monkey.com/",
+        termsUrl: null,
+      },
+      {
+        slug: "the-qr-code-generator",
+        name: "The QR Code Generator",
+        startUrl: "https://www.the-qrcode-generator.com/",
+        termsUrl: "https://www.the-qrcode-generator.com/terms",
+      },
+      {
+        slug: "qr-tiger",
+        name: "QR Tiger",
+        startUrl: "https://www.qrcode-tiger.com/",
+        termsUrl: "https://www.qrcode-tiger.com/terms-and-conditions",
+      },
+      {
+        slug: "qr-io",
+        name: "QR.io",
+        startUrl: "https://qr.io/",
+        termsUrl: "https://qr.io/tos",
+      },
+    ],
+  },
 ];
+
+/** Jobs show in the order of this list, whenever they were added. */
+export const inOrder = <T extends { slug: string }>(jobs: readonly T[]): T[] => {
+  const place = ({ slug }: T) => CATALOG.findIndex((job) => job.slug === slug);
+  return jobs.toSorted((a, b) => place(a) - place(b));
+};

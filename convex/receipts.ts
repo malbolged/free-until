@@ -1,13 +1,14 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
+import { inOrder } from "./lib/catalog";
 import { shownReply } from "./workos";
 
 /** Every job with its published receipts. Unpublished stamps are only counted, never named. */
 export const board = query({
   args: {},
   handler: async (ctx) => {
-    const jobs = await ctx.db.query("jobs").take(20);
+    const jobs = inOrder(await ctx.db.query("jobs").take(20));
     return await Promise.all(
       jobs.map(async (job) => {
         const tools = await ctx.db

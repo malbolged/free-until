@@ -4,7 +4,7 @@ import { api } from "../convex/_generated/api";
 import type { Verdict } from "../convex/lib/stamps";
 import { Clock } from "./Clock";
 import { Hero } from "./Hero";
-import { Race } from "./Race";
+import { Races } from "./Race";
 import { Results } from "./Results";
 import { Robot } from "./Robot";
 import { Shell } from "./Shell";
@@ -39,21 +39,21 @@ const MEANINGS: { stamp: Verdict["stamp"]; step: number | null; means: string }[
 export function App() {
   const [voter] = useState(voterId);
   const board = useQuery(api.receipts.board);
-  const race = useQuery(api.races.latest, { voter });
+  const races = useQuery(api.races.current, { voter });
   const clock = useQuery(api.clocks.latest);
-  const ready = board !== undefined && race !== undefined;
+  const ready = board !== undefined && races !== undefined;
   return (
     <Shell>
       <Hero />
       <main>
         {!ready && (
-          <div className="band race loading" id="race">
+          <div className="band results loading" id="results">
             <Robot walking />
             <p className="note">Fetching the receipts&hellip;</p>
           </div>
         )}
-        {ready && race && <Race key={race.id} race={race} voter={voter} />}
-        {ready && <Results board={board} racing={race?.job} />}
+        {ready && <Results board={board} />}
+        {ready && <Races races={races} voter={voter} />}
         {ready && <TryIt visitor={voter} />}
         {ready && clock && <Clock clock={clock} />}
         <section className="band meanings" aria-labelledby="stamps">

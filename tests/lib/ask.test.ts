@@ -15,7 +15,7 @@ describe("understanding a question", () => {
     ["https://www.pixelcut.ai/pricing", ["pixelcut"]],
     ["what about qr.io?", ["qr-io"]],
     ["11zon.com", ["bigpdf"]],
-    ["cloudconvert", ["cloudconvert", "cloudconvert-word"]],
+    ["cloudconvert", ["cloudconvert-word", "cloudconvert"]],
     ["cloudconvert for a word file", ["cloudconvert-word"]],
   ])("%s", (text, slugs) => {
     expect(ask(text)).toEqual({ kind: "tools", slugs });

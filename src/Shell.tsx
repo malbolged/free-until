@@ -16,8 +16,8 @@ export function Shell({ children }: { children: ReactNode }) {
           <Robot />
           Free Until
         </a>
-        <a href="/#race">Race</a>
         <a href="/#results">Results</a>
+        <a href="/#race">Race</a>
         <a href="/#try">Try it</a>
         <a href="/#clock">7-day test</a>
         <button type="button" className="sound" aria-pressed={sound} onClick={toggleSound}>

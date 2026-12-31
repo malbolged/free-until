@@ -127,7 +127,8 @@ describe("starting a run", () => {
     const begin = (slug: string) => t.mutation(internal.runs.begin, { slug });
     await t.run(async (ctx) => {
       const tools = await ctx.db.query("tools").collect();
-      const [hidden, forbidden] = tools;
+      const hidden = tools.find(({ slug }) => slug === "goqr");
+      const forbidden = tools.find(({ slug }) => slug === "qrcode-monkey");
       if (!hidden || !forbidden) throw new Error("No tools");
       await ctx.db.patch("tools", hidden._id, { hidden: true });
       await ctx.db.insert("clearances", {

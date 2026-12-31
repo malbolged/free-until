@@ -12,15 +12,13 @@ type Board = FunctionReturnType<typeof api.receipts.board>;
 const ORDER = ["FREE", "FREE_BUT", "WALL", "COULDNT_TELL", "NO_ROBOTS"];
 
 /** Pick a job, and see which tools do it for nothing. */
-export function Results({ board, racing }: { board: Board; racing: string | undefined }) {
+export function Results({ board }: { board: Board }) {
   const jobs = board.filter((job) => job.receipts.length > 0);
-  // The race job would give the race away, so another one is open first.
   const [picked, setPicked] = useState<string | null>(null);
   const [question, setQuestion] = useState<string | null>(null);
   const answer = useQuery(api.ask.answer, question === null ? "skip" : { text: question });
   const wanted = answer?.kind === "job" ? answer.job : picked;
-  const job =
-    jobs.find(({ slug }) => slug === wanted) ?? jobs.find(({ slug }) => slug !== racing) ?? jobs[0];
+  const job = jobs.find(({ slug }) => slug === wanted) ?? jobs[0];
   if (!job) return null;
   const named = answer?.kind === "tools" ? answer.slugs : null;
   const shown = named
