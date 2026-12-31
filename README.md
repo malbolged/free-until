@@ -11,9 +11,9 @@ AI suggests which button to press next. Plain, tested code decides the result.
 ## Two minutes with it
 
 1. Press the big Download button. It is a pretend tool, and it keeps asking for more.
-2. Bet on a robot. Five recorded runs race for the file, and walls drop where a tool asked for something.
-3. Under "What do you need to do?", pick a job, name a tool, or press "Say it" and ask out loud. Each has its own page with the robot's photos and a receipt you can print.
-4. Under "Now send one yourself", send the robot to QR.io and watch it reach the wall.
+2. Under "What do you need to do?", pick a job such as turning a Word file into a PDF. Or name a tool, or press "Say it" and ask out loud. Each tool has its own page with the robot's photos and a receipt you can print.
+3. Pick a race and bet on a robot. Recorded runs race for the file, and walls drop where a tool asked for something.
+4. Under "Now send one yourself", send the robot to any tool and watch it work. It brings its own sample file.
 5. See the countdown on a free QR code that may stop working on 6 January.
 
 | Partner        | What it does here                                              | Where                                                   |
@@ -41,11 +41,11 @@ AI suggests which button to press next. Plain, tested code decides the result.
 
 ## The race
 
-Every tool does the same job. You bet on the one that is really free, then watch the recorded runs side by side. `npx convex run races:start '{"job":"qr"}'` sends all five off together. The race opens on the site once every result is published.
+Every tool does the same job. You bet on the one that is really free, then watch the recorded runs side by side. A job gets a race when at least one of its tools is free and at least one is not. `npx convex run races:start '{"job":"cutout"}'` runs all its tools, four at a time. The race opens once every result is published. If a tool gets stuck, the others race without it.
 
 ## Live runs
 
-Visitors can send the robot to a QR code tool with their own link. The robot repeats the moves that worked last time, and only asks the AI when the page has changed (`convex/lib/route.ts`). Every move still passes the safety gate. Public runs always find their own way, so two that agree are two separate answers. Only the visitor can watch, it never counts towards a public stamp, and the link, photos and code are deleted after an hour. There are 40 live runs a day, and three an hour for each visitor.
+Visitors can send the robot to any tool, for any job. It uses our own sample file or made-up invoice, so nobody has to upload anything. Only a QR code needs something from the visitor: a link. The robot repeats the moves that worked last time, and only asks the AI when the page has changed (`convex/lib/route.ts`). Every move still passes the safety gate. Public runs always find their own way, so two that agree are two separate answers. Only the visitor can watch, it never counts towards a public stamp, and the link, photos and code are deleted after an hour. There are 40 live runs a day, and three an hour for each visitor.
 
 ## Ask it anywhere
 
