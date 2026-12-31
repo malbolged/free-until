@@ -7,6 +7,7 @@ export const SAMPLE_FILES = [
   "small-photo",
   "video",
   "letter",
+  "voice",
 ] as const;
 export type SampleFile = (typeof SAMPLE_FILES)[number];
 
