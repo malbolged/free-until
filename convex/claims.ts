@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { internalMutation, internalQuery } from "./_generated/server";
 
 export const tool = internalQuery({
@@ -29,6 +30,18 @@ export const save = internalMutation({
       .collect();
     for (const claim of old) await ctx.db.delete(claim._id);
     if (quote) await ctx.db.insert("claims", { toolId, quote, url, readAt: Date.now() });
+  },
+});
+
+/** Reads every promise again, so we never quote words a tool has taken back. */
+export const readAll = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    if (process.env.DAILY_RUNS !== "on") return;
+    const tools = await ctx.db.query("tools").take(200);
+    for (const [n, { slug }] of tools.filter(({ hidden }) => !hidden).entries()) {
+      await ctx.scheduler.runAfter(n * 10_000, internal.firecrawl.readClaim, { slug });
+    }
   },
 });
 

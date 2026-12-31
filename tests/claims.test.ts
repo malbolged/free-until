@@ -1,5 +1,5 @@
 import { convexTest } from "convex-test";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { internal } from "../convex/_generated/api";
 import { claimIn } from "../convex/lib/claim";
 import schema from "../convex/schema";
@@ -73,6 +73,22 @@ test("a search only adds websites we don't know yet, once each", async () => {
   const save = () => t.mutation(internal.claims.saveFinds, { jobId: job._id, pages });
   expect(await save()).toEqual(["new.example"]);
   expect(await save()).toEqual([]);
+});
+
+test("reads every public promise again, spread out, and skips hidden tools", async () => {
+  vi.useFakeTimers();
+  vi.stubEnv("DAILY_RUNS", "on");
+  const t = convexTest(schema, import.meta.glob("../convex/**/*.ts"));
+  await t.mutation(internal.runs.syncCatalog, {});
+  await t.mutation(internal.reports.hide, { slug: "goqr", hidden: true });
+  await t.mutation(internal.claims.readAll, {});
+  const queued = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+  const slugs = queued.map(({ args }) => (args[0] as { slug: string }).slug);
+  expect(slugs).toContain("qr-tiger");
+  expect(slugs).not.toContain("goqr");
+  expect(new Set(queued.map(({ scheduledTime }) => scheduledTime)).size).toBe(queued.length);
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
 });
 
 test("reads a row of ticks as separate promises", () => {
