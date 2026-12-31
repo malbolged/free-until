@@ -47,7 +47,7 @@ Every tool does the same job. You bet on the one that is really free, then watch
 
 ## Live runs
 
-Visitors can send the robot to any tool, for any job. It uses our own sample file, text or made-up invoice, so nobody has to upload anything. Only a QR code needs something from the visitor: a link. The robot repeats the moves that worked last time, and only asks the AI when the page has changed (`convex/lib/route.ts`). Every move still passes the safety gate. Public runs always find their own way, so two that agree are two separate answers. Only the visitor can watch, it never counts towards a public stamp, and the link, photos and code are deleted after an hour. There are 40 live runs a day, and three an hour for each visitor.
+Visitors can send the robot to any tool, for any job. It uses our own sample file, text or made-up invoice, so nobody has to upload anything. Only a QR code needs something from the visitor: a link. The robot repeats the moves that worked last time, and only asks the AI when the page has changed (`convex/lib/route.ts`). Every move still passes the safety gate. A public stamp needs two runs that each found their own way, so two that agree are two separate answers. Only the visitor can watch, it never counts towards a public stamp, and the link, photos and code are deleted after an hour. There are 40 live runs a day, and three an hour for each visitor.
 
 ## Ask it anywhere
 
@@ -61,7 +61,7 @@ Sign in at [/maker](https://giant-snake-344.convex.site/maker) with an email on 
 
 ## Every morning
 
-A daily job runs every tool again and starts new races (`convex/crons.ts`). It begins just after the free AI plan starts a new day. When all the AI models are busy, a run waits for its turn (`convex/lib/first.ts`). A stamp stays up if our robot has a bad day, but comes down as soon as a different one is waiting for review. Set `DAILY_RUNS=on` to switch it on, and `LIVE_RUNS=off` to pause visitors' runs.
+A daily job checks every tool again and starts new races (`convex/crons.ts`). It repeats the steps behind the public stamp, which costs little AI. The same ending renews the stamp. Any other ending changes nothing by itself: it sends two fresh runs that find their own way. Once a week they all do. It begins just after the free AI plan starts a new day. When all the AI models are busy, a run waits for its turn (`convex/lib/first.ts`). A stamp stays up if our robot has a bad day, but comes down as soon as a different one is waiting for review. Set `DAILY_RUNS=on` to switch it on, and `LIVE_RUNS=off` to pause visitors' runs.
 
 ## If a stamp is wrong
 
