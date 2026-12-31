@@ -159,6 +159,11 @@ export function Accuracy() {
                 <li>A free way through that neither the robot nor the second look noticed.</li>
                 <li>A tool that changed after our last run, or that works differently for you.</li>
                 <li>
+                  Every advert. The robot&rsquo;s browser blocks adverts and cookie banners, so you
+                  will probably see more of both. We count trackers on a separate visit with nothing
+                  blocked, and only the companies on our list.
+                </li>
+                <li>
                   More than {report.leftOut} other tools we looked at. Their terms rule a test like
                   ours out, or we couldn&rsquo;t read them, so we never ran them.
                 </li>
