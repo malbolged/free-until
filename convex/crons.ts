@@ -13,4 +13,11 @@ crons.weekly(
   internal.claims.readAll,
 );
 
+/** Counts who else each page calls, on a quiet evening. It needs no AI. */
+crons.weekly(
+  "count the trackers again",
+  { dayOfWeek: "friday", hourUTC: 19, minuteUTC: 10 },
+  internal.visits.visitAll,
+);
+
 export default crons;
