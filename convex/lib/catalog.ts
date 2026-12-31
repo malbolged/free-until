@@ -181,12 +181,6 @@ export const CATALOG: Job[] = [
         termsUrl: "https://cloudconvert.com/terms",
       },
       {
-        slug: "conversion-tools",
-        name: "Conversion Tools",
-        startUrl: "https://conversiontools.io/convert/compress-pdf",
-        termsUrl: "https://conversiontools.io/terms-of-use",
-      },
-      {
         slug: "foxit",
         name: "Foxit",
         startUrl: "https://www.foxit.com/compress-pdf/",
