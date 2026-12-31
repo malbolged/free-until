@@ -33,7 +33,8 @@ async function setUp() {
       await t.mutation(internal.runs.approve, { verdictId: _id });
     }
   };
-  const latest = (voter = ANNA) => t.query(api.races.latest, { voter });
+  const latest = async (voter = ANNA) =>
+    (await t.query(api.races.current, { voter })).find((race) => race.job === "qr") ?? null;
   const raceAll = async (last: Stamp) => {
     for (const slug of QR) await runTwice(slug, slug === "qr-io" ? last : "FREE");
   };
@@ -66,7 +67,7 @@ describe("opening a race", () => {
     const { t, raceAll, latest, approveAll } = await setUp();
     await raceAll("WALL");
     await t.run(async (ctx) => {
-      const [first] = await ctx.db.query("tools").take(1);
+      const first = (await ctx.db.query("tools").collect()).find(({ slug }) => slug === "goqr");
       const runs = await ctx.db.query("runs").collect();
       for (const run of runs.filter((run) => run.toolId === first?._id)) {
         await ctx.db.patch("runs", run._id, { startedAt: run.startedAt - 16 * 60_000 });
@@ -74,6 +75,19 @@ describe("opening a race", () => {
     });
     await approveAll();
     expect(await latest()).toBeNull();
+  });
+
+  test("starts without a tool that had a bad day, but not with two", async () => {
+    const { t, latest, approveAll, runTwice } = await setUp();
+    const open = () => t.mutation(internal.races.open, { job: "qr" });
+    await runTwice("goqr", "FREE");
+    await runTwice("qr-io", "WALL");
+    await approveAll();
+    expect(await open()).toBeNull();
+    await runTwice("qr-tiger", "FREE");
+    expect(await latest()).toBeNull();
+    await open();
+    expect((await latest())?.runners).toHaveLength(3);
   });
 
   test("stays up while the same stamp waits again, and comes down for a different one", async () => {
@@ -115,7 +129,9 @@ describe("betting", () => {
     await raceAll("WALL");
     await approveAll();
     const { raceId, first } = await opened();
-    const outsider = await t.run(async (ctx) => (await ctx.db.query("tools").collect()).at(-1));
+    const outsider = await t.run(async (ctx) =>
+      (await ctx.db.query("tools").collect()).find(({ slug }) => slug === "pixelcut"),
+    );
     if (!outsider) throw new Error("No tools");
     const bet = (voter: string, toolId: typeof first) =>
       t.mutation(api.races.bet, { raceId, voter, toolId });

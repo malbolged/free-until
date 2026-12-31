@@ -1,5 +1,5 @@
 import { useMutation } from "convex/react";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { placeAt, raceLength, type Race as RaceData, shownAt, SPEED, trackLength } from "./replay";
 import { type Mood, Robot } from "./Robot";
@@ -20,7 +20,35 @@ const MOODS: Record<string, Mood> = {
 };
 const READY = ["Ready", "Steady", "Download!"];
 
-export function Race({ race, voter }: { race: RaceData; voter: string }) {
+/** One race for every job where the tools really differ. */
+export function Races({ races, voter }: { races: RaceData[]; voter: string }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const race = races.find(({ job }) => job === picked) ?? races[0];
+  if (!race) return null;
+  const picker = races.length > 1 && (
+    <div className="keys" role="group" aria-label="Pick a race">
+      {races.map(({ job, title }) => (
+        <button
+          key={job}
+          type="button"
+          className="key"
+          aria-pressed={job === race.job}
+          onClick={() => {
+            playSound("print");
+            setPicked(job);
+          }}
+        >
+          {title}
+        </button>
+      ))}
+    </div>
+  );
+  return <Race key={race.id} race={race} voter={voter} picker={picker} />;
+}
+
+const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+
+function Race({ race, voter, picker }: { race: RaceData; voter: string; picker: ReactNode }) {
   const placeBet = useMutation(api.races.bet);
   const [mode, setMode] = useState<Mode>(race.bet ? "done" : "asking");
   const [count, setCount] = useState(0);
@@ -93,12 +121,13 @@ export function Race({ race, voter }: { race: RaceData; voter: string }) {
 
   return (
     <section className="band race" id="race" ref={section} aria-labelledby="race-title">
+      {picker}
       <div className="heading">
         <div>
           <h2 id="race-title">{race.title}. Who gets out for free?</h2>
           <p className="note" ref={status} tabIndex={-1}>
             {asking
-              ? "Five free tools, five robots, one Download button. Pick your winner."
+              ? `${COUNT[receipts.length] ?? receipts.length} “free” tools, one Download button. Which robot gets a clean file for nothing?`
               : over
                 ? mine
                   ? betResult(mine.receipt)

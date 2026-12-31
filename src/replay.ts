@@ -2,7 +2,7 @@ import type { FunctionReturnType } from "convex/server";
 import type { api } from "../convex/_generated/api";
 import type { Verdict } from "../convex/lib/stamps";
 
-export type Race = NonNullable<FunctionReturnType<typeof api.races.latest>>;
+export type Race = FunctionReturnType<typeof api.races.current>[number];
 type Timed = { lines: { after: number }[]; stampedAfter: number };
 
 /** The replay runs this much faster than the real thing. */

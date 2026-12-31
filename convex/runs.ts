@@ -1,17 +1,14 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internal } from "./_generated/api";
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { CATALOG, TERMS_READ_AT } from "./lib/catalog";
 import { settle } from "./lib/judge";
-import { openRace } from "./races";
+import { openRace, sendOff } from "./races";
 import { latestWaiting } from "./receipts";
 import { outcome } from "./schema";
 
 /** We stop starting browsers once a day has cost this much. */
 export const DAY_LIMIT_DOLLARS = 3;
-/** The job whose tools race each other. */
-const RACE_JOB = "qr";
 const DAY = 24 * 60 * 60 * 1000;
 /** Two runs only count as a pair when they are this close together. */
 const PAIR_WINDOW = 3 * DAY;
@@ -112,7 +109,8 @@ async function decide(ctx: MutationCtx, toolId: Id<"tools">) {
         : !needsReview(verdict) || (await approvedBefore(ctx, toolId, verdict)),
     decidedAt: Date.now(),
   });
-  await openRace(ctx, toolId);
+  const tool = await ctx.db.get("tools", toolId);
+  if (tool) await openRace(ctx, tool.jobId);
   return verdict.stamp;
 }
 
@@ -169,7 +167,8 @@ export const approve = internalMutation({
     const verdict = await ctx.db.get("verdicts", verdictId);
     if (!verdict) throw new Error("No such verdict");
     await ctx.db.patch("verdicts", verdictId, { published: true });
-    await openRace(ctx, verdict.toolId);
+    const tool = await ctx.db.get("tools", verdict.toolId);
+    if (tool) await openRace(ctx, tool.jobId);
   },
 });
 
@@ -184,23 +183,13 @@ export const reject = internalMutation({
   },
 });
 
-/** Looks at every tool again, once a day. The race job goes first, all at once. */
+/** Looks at every tool again, once a day, one job after the other. */
 export const daily = internalMutation({
   args: {},
   handler: async (ctx) => {
     if (process.env.DAILY_RUNS !== "on") return;
     let wait = 0;
-    for (const { slug, tools } of CATALOG) {
-      if (slug === RACE_JOB) {
-        await ctx.scheduler.runAfter(0, internal.races.start, { job: slug });
-        continue;
-      }
-      // One a minute stays well inside what Anchor and the free AI models allow.
-      for (const tool of tools) {
-        wait += 60_000;
-        await ctx.scheduler.runAfter(5 * 60_000 + wait, internal.anchor.run, { slug: tool.slug });
-      }
-    }
+    for (const job of await ctx.db.query("jobs").take(20)) wait = await sendOff(ctx, job, wait);
   },
 });
 

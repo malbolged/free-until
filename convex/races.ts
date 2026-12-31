@@ -9,52 +9,70 @@ import {
   query,
   type QueryCtx,
 } from "./_generated/server";
+import { inOrder } from "./lib/catalog";
 import { printReceipt, runBehind, sameStamp, standing } from "./receipts";
 
 /** Runs further apart than this were not in the same race. */
 const RACE_WINDOW = 15 * MINUTE;
+/** Two robots are not a race. */
+const FEWEST = 3;
 
 /** Bets need no sign-in, so this is what stops a script from filling the table. */
 const limits = new RateLimiter(components.rateLimiter, {
   bet: { kind: "token bucket", rate: 120, period: MINUTE },
 });
 
-/** Sends every tool of one job off at the same moment. Anchor lets us open five at once. */
+/** Anchor lets us open five browsers a minute. One stays free for a visitor. */
+const AT_ONCE = 4;
+const PAUSE = 3 * MINUTE;
+
+/** Sends every tool of one job off, a few at a time, and returns when the last ones have left. */
+export async function sendOff(ctx: MutationCtx, job: Doc<"jobs">, wait = 0) {
+  const tools = await runnersOf(ctx, job._id);
+  for (const [n, { slug }] of tools.entries()) {
+    const later = wait + Math.floor(n / AT_ONCE) * PAUSE;
+    await ctx.scheduler.runAfter(later, internal.anchor.run, { slug });
+  }
+  const left = wait + Math.ceil(tools.length / AT_ONCE) * PAUSE;
+  // One tool with a bad day should not cost everybody the race.
+  await ctx.scheduler.runAfter(left + 2 * MINUTE, internal.races.open, { job: job.slug });
+  return left;
+}
+
+/** Runs one job on all its tools right now. */
 export const start = internalMutation({
   args: { job: v.string() },
-  handler: async (ctx, { job: slug }) => {
-    const job = await ctx.db
-      .query("jobs")
-      .withIndex("by_slug", (q) => q.eq("slug", slug))
-      .unique();
-    if (!job) throw new Error(`No such job: ${slug}`);
-    const tools = await runnersOf(ctx, job._id);
-    for (const { slug } of tools) await ctx.scheduler.runAfter(0, internal.anchor.run, { slug });
-    return tools.map((tool) => tool.name);
-  },
+  handler: async (ctx, { job }) => await sendOff(ctx, await jobBy(ctx, job)),
 });
+
+async function jobBy(ctx: QueryCtx, slug: string) {
+  const job = await ctx.db
+    .query("jobs")
+    .withIndex("by_slug", (q) => q.eq("slug", slug))
+    .unique();
+  if (!job) throw new Error(`No such job: ${slug}`);
+  return job;
+}
 
 /**
  * Opens a race once every tool of the job has a published result from the same quarter of an hour.
- * Called whenever a result is published.
+ * Called whenever a result is published. With `some`, tools without a fresh result sit it out.
  */
-export async function openRace(ctx: MutationCtx, toolId: Id<"tools">) {
-  const jobId = (await ctx.db.get("tools", toolId))?.jobId;
-  if (!jobId) return null;
-  const runners = [];
-  const starts: number[] = [];
-  const stamps = new Set<string>();
-  for (const tool of await runnersOf(ctx, jobId)) {
-    const verdict = await standing(ctx, tool);
-    const run = verdict && (await runBehind(ctx, verdict));
-    if (!run) return null;
-    runners.push({ toolId: tool._id, verdictId: verdict._id, bets: 0 });
-    starts.push(run.startedAt);
-    stamps.add(verdict.stamp);
-  }
-  const ranAt = Math.min(...starts);
-  if (Math.max(...starts) - ranAt > RACE_WINDOW) return null;
+export async function openRace(ctx: MutationCtx, jobId: Id<"jobs">, some = false) {
+  const tools = await runnersOf(ctx, jobId);
+  const found = await Promise.all(
+    tools.map(async (tool) => {
+      const verdict = await standing(ctx, tool);
+      const run = verdict && (await runBehind(ctx, verdict));
+      return run ? { verdict, startedAt: run.startedAt } : null;
+    }),
+  );
+  const known = found.filter((one) => one !== null);
+  const last = Math.max(...known.map((one) => one.startedAt));
+  const fresh = known.filter((one) => last - one.startedAt <= RACE_WINDOW);
+  if (fresh.length < (some ? FEWEST : tools.length)) return null;
   // There is nothing to guess when every tool got the same stamp, or when none is free.
+  const stamps = new Set(fresh.map(({ verdict }) => verdict.stamp));
   if (!stamps.has("FREE") || stamps.size < 2) return null;
 
   const newest = await ctx.db
@@ -62,9 +80,17 @@ export async function openRace(ctx: MutationCtx, toolId: Id<"tools">) {
     .withIndex("by_job", (q) => q.eq("jobId", jobId))
     .order("desc")
     .first();
-  const known = new Set(newest?.runners.map((runner) => runner.verdictId));
-  if (runners.every((runner) => known.has(runner.verdictId))) return null;
-  return await ctx.db.insert("races", { jobId, ranAt, runners });
+  const raced = new Set(newest?.runners.map((runner) => runner.verdictId));
+  if (fresh.every(({ verdict }) => raced.has(verdict._id))) return null;
+  return await ctx.db.insert("races", {
+    jobId,
+    ranAt: Math.min(...fresh.map((one) => one.startedAt)),
+    runners: fresh.map(({ verdict }) => ({
+      toolId: verdict.toolId,
+      verdictId: verdict._id,
+      bets: 0,
+    })),
+  });
 }
 
 const runnersOf = async (ctx: QueryCtx, jobId: Id<"jobs">) =>
@@ -75,28 +101,38 @@ const runnersOf = async (ctx: QueryCtx, jobId: Id<"jobs">) =>
       .take(20)
   ).filter((tool) => !tool.hidden);
 
-/** The newest race whose every result still stands, and this visitor's bet on it. */
-export const latest = query({
+/** For each job, the newest race whose every result still stands, and this visitor's bet on it. */
+export const current = query({
   args: { voter: v.string() },
   handler: async (ctx, { voter }) => {
-    for (const race of await ctx.db.query("races").order("desc").take(5)) {
-      const job = await ctx.db.get("jobs", race.jobId);
-      const runners = await Promise.all(race.runners.map((runner) => runnerOf(ctx, runner)));
-      const ready = runners.filter((runner) => runner !== null);
-      if (!job || ready.length < runners.length) continue;
-      const bet = await betOf(ctx, race._id, voter);
-      return {
-        id: race._id,
-        job: job.slug,
-        title: job.title,
-        ranAt: race.ranAt,
-        runners: ready,
-        bet: bet?.toolId ?? null,
-      };
-    }
-    return null;
+    const jobs = inOrder(await ctx.db.query("jobs").take(20));
+    const races = await Promise.all(jobs.map((job) => raceOf(ctx, job, voter)));
+    return races.filter((race) => race !== null);
   },
 });
+
+async function raceOf(ctx: QueryCtx, job: Doc<"jobs">, voter: string) {
+  const newest = await ctx.db
+    .query("races")
+    .withIndex("by_job", (q) => q.eq("jobId", job._id))
+    .order("desc")
+    .take(5);
+  for (const race of newest) {
+    const runners = await Promise.all(race.runners.map((runner) => runnerOf(ctx, runner)));
+    const ready = runners.filter((runner) => runner !== null);
+    if (ready.length < runners.length) continue;
+    const bet = await betOf(ctx, race._id, voter);
+    return {
+      id: race._id,
+      job: job.slug,
+      title: job.title,
+      ranAt: race.ranAt,
+      runners: ready,
+      bet: bet?.toolId ?? null,
+    };
+  }
+  return null;
+}
 
 async function runnerOf(ctx: QueryCtx, runner: Doc<"races">["runners"][number]) {
   const tool = await ctx.db.get("tools", runner.toolId);
@@ -134,14 +170,8 @@ export const bet = mutation({
   },
 });
 
-/** Checks one job for a race by hand, for results that were published before races existed. */
+/** Opens a race with the tools that have a fresh result, if there are enough of them. */
 export const open = internalMutation({
-  args: { tool: v.string() },
-  handler: async (ctx, { tool: slug }) => {
-    const tool = await ctx.db
-      .query("tools")
-      .withIndex("by_slug", (q) => q.eq("slug", slug))
-      .unique();
-    return tool && (await openRace(ctx, tool._id));
-  },
+  args: { job: v.string() },
+  handler: async (ctx, { job }) => await openRace(ctx, (await jobBy(ctx, job))._id, true),
 });
