@@ -53,6 +53,7 @@ describe("a chat reply", () => {
     verdict: wall,
     job: "Make a QR code",
     ranAt: Date.UTC(2026, 11, 31),
+    press: [],
   };
 
   test("names the stamp, the demand and the day", () => {
@@ -111,7 +112,14 @@ test("the same words in another order are another job", () => {
 test("a tool with several results says which job each one is for", () => {
   const verdict = { stamp: "FREE", step: null, rule: "all-checks-passed", because: "It works." };
   const told = (job: string) =>
-    ({ slug: job, name: "Many", job, ranAt: 0, verdict: { ...verdict, stamp: "FREE" } }) as const;
+    ({
+      slug: job,
+      name: "Many",
+      job,
+      ranAt: 0,
+      press: [],
+      verdict: { ...verdict, stamp: "FREE" },
+    }) as const;
   const both = reply(
     {
       kind: "tools",

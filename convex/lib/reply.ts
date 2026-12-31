@@ -1,7 +1,14 @@
 import type { Question } from "./ask";
 import { asked, stampText, type Verdict } from "./stamps";
 
-type Told = { slug: string; name: string; job: string; verdict: Verdict; ranAt: number };
+type Told = {
+  slug: string;
+  name: string;
+  job: string;
+  verdict: Verdict;
+  ranAt: number;
+  press: readonly string[];
+};
 export type Answer = Question & { title: string | null; receipts: Told[] };
 
 export const HELP =
@@ -24,12 +31,13 @@ export function reply(answer: Answer, site: string): string {
     case "tools":
       if (!receipts.length) return "We don’t have a public result for that one right now.";
       return receipts
-        .map(({ slug, name, job, verdict, ranAt }) =>
+        .map(({ slug, name, job, verdict, ranAt, press }) =>
           [
             `${name}: ${stampText(verdict).toUpperCase()}`,
             // One name can do several of our jobs, each with its own stamp.
             ...(receipts.length > 1 ? [job] : []),
             `It asked for ${asked(verdict)}. ${verdict.because}`,
+            ...(press.length ? [`Press: ${press.join(" → ")}`] : []),
             `Checked ${day(ranAt)}: ${site}/tool/${slug}`,
           ].join("\n"),
         )

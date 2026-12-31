@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
 import { understand } from "./lib/ask";
+import { wayThrough } from "./lib/receipt";
 import type { Answer } from "./lib/reply";
 import { runBehind, standing } from "./receipts";
 
@@ -25,10 +26,20 @@ export const answer = query({
         const found = await standing(ctx, tool);
         if (!found) return null;
         const { stamp, step, rule, because, decidedAt } = found;
-        const ranAt = (await runBehind(ctx, found))?.startedAt ?? decidedAt;
+        const run = await runBehind(ctx, found);
+        const ranAt = run?.startedAt ?? decidedAt;
+        // A list of a whole job has no room for this, so it is only read for a named tool.
+        const steps =
+          run && question.kind === "tools"
+            ? await ctx.db
+                .query("steps")
+                .withIndex("by_run_and_number", (q) => q.eq("runId", run._id))
+                .take(30)
+            : [];
         const { slug, name } = tool;
         const job = jobOf(tool.jobId)?.title ?? "";
-        return { slug, name, job, ranAt, verdict: { stamp, step, rule, because } };
+        const press = wayThrough(stamp, steps);
+        return { slug, name, job, ranAt, press, verdict: { stamp, step, rule, because } };
       }),
     );
     const job = question.kind === "job" && jobs.find(({ slug }) => slug === question.job);
