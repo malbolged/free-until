@@ -31,6 +31,7 @@ import type * as lib_link from "../lib/link.js";
 import type * as lib_owner from "../lib/owner.js";
 import type * as lib_page from "../lib/page.js";
 import type * as lib_photo from "../lib/photo.js";
+import type * as lib_promise from "../lib/promise.js";
 import type * as lib_receipt from "../lib/receipt.js";
 import type * as lib_reply from "../lib/reply.js";
 import type * as lib_robots from "../lib/robots.js";
@@ -82,6 +83,7 @@ declare const fullApi: ApiFromModules<{
   "lib/owner": typeof lib_owner;
   "lib/page": typeof lib_page;
   "lib/photo": typeof lib_photo;
+  "lib/promise": typeof lib_promise;
   "lib/receipt": typeof lib_receipt;
   "lib/reply": typeof lib_reply;
   "lib/robots": typeof lib_robots;
