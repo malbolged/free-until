@@ -100,6 +100,8 @@ describe("staying on the tool's site", () => {
     ["https://nottool.example/", false],
     ["http://www.tool.example/", false],
     ["javascript:alert(1)", false],
+    ["javascript:void(0)", true],
+    ["javascript:void(0);alert(1)", false],
     ["file:///etc/passwd", false],
   ])("%s stays: %s", (target, stays) => {
     expect(staysOnSite(target, home, ["files.example"])).toBe(stays);

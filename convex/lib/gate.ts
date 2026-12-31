@@ -74,6 +74,8 @@ export function staysOnSite(target: string, home: string, approved: readonly str
   } catch {
     return false;
   }
+  // The old way to write a button that leads nowhere. Any other script is still refused.
+  if (/^javascript:(void\(0\))?;?$/i.test(target.trim())) return true;
   if (url.protocol === "blob:") return url.origin === new URL(home).origin;
   if (url.protocol !== "https:") return false;
   const site = new URL(home).hostname.replace(/^www\./, "");
