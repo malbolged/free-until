@@ -102,15 +102,19 @@ export function Accuracy() {
                   <thead>
                     <tr>
                       <th scope="col">Tool</th>
+                      <th scope="col">Job</th>
                       <th scope="col">Our stamp</th>
                       <th scope="col">Second look</th>
                       <th scope="col">What it saw</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {report.tools.map(({ name, stamp, review }) => (
-                      <tr key={name}>
-                        <th scope="row">{name}</th>
+                    {report.tools.map(({ slug, name, job, stamp, review }) => (
+                      <tr key={slug}>
+                        <th scope="row">
+                          <a href={`/tool/${slug}`}>{name}</a>
+                        </th>
+                        <td>{job}</td>
                         <td>{stampText(stamp)}</td>
                         <td>
                           {review

@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { internalMutation, query, type QueryCtx } from "./_generated/server";
-import { LEFT_OUT } from "./lib/catalog";
+import { inOrder, LEFT_OUT } from "./lib/catalog";
 import { sameStamp, standing } from "./receipts";
 
 /** How often we are stuck, unsure or wrong. Every number is counted from stored records. */
@@ -9,7 +9,14 @@ export const report = query({
   args: {},
   handler: async (ctx) => {
     const tools = (await ctx.db.query("tools").take(100)).filter((tool) => !tool.hidden);
-    const counted = await Promise.all(tools.map((tool) => countTool(ctx, tool)));
+    const jobs = inOrder(await ctx.db.query("jobs").take(20));
+    const counted = await Promise.all(
+      jobs.flatMap((job) =>
+        tools
+          .filter((tool) => tool.jobId === job._id)
+          .map(async (tool) => ({ ...(await countTool(ctx, tool)), job: job.title })),
+      ),
+    );
     const total = (key: "answered" | "stuck" | "crashed" | "pairs" | "agreed") =>
       counted.reduce((sum, tool) => sum + tool[key], 0);
     return {
@@ -19,7 +26,9 @@ export const report = query({
       pairs: total("pairs"),
       agreed: total("agreed"),
       leftOut: LEFT_OUT,
-      tools: counted.flatMap(({ name, stamp, review }) => (stamp ? [{ name, stamp, review }] : [])),
+      tools: counted.flatMap(({ slug, name, job, stamp, review }) =>
+        stamp ? [{ slug, name, job, stamp, review }] : [],
+      ),
     };
   },
 });
@@ -39,6 +48,7 @@ async function countTool(ctx: QueryCtx, tool: Doc<"tools">) {
   const stuck = done.filter((run) => run.outcome?.verdict.stamp === "COULDNT_TELL");
   const verdict = await standing(ctx, tool);
   return {
+    slug: tool.slug,
     name: tool.name,
     answered: done.length - stuck.length,
     stuck: stuck.length,

@@ -24,6 +24,8 @@ export function Results({ board }: { board: Board }) {
   const shown = named
     ? jobs.flatMap(({ receipts }) => receipts.filter(({ slug }) => named.includes(slug)))
     : job.receipts;
+  const jobOf = (slug: string) =>
+    jobs.find(({ receipts }) => receipts.some((receipt) => receipt.slug === slug))?.title ?? "";
   const receipts = shown.toSorted(
     (a, b) => ORDER.indexOf(a.verdict.stamp) - ORDER.indexOf(b.verdict.stamp),
   );
@@ -87,7 +89,11 @@ export function Results({ board }: { board: Board }) {
       )}
       <div className="tickets printing" key={named?.join() ?? job.slug}>
         {receipts.map((receipt) => (
-          <Ticket key={receipt.slug} receipt={receipt} />
+          <Ticket
+            key={receipt.slug}
+            receipt={receipt}
+            {...(named ? { job: jobOf(receipt.slug) } : {})}
+          />
         ))}
       </div>
       <p className="note tip">

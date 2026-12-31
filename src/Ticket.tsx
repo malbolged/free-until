@@ -7,7 +7,7 @@ import { asked } from "./words";
 export type Printed = FunctionReturnType<typeof api.receipts.board>[number]["receipts"][number];
 
 /** The short receipt: what it promised, what it asked for, and the stamp. The rest folds out. */
-export function Ticket({ receipt }: { receipt: Printed }) {
+export function Ticket({ receipt, job }: { receipt: Printed; job?: string }) {
   const { slug, name, ranAt, says, verdict, picture, lines, checks } = receipt;
   const ran = new Date(ranAt);
   return (
@@ -15,6 +15,7 @@ export function Ticket({ receipt }: { receipt: Printed }) {
       <h3>
         <a href={`/tool/${slug}`}>{name}</a>
       </h3>
+      {job && <p className="when">{job}</p>}
       {says && (
         <p className="says">
           It says: <q>{says.quote}</q>
