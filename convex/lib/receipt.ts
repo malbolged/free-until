@@ -22,6 +22,12 @@ export function printed(action: Action, valueName: string | null): string {
   }
 }
 
+/** The buttons that led to the file, in order. Without a file there is no way through to show. */
+export function wayThrough(stamp: string, lines: readonly { text: string }[]): string[] {
+  if (stamp !== "FREE" && stamp !== "FREE_BUT") return [];
+  return lines.flatMap(({ text }) => text.match(/^Pressed “(.+)”$/)?.[1] ?? []);
+}
+
 export function fileSize(bytes: number): string {
   if (bytes < 1000) return `${bytes} bytes`;
   if (bytes < 1_000_000) return `${Math.round(bytes / 1000)} KB`;

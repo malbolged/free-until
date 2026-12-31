@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { claimIn } from "../../convex/lib/claim";
 import type { Listed } from "../../convex/lib/page";
-import { printed } from "../../convex/lib/receipt";
+import { printed, wayThrough } from "../../convex/lib/receipt";
 
 const box = (label: string): Listed => ({
   index: 0,
@@ -29,4 +29,12 @@ test("a promise from a bulleted list loses its bullet", () => {
   expect(claimIn("- Free to use: No registration or hidden limits.")).toBe(
     "Free to use: No registration or hidden limits.",
   );
+});
+
+test("shows which buttons led to the file, but none for a wall", () => {
+  const lines = ["Opened x", "Pressed “Convert”", "Closed a pop-up", "Pressed “Get “it” now”"].map(
+    (text) => ({ text }),
+  );
+  expect(wayThrough("FREE", lines)).toEqual(["Convert", "Get “it” now"]);
+  expect(wayThrough("WALL", lines)).toEqual([]);
 });
