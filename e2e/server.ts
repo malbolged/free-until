@@ -113,6 +113,16 @@ const ANSWERS: Record<string, (args: Record<string, string>) => unknown> = {
         }
       : null;
   },
+  "changes:recent": (): FunctionReturnType<typeof api.changes.recent> => [
+    {
+      slug: "wall-cut",
+      name: "Wall Cut",
+      at: DAY,
+      because: WALL.because,
+      before: { stamp: "FREE", step: null },
+      now: { stamp: WALL.stamp, step: WALL.step },
+    },
+  ],
   "races:current": (): Races => [
     {
       id: "race" as Races[number]["id"],

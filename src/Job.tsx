@@ -2,6 +2,7 @@ import { useQuery } from "convex/react";
 import { useEffect, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { compare } from "../convex/lib/promise";
+import { questionsAbout } from "../convex/lib/questions";
 import { sorted } from "./order";
 import { Races } from "./Race";
 import { Robot } from "./Robot";
@@ -64,6 +65,15 @@ export function Job({ slug }: { slug: string }) {
               <Ticket key={receipt.slug} receipt={receipt} />
             ))}
           </div>
+        </section>
+        <section className="band questions" aria-labelledby="questions">
+          <h2 id="questions">Good questions</h2>
+          {questionsAbout(receipts).map(({ ask, answer }) => (
+            <details key={ask}>
+              <summary>{ask}</summary>
+              <p>{answer}</p>
+            </details>
+          ))}
         </section>
         <Races races={races.filter((race) => race.job === slug)} board={[job]} voter={voter} />
         <TryIt visitor={voter} first={slug} />

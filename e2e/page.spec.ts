@@ -63,6 +63,19 @@ test("a tool's page says which buttons lead to the file", async ({ page }) => {
   await expect(page.locator(".way")).toHaveCount(0);
 });
 
+test("the page shows what changed and the tricks we met", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "What changed" })).toContainText("Was Free, now");
+  const tricks = page.getByRole("region", { name: "Tricks we met" });
+  await expect(tricks.getByRole("link", { name: "Wall Cut" })).toBeVisible();
+});
+
+test("a job page answers questions from its receipts", async ({ page }) => {
+  await page.goto("/job/cutout");
+  await page.getByText("Do I have to sign up or pay?").click();
+  await expect(page.getByText("Wall Cut stopped us before the download.")).toBeVisible();
+});
+
 test("a job has its own page, with its own race", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "A page just for this job" }).click();

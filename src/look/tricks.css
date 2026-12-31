@@ -1,0 +1,41 @@
+.tricks ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.tricks li {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+  padding: 1.25rem 1.5rem;
+  border: 3px solid var(--black);
+  background: var(--paper);
+}
+
+.tricks h3 {
+  font: 400 1.5rem/1.15 var(--till);
+}
+
+.met {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 0.25rem;
+}
+
+.questions details {
+  max-width: 46rem;
+  border-bottom: 3px solid var(--black);
+  padding: 1rem 0;
+}
+
+.questions summary {
+  font: 400 1.25rem/1.3 var(--till);
+  cursor: pointer;
+}
+
+.questions p {
+  margin-top: 0.75rem;
+}

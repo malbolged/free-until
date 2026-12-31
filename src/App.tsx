@@ -2,6 +2,7 @@ import { useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../convex/_generated/api";
 import type { Verdict } from "../convex/lib/stamps";
+import { Changes } from "./Changes";
 import { Clock } from "./Clock";
 import { Hero } from "./Hero";
 import { Promises } from "./Promises";
@@ -10,6 +11,7 @@ import { Results } from "./Results";
 import { Robot } from "./Robot";
 import { Shell } from "./Shell";
 import { Stamp } from "./Stamp";
+import { Tricks } from "./Tricks";
 import { TryIt } from "./TryIt";
 import { voterId } from "./voter";
 
@@ -42,6 +44,7 @@ export function App() {
   const board = useQuery(api.receipts.board);
   const races = useQuery(api.races.current, { voter });
   const clock = useQuery(api.clocks.latest);
+  const changes = useQuery(api.changes.recent);
   const ready = board !== undefined && races !== undefined;
   return (
     <Shell>
@@ -54,7 +57,9 @@ export function App() {
           </div>
         )}
         {ready && <Results board={board} />}
+        {ready && changes && <Changes changes={changes} />}
         {ready && <Promises board={board} />}
+        {ready && <Tricks board={board} />}
         {ready && <Races races={races} board={board} voter={voter} />}
         {ready && <TryIt visitor={voter} />}
         {ready && clock && <Clock clock={clock} />}
