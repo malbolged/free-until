@@ -7,7 +7,7 @@ let browser: Browser;
 beforeAll(async () => {
   browser = await chromium.launch({ channel: "chrome" });
 }, 30_000);
-afterAll(() => browser.close());
+afterAll(() => browser.close(), 30_000);
 
 async function list(html: string) {
   const page = await browser.newPage();
