@@ -9,6 +9,7 @@ import {
   samplePdf,
 } from "./samples";
 import { sampleVideo, TUNE, TUNE_SECONDS } from "./video";
+import { SAID, sampleVoice } from "./voice";
 import { sampleWord } from "./word";
 
 type Sample = { name: string; mimeType: string; buffer: Buffer };
@@ -23,6 +24,7 @@ export const SAMPLES: Record<SampleFile, () => Sample> = {
   "small-photo": () => ({ ...JPG, buffer: smallPhoto() }),
   letter: () => ({ name: "sample.pdf", mimeType: "application/pdf", buffer: letterPdf() }),
   video: () => ({ name: "sample.mp4", mimeType: "video/mp4", buffer: sampleVideo() }),
+  voice: () => ({ name: "sample.mp3", mimeType: "audio/mpeg", buffer: sampleVoice() }),
   word: () => ({
     name: "sample.docx",
     mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -52,6 +54,16 @@ const EXPECTED: Record<string, (values: Record<string, string>) => Expected> = {
   qr: ({ link = "" }) => ({ kind: "qr", link }),
   "video-to-mp3": () => ({ kind: "tune", notes: TUNE, seconds: TUNE_SECONDS }),
   "read-aloud": ({ text = "" }) => ({ kind: "speech", text }),
+  "pdf-to-jpg": () => ({ kind: "page-picture", pdf: letterPdf() }),
+  "sign-pdf": ({ signature = "" }) => ({
+    kind: "signed",
+    pdf: letterPdf(),
+    text: SAMPLE_WORD_TEXT,
+    signature,
+  }),
+  logo: ({ name = "" }) => ({ kind: "logo", name }),
+  transcribe: () => ({ kind: "transcript", text: SAID }),
+  cv: (values) => ({ kind: "document", words: Object.values(values) }),
   invoice: (values) => ({ kind: "document", words: Object.values(values) }),
 };
 

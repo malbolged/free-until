@@ -1,9 +1,10 @@
 import { expect, test } from "vitest";
-import { check } from "../../convex/daytona";
+import { check, makersLine } from "../../convex/daytona";
 import { CATALOG } from "../../convex/lib/catalog";
 import { understand } from "../../convex/lib/ask";
 import { PHOTO, SMALL_PHOTO } from "../../convex/lib/photo";
 import { SAMPLE_WORD_TEXT } from "../../convex/lib/samples";
+import { SAID } from "../../convex/lib/voice";
 import { expectedOf, SAMPLES } from "../../convex/lib/work";
 
 const results = (checks: ReturnType<typeof check>) =>
@@ -95,4 +96,60 @@ test("a misheard word is not held against a voice, but an added advert is", () =
   expect(said(`${text} This voice was made with ToolName, subscribe today`)["untouched"]).toBe(
     "fail",
   );
+});
+
+test("a picture of a page must be whole, clean and readable", () => {
+  const expected = expectedOf("pdf-to-jpg", {});
+  const good = { opened: true, width: 1240, height: 1754, print: 1, ink: 0 };
+  const found = (facts: object) => results(check({ ...good, ...facts }, 1, expected));
+  expect(Object.values(found({}))).toEqual(["pass", "pass", "pass", "pass"]);
+  expect(found({ ink: 0.01 })["clean"]).toBe("fail");
+  expect(found({ width: 300 })["size"]).toBe("fail");
+  expect(found({ print: 0.5 })["content"]).toBe("unknown");
+  expect(found({ print: null, ink: null })).toEqual({ opens: "pass", content: "unknown" });
+});
+
+test("a signed PDF is our letter, plus a signature, and nothing else", () => {
+  const expected = expectedOf("sign-pdf", { signature: "Robin Sample" });
+  const good = { opened: true, pages: 1, text: SAMPLE_WORD_TEXT, print: 1, ink: 0.004 };
+  const found = (facts: object) => results(check({ ...good, ...facts }, 1, expected));
+  expect(Object.values(found({}))).toEqual(["pass", "pass", "pass", "pass"]);
+  expect(found({ text: `${SAMPLE_WORD_TEXT} Robin Sample` })["untouched"]).toBe("pass");
+  expect(found({ text: `${SAMPLE_WORD_TEXT} Signed with ToolName` })["untouched"]).toBe("fail");
+  // We may have placed it badly ourselves, so this is never held against the tool.
+  expect(found({ ink: 0 })["signed"]).toBe("unknown");
+  expect(found({ pages: 2 })["content"]).toBe("unknown");
+});
+
+test("a logo holds our name and no other words", () => {
+  const expected = expectedOf("logo", { name: "Lemon Bicycle" });
+  const good = { opened: true, width: 1000, height: 400, seen: ["Bicycle", "LEMON"] };
+  const found = (facts: object) => results(check({ ...good, ...facts }, 1, expected));
+  expect(Object.values(found({}))).toEqual(["pass", "pass", "pass", "pass"]);
+  expect(found({ seen: ["LemonBicycle"] })["content"]).toBe("pass");
+  expect(found({ seen: ["Lemon Bicycle", "ToolName.com"] })["clean"]).toBe("fail");
+  expect(found({ seen: ["Lernon Bicyc1e"] })).toMatchObject({
+    content: "unknown",
+    clean: "unknown",
+  });
+  expect(found({ width: 300, height: 120 })["size"]).toBe("fail");
+});
+
+test("a written recording may have a wrong word, but not half of it missing", () => {
+  const expected = expectedOf("transcribe", {});
+  const found = (text: string) => results(check({ opened: true, text }, 1, expected));
+  expect(found(SAID.replace("loaves", "loafs"))).toEqual({
+    opens: "pass",
+    content: "pass",
+    clean: "pass",
+  });
+  expect(found("Good morning. The bakery on the corner")["content"]).toBe("fail");
+  expect(found("")["content"]).toBe("unknown");
+  expect(found(`${SAID} Transcribed for free, made with ToolName`)["clean"]).toBe("fail");
+});
+
+test("spots a maker's own line, but not our words", () => {
+  expect(makersLine("Robin Sample Created with ToolName.com page 1")).toContain("ToolName.com");
+  expect(makersLine("Powered by ToolName")).toBe("Powered by ToolName");
+  expect(makersLine(SAMPLE_WORD_TEXT)).toBeNull();
 });
