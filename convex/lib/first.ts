@@ -29,3 +29,23 @@ export function firstAnswer<Option, Answer>(
     next();
   }).finally(() => stop.abort());
 }
+
+/** True when we only have to wait our turn. A free plan allows a few requests a minute. */
+const isBusy = (error: unknown) =>
+  /quota|rate.?limit|too many requests|\b429\b/i.test(String(error));
+
+/** Tries again after a pause when the answer was "not so fast". Any other error is passed on. */
+export async function inTurn<Answer>(
+  ask: () => Promise<Answer>,
+  pause: number,
+  tries = 3,
+): Promise<Answer> {
+  for (let left = tries - 1; ; left--) {
+    try {
+      return await ask();
+    } catch (error) {
+      if (left <= 0 || !isBusy(error)) throw error;
+      await new Promise((done) => setTimeout(done, pause));
+    }
+  }
+}

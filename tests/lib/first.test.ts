@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { firstAnswer } from "../../convex/lib/first";
+import { firstAnswer, inTurn } from "../../convex/lib/first";
 
 const after = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -52,4 +52,28 @@ test("fails only when every one has failed", async () => {
     throw new Error(`${name} failed`);
   };
   await expect(firstAnswer(["a", "b"], ask, 20)).rejects.toThrow("b failed");
+});
+
+test("waits and asks again when the free plan says not so fast", async () => {
+  let asked = 0;
+  const ask = async () => {
+    asked += 1;
+    if (asked < 3) throw new Error("You exceeded your current quota");
+    return "fine";
+  };
+  expect(await inTurn(ask, 5)).toBe("fine");
+  expect(asked).toBe(3);
+});
+
+test("gives up after a few tries, and at once on any other error", async () => {
+  let asked = 0;
+  const fail = (why: string) => async () => {
+    asked += 1;
+    throw new Error(why);
+  };
+  await expect(inTurn(fail("429 too many requests"), 5)).rejects.toThrow("429");
+  expect(asked).toBe(3);
+  asked = 0;
+  await expect(inTurn(fail("bad answer"), 5)).rejects.toThrow("bad answer");
+  expect(asked).toBe(1);
 });

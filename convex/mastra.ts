@@ -1,7 +1,7 @@
 "use node";
 import { Agent } from "@mastra/core/agent";
 import { z } from "zod";
-import { firstAnswer } from "./lib/first";
+import { firstAnswer, inTurn } from "./lib/first";
 import type { Listed } from "./lib/page";
 import { span } from "./sentry";
 
@@ -17,6 +17,8 @@ const MODELS = [
 
 /** A move normally takes about five seconds. After this long we ask the next model as well. */
 const PATIENCE_MS = 8000;
+/** When every model says "not so fast", a new minute of the free plan is never far away. */
+const TURN_MS = 20_000;
 
 const INSTRUCTIONS = `You help test whether a free online tool really is free. You suggest ONE next move.
 A separate program checks your move and may refuse it. You never decide the result of the test.
@@ -94,23 +96,25 @@ export async function nextMove(
 ): Promise<{ move: Move; model: string }> {
   // When the quick model gave up too soon or goes round in circles, start with a stronger one.
   const order = careful ? [...MODELS.slice(2), ...MODELS.slice(0, 2)] : MODELS;
-  return await firstAnswer(
-    order,
-    (model, stop) =>
-      span("gen_ai.generate", model, async () => {
-        const agent = new Agent({
-          id: "next-move",
-          name: "Next move",
-          instructions: INSTRUCTIONS,
-          model,
-        });
-        const { object } = await agent.generate(describe(view), {
-          structuredOutput: { schema: Move },
-          modelSettings: { temperature: 0, maxRetries: 0 },
-          abortSignal: AbortSignal.any([stop, AbortSignal.timeout(25_000)]),
-        });
-        return { move: Move.parse(object), model };
-      }),
-    PATIENCE_MS,
-  );
+  const ask = () =>
+    firstAnswer(
+      order,
+      (model, stop) =>
+        span("gen_ai.generate", model, async () => {
+          const agent = new Agent({
+            id: "next-move",
+            name: "Next move",
+            instructions: INSTRUCTIONS,
+            model,
+          });
+          const { object } = await agent.generate(describe(view), {
+            structuredOutput: { schema: Move },
+            modelSettings: { temperature: 0, maxRetries: 0 },
+            abortSignal: AbortSignal.any([stop, AbortSignal.timeout(25_000)]),
+          });
+          return { move: Move.parse(object), model };
+        }),
+      PATIENCE_MS,
+    );
+  return await inTurn(ask, TURN_MS);
 }
