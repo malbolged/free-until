@@ -1,0 +1,65 @@
+import { cleanLink } from "./link";
+
+/** A tool as the question sees it. */
+export type Known = { slug: string; name: string; startUrl: string; job: string };
+
+export type Question =
+  | { kind: "tools"; slugs: string[] }
+  | { kind: "job"; job: string }
+  /** A website we have never tried. */
+  | { kind: "unseen"; host: string }
+  | { kind: "lost" };
+
+/** Said out loud, "QR" often comes back as "Q R" or "Q.R.". The first rule that fits wins. */
+const JOBS: [job: string, says: RegExp][] = [
+  ["cutout", /back ?ground|cut ?out|transparent/i],
+  ["word-to-pdf", /\b(word|docx?)\b/i],
+  ["qr", /\bq[. ]?r\b/i],
+  ["invoice", /\binvoic/i],
+  ["shrink-pdf", /^(?=.*\bpdfs?\b).*(shrink|compress|small|reduc|squash|squeez|too (big|large))/is],
+];
+
+const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
+
+/** Finds a name as whole words, however it is spaced: "QRCode Monkey" is also "QR code monkey". */
+function mentions(text: string, name: string): boolean {
+  const letters = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const loose = [...letters].join("[^a-z0-9]*");
+  return new RegExp(`(?<![a-z0-9])${loose}(?![a-z0-9])`, "i").test(text);
+}
+
+/** True when two addresses are the same site, or one is a part of the other. */
+const sameSite = (a: string, b: string) => a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`);
+
+/** Works out what someone wants from what they typed or said. No AI, so it can't make up an answer. */
+export function understand(text: string, tools: readonly Known[]): Question {
+  const job = JOBS.find(([, says]) => says.test(text))?.[0];
+  // CloudConvert does two of our jobs. When the job is mentioned too, only that one counts.
+  const narrow = (found: readonly Known[]): Question => {
+    const exact = found.filter((tool) => tool.job === job);
+    return { kind: "tools", slugs: (exact.length ? exact : found).map(({ slug }) => slug) };
+  };
+
+  // A link is exact, so it goes first: "notpixelcut.ai" is not Pixelcut.
+  const host = hostIn(text);
+  const linked = host
+    ? tools.filter(({ startUrl }) => sameSite(host, bare(new URL(startUrl).hostname)))
+    : [];
+  if (linked.length) return narrow(linked);
+  if (host && !job) return { kind: "unseen", host };
+
+  const named = tools.filter(({ name }) => mentions(text, name));
+  // "The QR Code Generator" must not also bring up a tool with a shorter name inside it.
+  const longest = Math.max(0, ...named.map(({ name }) => name.length));
+  if (longest) return narrow(named.filter(({ name }) => name.length === longest));
+
+  return job ? { kind: "job", job } : { kind: "lost" };
+}
+
+function hostIn(text: string): string | null {
+  for (const word of text.split(/\s+/)) {
+    const link = cleanLink(word.replace(/[?!.,;:)"'”’]+$/, ""));
+    if (link) return bare(new URL(link).hostname);
+  }
+  return null;
+}
