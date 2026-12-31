@@ -1,7 +1,16 @@
 import { expect, test } from "vitest";
 import { DEMANDS, type Stamp } from "../convex/lib/stamps";
 import { placeAt, raceLength, shownAt } from "../src/replay";
-import { asked, betResult, freeOnes, countdown, stampText, whyNoRace, oneIn } from "../src/words";
+import {
+  asked,
+  betResult,
+  freeOnes,
+  countdown,
+  stampText,
+  whyNoRace,
+  oneIn,
+  presses,
+} from "../src/words";
 
 test("a wall names its step", () => {
   expect(stampText({ stamp: "WALL", step: 4 })).toBe("Wall at step 4");
@@ -83,4 +92,12 @@ test.each([
   [1, 1, "Yes. The one tool we tried is free all the way."],
 ])("answers %i free of %i in one sentence", (free, tried, answer) => {
   expect(oneIn(free, tried)).toBe(answer);
+});
+
+test("counts only what a person has to press", () => {
+  const lines = ["Opened the page", "Gave it our sample file", "Pressed “Go”"].map((text) => ({
+    text,
+  }));
+  expect(presses(lines)).toBe("1 press");
+  expect(presses([...lines, { text: "Pressed “Download”" }])).toBe("2 presses");
 });

@@ -36,6 +36,15 @@ test("a promise stands next to what happened", async ({ page }) => {
   await expect(page).toHaveURL(/tool\/wall-cut/);
 });
 
+test("a receipt lists who else the page called", async ({ page }) => {
+  await page.goto("/tool/wall-cut");
+  await page.getByText("2 tracking companies called").click();
+  await expect(page.locator(".trackers")).toContainText("contacted Google and Meta");
+  await expect(page.locator("main")).toContainText("1 press");
+  await page.goto("/tool/clean-cut");
+  await expect(page.locator("main")).toContainText("No tracking company we know was called");
+});
+
 test("a job has its own page, with its own race", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "A page just for this job" }).click();

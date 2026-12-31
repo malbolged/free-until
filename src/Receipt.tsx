@@ -1,7 +1,7 @@
 import type { Verdict } from "../convex/lib/stamps";
 import { Stamp } from "./Stamp";
 import type { Printed } from "./Ticket";
-import { asked } from "./words";
+import { asked, day, presses } from "./words";
 
 export function Steps({ lines }: { lines: Printed["lines"] }) {
   return (
@@ -35,6 +35,26 @@ export function Checks({ checks }: { checks: Printed["checks"] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Who else the page called before anyone pressed anything. Counted on a separate visit. */
+export function Trackers({ trackers }: Pick<Printed, "trackers">) {
+  if (!trackers) return null;
+  const { names, at } = trackers;
+  if (names.length === 0) {
+    return <p className="trackers">No tracking company we know was called.</p>;
+  }
+  return (
+    <details className="trackers">
+      <summary>
+        {names.length === 1 ? "1 tracking company" : `${names.length} tracking companies`} called
+      </summary>
+      <p>
+        Just opening the page on {day(at)} contacted {new Intl.ListFormat("en-GB").format(names)}.
+        We pressed nothing and agreed to nothing.
+      </p>
+    </details>
   );
 }
 
@@ -85,8 +105,13 @@ export function Receipt({
             <span>It asked for</span>
             <strong>{asked(verdict)}</strong>
           </p>
+          <p className="total small">
+            <span>It took</span>
+            <span>{presses(lines)}</span>
+          </p>
           <Stamp verdict={verdict} />
           <p className="because">{verdict.because}</p>
+          <Trackers trackers={receipt.trackers} />
         </>
       )}
     </article>

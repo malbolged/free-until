@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
 import { inOrder } from "./lib/catalog";
+import { trackersOf } from "./visits";
 import { shownReply } from "./workos";
 
 /** Every job with its published receipts. Unpublished stamps are only counted, never named. */
@@ -128,6 +129,7 @@ export async function printRun<V>(ctx: QueryCtx, tool: Doc<"tools">, run: Doc<"r
     name: tool.name,
     url: tool.startUrl,
     says: claim && { quote: claim.quote, url: claim.url, readAt: claim.readAt },
+    trackers: await trackersOf(ctx, tool),
     ranAt: run.startedAt,
     seconds: Math.round((ended - run.startedAt) / 1000),
     verdict,

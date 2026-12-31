@@ -38,6 +38,7 @@ function receipt(slug: string, name: string, verdict: Verdict): Printed {
     name,
     url: `https://${slug}.example/`,
     says: { quote: "100% free", url: `https://${slug}.example/`, readAt: DAY },
+    trackers: { names: slug === "wall-cut" ? ["Google", "Meta"] : [], at: DAY },
     ranAt: DAY,
     seconds: 20,
     verdict,

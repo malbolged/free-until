@@ -1,8 +1,8 @@
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../convex/_generated/api";
-import { Checks, Steps } from "./Receipt";
+import { Checks, Steps, Trackers } from "./Receipt";
 import { Stamp } from "./Stamp";
-import { asked } from "./words";
+import { asked, presses } from "./words";
 
 export type Printed = FunctionReturnType<typeof api.receipts.board>[number]["receipts"][number];
 
@@ -25,6 +25,10 @@ export function Ticket({ receipt, job }: { receipt: Printed; job?: string }) {
         <span>It asked for</span>
         <strong>{asked(verdict)}</strong>
       </p>
+      <p className="total small">
+        <span>It took</span>
+        <span>{presses(lines)}</span>
+      </p>
       <Stamp verdict={verdict} />
       <p className="because">{verdict.because}</p>
       {picture && (
@@ -38,6 +42,7 @@ export function Ticket({ receipt, job }: { receipt: Printed; job?: string }) {
         <Steps lines={lines} />
         <Checks checks={checks} />
       </details>
+      <Trackers trackers={receipt.trackers} />
       <p className="when">
         <time dateTime={ran.toISOString()}>
           {ran.toLocaleDateString("en-GB", { dateStyle: "medium" })}
