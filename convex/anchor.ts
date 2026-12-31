@@ -7,7 +7,7 @@ import { type ActionCtx, internalAction } from "./_generated/server";
 import { inspect } from "./daytona";
 import { type Action, demandOf, gate, RUN_LIMITS } from "./lib/gate";
 import { judge } from "./lib/judge";
-import { type Listed, listControls } from "./lib/page";
+import { type Listed, listControls, looks, withoutHiddenFields } from "./lib/page";
 import { fileSize, printed } from "./lib/receipt";
 import { readRobots } from "./lib/robots";
 import { PHOTO, samplePhoto } from "./lib/photo";
@@ -226,6 +226,8 @@ async function attempt(
     let refusals = 0;
     let acted = 0;
     let following = route.length > 0;
+    /** File fields that took our file without the page noticing. The visible button is next. */
+    let deaf = false;
     for (let step = 1; ; step++) {
       const page = context.pages().at(-1) ?? first;
       if (downloads > 0) {
@@ -238,7 +240,8 @@ async function attempt(
         result.ended = "limit";
         break;
       }
-      const { controls, frames, text, title } = await read(page);
+      const seen = await read(page);
+      const { controls, frames, text, title } = seen;
       if (isBotCheck(title, text)) {
         result.botCheck = true;
         result.ended = "bot-check";
@@ -260,7 +263,14 @@ async function attempt(
         ? { move: known, model: "known route" }
         : await span("gen_ai.invoke_agent", "Mastra next move", () =>
             nextMove(
-              { job: job.task, values, url: page.url(), text, controls, history },
+              {
+                job: job.task,
+                values,
+                url: page.url(),
+                text,
+                controls: deaf ? withoutHiddenFields(controls) : controls,
+                history,
+              },
               circling(history),
             ),
           );
@@ -355,8 +365,13 @@ async function attempt(
         acted++;
         const value = Object.keys(values).find((name) => values[name] === typed) ?? null;
         const { tag, type, label } = control;
-        taken.push({ move: move.move, tag, type, label, value: typed ? value : null });
         await page.waitForTimeout(3000).catch(() => undefined);
+        // Some pages ignore a file put straight into a hidden field. Then we press their button.
+        const same =
+          move.move === "upload" && type === "file" && looks(seen) === looks(await read(page));
+        if (same) history.push(`${history.pop()} (the page did not change)`);
+        else taken.push({ move: move.move, tag, type, label, value: typed ? value : null });
+        if (same) deaf = true;
         await print(
           printed(action, action.kind === "type" ? nameOf(values, action.text) : null),
           page,

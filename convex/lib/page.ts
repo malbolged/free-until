@@ -98,3 +98,26 @@ export function listControls(): Listed[] {
   }
   return listed;
 }
+
+/** Everything a visitor could notice. When this stays the same, our move did nothing. */
+export const looks = ({ text, controls }: { text: string; controls: Listed[] }) =>
+  JSON.stringify([
+    text,
+    controls.map(({ tag, label, holds, onScreen, covered }) => [
+      tag,
+      label,
+      holds,
+      onScreen,
+      covered,
+    ]),
+  ]);
+
+const PICKS_FILE = /\b(upload|choose|select|browse|add|drop)\b/i;
+
+/** Leaves only the button a person would press to pick a file, if there is one. */
+export function withoutHiddenFields(controls: Listed[]): Listed[] {
+  const button = controls.some(
+    ({ type, label, covered }) => type === "" && !covered && PICKS_FILE.test(label),
+  );
+  return button ? controls.filter(({ type }) => type !== "file") : controls;
+}

@@ -1,7 +1,7 @@
 import { type Browser, chromium } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { bringIntoView, closePopup } from "../../convex/anchor";
-import { listControls } from "../../convex/lib/page";
+import { listControls, looks, withoutHiddenFields } from "../../convex/lib/page";
 
 let browser: Browser;
 beforeAll(async () => {
@@ -129,5 +129,28 @@ describe("closePopup", () => {
       seen: false,
       printed: [],
     });
+  });
+});
+
+describe("a file the page did not notice", () => {
+  const page = `<input type="file" hidden><button>CHOOSE FILES</button><button>Help</button>`;
+
+  test("leaves the visible button as the only way to give it", async () => {
+    const left = withoutHiddenFields(await list(page));
+    expect(left.map(({ label }) => label)).toEqual(["CHOOSE FILES", "Help"]);
+  });
+
+  test("keeps the field when there is no such button", async () => {
+    const controls = await list(`<input type="file" hidden><button>Help</button>`);
+    expect(withoutHiddenFields(controls)).toEqual(controls);
+  });
+
+  test("a new button or new words count as noticing", async () => {
+    const before = { text: "Hello", controls: await list(page) };
+    expect(looks({ ...before })).toBe(looks(before));
+    expect(looks({ ...before, text: "sample.docx" })).not.toBe(looks(before));
+    expect(looks({ ...before, controls: await list(`${page}<button>Convert</button>`) })).not.toBe(
+      looks(before),
+    );
   });
 });
