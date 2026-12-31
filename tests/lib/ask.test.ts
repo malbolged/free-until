@@ -32,6 +32,12 @@ describe("understanding a question", () => {
     ["a Q R code for my wedding", "qr"],
     ["remove the background from a photo", "cutout"],
     ["I have to send an invoice", "invoice"],
+    ["I need a résumé for a job", "cv"],
+    ["put my signature on a PDF", "sign-pdf"],
+    ["make a logo for my shop", "logo"],
+    ["PDF to JPG", "pdf-to-jpg"],
+    ["write down what was said in a meeting", "transcribe"],
+    ["edit a PDF without sign up", "pdf-to-word"],
   ])("%s", (text, job) => {
     expect(ask(text)).toEqual({ kind: "job", job });
   });

@@ -21,6 +21,14 @@ const JOBS: [job: string, says: RegExp][] = [
     "shrink-photo",
     /^(?=.*(photo|picture|image|jpe?g|png)).*(shrink|compress|small|light|reduc|squash|squeez|too (big|large|heavy))/is,
   ],
+  ["logo", /\blogos?\b/i],
+  ["cv", /\bcvs?\b|\br[eé]sum[eé]s?(?![a-z])|curriculum/i],
+  ["sign-pdf", /\bsign(ature|ing)?\b(?! ?(up|in)\b)/i],
+  [
+    "transcribe",
+    /transcri|(voice|audio|sound|speech|recording|interview|meeting)\b.*\b(in)?to (text|words|writing)|(write|type) (down|out|up)\b/is,
+  ],
+  ["pdf-to-jpg", /\bpdfs?\b.*\b(in)?to\b.*\b(jpe?gs?|pngs?|pictures?|images?|photos?)\b/is],
   // "Turn a PDF into Word" and "turn Word into a PDF" use the same words in another order.
   [
     "pdf-to-word",
