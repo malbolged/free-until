@@ -13,7 +13,7 @@
 - **Auth:** WorkOS AuthKit, only for people who make a tool
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2026-12-31T12:34:00Z
+- **Last updated:** 2026-12-31T14:51:08Z
 
 ## Partner evidence
 
@@ -157,3 +157,13 @@ can sign in with WorkOS and reply under its receipt. A test caught our own mista
 first: "notpixelcut.ai" was answered as Pixelcut, so links are now matched exactly
 (`convex/lib/ask.ts`, `convex/assemblyai.ts`, `convex/photon.ts`,
 `convex/workos.ts`, `tests/lib/ask.test.ts`).
+
+### 2026-12-31 - 9953974
+Too many of our examples were QR codes, so everyday jobs now come first. We went
+through the terms of more than a hundred other tools, ran twenty and published twelve.
+Background removers have their own race, and visitors can send the robot on any job,
+with our own sample files. The new tools also showed where the robot was weak: it now
+notices when a page ignores its file, and asks a stronger model after a refused move.
+One unfair stamp was rejected before it was public, and it is on the accuracy page
+(`convex/races.ts`, `convex/live.ts`, `convex/anchor.ts`, `convex/lib/page.ts`,
+`convex/lib/catalog.ts`, `src/Race.tsx`, `src/TryIt.tsx`, `src/Accuracy.tsx`).
