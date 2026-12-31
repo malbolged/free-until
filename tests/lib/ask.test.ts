@@ -1,0 +1,87 @@
+import { describe, expect, test } from "vitest";
+import { understand } from "../../convex/lib/ask";
+import { CATALOG } from "../../convex/lib/catalog";
+import { domainOf, ownsTool } from "../../convex/lib/owner";
+import { HELP, reply } from "../../convex/lib/reply";
+
+const TOOLS = CATALOG.flatMap(({ slug: job, tools }) => tools.map((tool) => ({ ...tool, job })));
+const ask = (text: string) => understand(text, TOOLS);
+
+describe("understanding a question", () => {
+  test.each([
+    ["is QR Tiger free?", ["qr-tiger"]],
+    ["Is QR Code Monkey really free?", ["qrcode-monkey"]],
+    ["the qr code generator", ["the-qr-code-generator"]],
+    ["https://www.pixelcut.ai/pricing", ["pixelcut"]],
+    ["what about qr.io?", ["qr-io"]],
+    ["11zon.com", ["bigpdf"]],
+    ["cloudconvert", ["cloudconvert", "cloudconvert-word"]],
+    ["cloudconvert for a word file", ["cloudconvert-word"]],
+  ])("%s", (text, slugs) => {
+    expect(ask(text)).toEqual({ kind: "tools", slugs });
+  });
+
+  test.each([
+    ["I need to turn a Word file into a PDF.", "word-to-pdf"],
+    ["make my PDF smaller", "shrink-pdf"],
+    ["a Q R code for my wedding", "qr"],
+    ["remove the background from a photo", "cutout"],
+    ["I have to send an invoice", "invoice"],
+  ])("%s", (text, job) => {
+    expect(ask(text)).toEqual({ kind: "job", job });
+  });
+
+  test("says so when we never tried a site, or don't do the job", () => {
+    expect(ask("is ilovepdf.com free")).toEqual({ kind: "unseen", host: "ilovepdf.com" });
+    expect(ask("notpixelcut.ai")).not.toMatchObject({ slugs: ["pixelcut"] });
+    for (const text of ["", "hello", "make my photo smaller"]) {
+      expect(ask(text)).toEqual({ kind: "lost" });
+    }
+  });
+});
+
+describe("a chat reply", () => {
+  const wall = { stamp: "WALL", step: 6, rule: "wall-email", because: "“By email”" } as const;
+  const tiger = {
+    slug: "qr-tiger",
+    name: "QR Tiger",
+    verdict: wall,
+    ranAt: Date.UTC(2026, 11, 31),
+  };
+
+  test("names the stamp, the demand and the day", () => {
+    const text = reply(
+      { kind: "tools", slugs: ["qr-tiger"], title: null, receipts: [tiger] },
+      "https://x.test",
+    );
+    expect(text).toBe(
+      "QR Tiger: WALL AT STEP 6\nIt asked for your email. “By email”\nChecked 31 December: https://x.test/tool/qr-tiger",
+    );
+  });
+
+  test("never calls a tool free when nothing is", () => {
+    const text = reply({ kind: "job", job: "qr", title: "Make a QR code", receipts: [tiger] }, "");
+    expect(text).toContain("Nothing we tried is free all the way yet.");
+    expect(reply({ kind: "lost", title: null, receipts: [] }, "")).toBe(HELP);
+  });
+});
+
+describe("who may speak for a tool", () => {
+  test.each([
+    ["qr.io", "https://qr.io/", true],
+    ["11zon.com", "https://bigpdf.11zon.com/en/", true],
+    ["pixelcut.ai", "https://www.pixelcut.ai/background-remover", true],
+    ["notqr.io", "https://qr.io/", false],
+    ["qr.io.evil.com", "https://qr.io/", false],
+    ["mail.qr.io", "https://qr.io/", false],
+    ["gmail.com", "https://qr.io/", false],
+    ["io", "https://qr.io/", false],
+  ])("%s on %s: %s", (domain, startUrl, owns) => {
+    expect(ownsTool(domain, startUrl)).toBe(owns);
+  });
+
+  test("reads the domain of one plain address only", () => {
+    expect(domainOf("Jo@QR.io")).toBe("qr.io");
+    for (const email of ["", "jo", "@qr.io", "a@b@qr.io"]) expect(domainOf(email)).toBeNull();
+  });
+});
