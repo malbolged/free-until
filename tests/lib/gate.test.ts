@@ -101,6 +101,8 @@ describe("staying on the tool's site", () => {
     ["http://www.tool.example/", false],
     ["javascript:alert(1)", false],
     ["javascript:void(0)", true],
+    ["data:image/png;base64,iVBORw0KGgo=", true],
+    ["data:text/html,<script>alert(1)</script>", false],
     ["javascript:void(0);alert(1)", false],
     ["file:///etc/passwd", false],
   ])("%s stays: %s", (target, stays) => {
