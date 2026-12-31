@@ -31,7 +31,7 @@ export async function sendOff(ctx: MutationCtx, job: Doc<"jobs">, wait = 0) {
   const tools = await runnersOf(ctx, job._id);
   for (const [n, { slug }] of tools.entries()) {
     const later = wait + Math.floor(n / AT_ONCE) * PAUSE;
-    await ctx.scheduler.runAfter(later, internal.anchor.run, { slug });
+    await ctx.scheduler.runAfter(later, internal.anchor.run, { slug, again: true });
   }
   const left = wait + Math.ceil(tools.length / AT_ONCE) * PAUSE;
   // One tool with a bad day should not cost everybody the race.
