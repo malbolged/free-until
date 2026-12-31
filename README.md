@@ -4,6 +4,8 @@
 
 Free Until does a job on "free" online tools, all the way to the end, and prints a receipt of what it really took. It stops at the first demand for an account, an email, a card or a CAPTCHA. If a file comes back, it opens the file and checks that it works.
 
+It does ten jobs: Word to PDF, PDF to Word, video to MP3, a text read out loud, a photo background removed, a photo file made smaller, a small photo made bigger, an invoice, a smaller PDF and a QR code. Each has its own sample and its own check of the file that comes back (`convex/lib/work.ts`, `convex/daytona.ts`). For speech, AssemblyAI writes down what the file says and plain code compares it with what we typed.
+
 AI suggests which button to press next. Plain, tested code decides the result.
 
 **Live:** https://giant-snake-344.convex.site
@@ -16,17 +18,17 @@ AI suggests which button to press next. Plain, tested code decides the result.
 4. Under "Now send one yourself", send the robot to any tool and watch it work. It brings its own sample file.
 5. See the countdown on a free QR code that may stop working on 6 January.
 
-| Partner        | What it does here                                              | Where                                                   |
-| -------------- | -------------------------------------------------------------- | ------------------------------------------------------- |
-| Convex         | Data, live updates, scheduling, limits, photos and hosting     | `convex/schema.ts`, `convex/races.ts`, `convex/live.ts` |
-| Anchor Browser | Real cloud browsers that do each job                           | `convex/anchor.ts`                                      |
-| Mastra         | An agent that suggests the next button                         | `convex/mastra.ts`                                      |
-| Daytona        | A throwaway sandbox that opens each returned file              | `convex/daytona.ts`                                     |
-| Firecrawl      | Quotes what each tool promises, and finds new tools to check   | `convex/firecrawl.ts`                                   |
-| Sentry         | Times each part of a run and reports crashes                   | `convex/sentry.ts`                                      |
-| AssemblyAI     | Turns a spoken question into text, on the site and in the chat | `convex/assemblyai.ts`, `convex/lib/hear.ts`            |
-| Photon         | A Telegram bot that says what a tool really asks for           | `convex/photon.ts`, `convex/http.ts`                    |
-| WorkOS         | Proves who makes a tool, so they can reply to its receipt      | `convex/workos.ts`, `convex/auth.config.ts`             |
+| Partner        | What it does here                                                                  | Where                                                   |
+| -------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Convex         | Data, live updates, scheduling, limits, photos and hosting                         | `convex/schema.ts`, `convex/races.ts`, `convex/live.ts` |
+| Anchor Browser | Real cloud browsers that do each job                                               | `convex/anchor.ts`                                      |
+| Mastra         | An agent that suggests the next button                                             | `convex/mastra.ts`                                      |
+| Daytona        | A throwaway sandbox that opens each returned file                                  | `convex/daytona.ts`                                     |
+| Firecrawl      | Quotes what each tool promises, and finds new tools to check                       | `convex/firecrawl.ts`                                   |
+| Sentry         | Times each part of a run and reports crashes                                       | `convex/sentry.ts`                                      |
+| AssemblyAI     | Turns a spoken question into text, and listens to the speech files tools give back | `convex/assemblyai.ts`, `convex/lib/hear.ts`            |
+| Photon         | A Telegram bot that says what a tool really asks for                               | `convex/photon.ts`, `convex/http.ts`                    |
+| WorkOS         | Proves who makes a tool, so they can reply to its receipt                          | `convex/workos.ts`, `convex/auth.config.ts`             |
 
 ## How a result gets published
 
@@ -45,7 +47,7 @@ Every tool does the same job. You bet on the one that is really free, then watch
 
 ## Live runs
 
-Visitors can send the robot to any tool, for any job. It uses our own sample file or made-up invoice, so nobody has to upload anything. Only a QR code needs something from the visitor: a link. The robot repeats the moves that worked last time, and only asks the AI when the page has changed (`convex/lib/route.ts`). Every move still passes the safety gate. Public runs always find their own way, so two that agree are two separate answers. Only the visitor can watch, it never counts towards a public stamp, and the link, photos and code are deleted after an hour. There are 40 live runs a day, and three an hour for each visitor.
+Visitors can send the robot to any tool, for any job. It uses our own sample file, text or made-up invoice, so nobody has to upload anything. Only a QR code needs something from the visitor: a link. The robot repeats the moves that worked last time, and only asks the AI when the page has changed (`convex/lib/route.ts`). Every move still passes the safety gate. Public runs always find their own way, so two that agree are two separate answers. Only the visitor can watch, it never counts towards a public stamp, and the link, photos and code are deleted after an hour. There are 40 live runs a day, and three an hour for each visitor.
 
 ## Ask it anywhere
 
