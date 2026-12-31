@@ -17,6 +17,8 @@ test("reads through links and pictures", () => {
 
 test.each([
   "Feel free to contact our team",
+  "The reader is on the Adobe site and it is completely free",
+  "Compared to other free converters, this one is quick",
   "Start your free trial today",
   "Create a free account now",
   "Enjoy an ad-free experience",

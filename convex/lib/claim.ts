@@ -3,6 +3,9 @@ const NO_SIGN_UP =
 /** "Free" that means something else: "feel free", "ad-free", "free trial", "sign up for free". */
 const OTHER_FREE = /feel free|\w-free|free (trial|plan|account)|sign up|log in|pricing|[$€£]\d/i;
 
+/** Pages also praise a free reader or run down their rivals. That is not a promise about themselves. */
+const OTHERS = /\badobe\b|\bacrobat\b|\bother free\b/i;
+
 /** Headings such as "How to make a free code" promise nothing. */
 const QUESTION = /^(how|what|why|when|which|can|is|are|do|does)\b|\?$/i;
 
@@ -28,7 +31,8 @@ export function claimIn(markdown: string): string | null {
   let best: { line: string; score: number } | null = null;
   for (const line of lines) {
     const open = NO_SIGN_UP.test(line);
-    if (QUESTION.test(line) || OTHER_FREE.test(line.replace(NO_SIGN_UP, ""))) continue;
+    if (QUESTION.test(line) || OTHERS.test(line) || OTHER_FREE.test(line.replace(NO_SIGN_UP, "")))
+      continue;
     const score = (open ? 2 : 0) + (/\bfree\b/i.test(line) ? 1 : 0);
     if (score > (best?.score ?? 0)) best = { line, score };
   }
