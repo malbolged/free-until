@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://giant-snake-344.convex.site/sitemap.xml
