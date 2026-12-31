@@ -22,7 +22,7 @@ type Job = {
 export const TERMS_READ_AT = Date.UTC(2026, 11, 31);
 
 /** We looked at more than this many others. Their terms rule a test like ours out, or can't be read. */
-export const LEFT_OUT = 100;
+export const LEFT_OUT = 200;
 
 /** Every job we do and every tool we may visit. Nothing outside this list is ever run. */
 export const CATALOG: Job[] = [

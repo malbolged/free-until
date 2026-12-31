@@ -7,6 +7,11 @@ import { day, share, stampText } from "./words";
 /** Wrong answers we know about. Add new ones at the top, and never remove one. */
 const MISTAKES = [
   {
+    title: "We thought CloudConvert added words to our file",
+    what: "Two text boxes sat side by side in the Word file, and our reader stuck them together into a word we never wrote. We caught it while testing, before it was public.",
+    now: "Our reader keeps separate pieces of text apart, and we send a plain letter instead of drawn text.",
+  },
+  {
     title: "We said Conversion Tools didn’t shrink our PDF",
     what: "It shrinks a PDF to a size you pick, 2 MB unless you change it. Our file was already 1.5 MB, so there was nothing to do. We caught it before it was public.",
     now: "We no longer test it for that job. It still does Word to PDF, for free.",
@@ -132,8 +137,8 @@ export function Accuracy() {
             <section className="band results" aria-labelledby="mistakes">
               <h2 id="mistakes">What we got wrong</h2>
               <p className="prose">
-                The six wrong stamps turned up while testing, before they were public. The two tools
-                with the wrong terms were on the site.
+                The seven wrong stamps turned up while testing, before they were public. The two
+                tools with the wrong terms were on the site.
               </p>
               <div className="tickets">
                 {MISTAKES.map(({ title, what, now }) => (
