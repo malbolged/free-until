@@ -44,6 +44,8 @@ async function countTool(ctx: QueryCtx, tool: Doc<"tools">) {
     .query("verdicts")
     .withIndex("by_tool_and_published", (q) => q.eq("toolId", tool._id))
     .take(200);
+  // A repeat follows known steps, so its agreement proves less. Only fresh pairs count.
+  const pairs = verdicts.filter((verdict) => !verdict.repeat);
   const done = runs.filter((run) => run.status === "done");
   const stuck = done.filter((run) => run.outcome?.verdict.stamp === "COULDNT_TELL");
   const verdict = await standing(ctx, tool);
@@ -53,8 +55,8 @@ async function countTool(ctx: QueryCtx, tool: Doc<"tools">) {
     answered: done.length - stuck.length,
     stuck: stuck.length,
     crashed: runs.filter((run) => run.status === "crashed").length,
-    pairs: verdicts.length,
-    agreed: verdicts.filter((verdict) => verdict.rule !== "runs-disagree").length,
+    pairs: pairs.length,
+    agreed: pairs.filter((verdict) => verdict.rule !== "runs-disagree").length,
     stamp: verdict && { stamp: verdict.stamp, step: verdict.step },
     review: verdict && (await reviewOf(ctx, verdict)),
   };
