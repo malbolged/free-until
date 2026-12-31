@@ -118,6 +118,8 @@ export default defineSchema({
     /** Our estimate of what the browser cost. */
     dollars: v.number(),
     outcome: v.union(outcome, v.null()),
+    /** This run repeated the steps behind a public stamp. It can confirm that stamp, never change it. */
+    repeat: v.optional(v.boolean()),
     /** Set when a visitor asked for this run. Those never count towards a stamp. */
     visitor: v.optional(v.string()),
     /** The visitor's own link. Deleted after an hour. */
@@ -169,6 +171,8 @@ export default defineSchema({
     toolId: v.id("tools"),
     ...verdict.fields,
     runIds: v.array(v.id("runs")),
+    /** Confirmed by repeating known steps, so it is no second opinion. */
+    repeat: v.optional(v.boolean()),
     /** Bad stamps wait for a review of their photos before anyone else sees them. */
     published: v.boolean(),
     /** Why the review turned this stamp down. It is never shown, and hides nothing. */

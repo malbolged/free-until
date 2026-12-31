@@ -76,12 +76,18 @@ async function startBrowser(): Promise<{ id: string; browser: Browser }> {
 type Trace = { step: number; did: string; url: string; model?: string };
 type Downloaded = { name: string; content: Buffer };
 
-/** Runs one tool from the catalog and saves its receipt. Pass `more` to run it again afterwards. */
+/**
+ * Runs one tool from the catalog and saves its receipt. Pass `more` to run it again afterwards, or
+ * `again` to repeat the steps behind its public stamp.
+ */
 export const run = internalAction({
-  args: { slug: v.string(), more: v.optional(v.number()) },
-  handler: async (ctx, { slug, more = 0 }): Promise<unknown> => {
-    const result = await finishRun(ctx, await ctx.runMutation(internal.runs.begin, { slug }));
-    if (more > 0) await ctx.scheduler.runAfter(0, internal.anchor.run, { slug, more: more - 1 });
+  args: { slug: v.string(), more: v.optional(v.number()), again: v.optional(v.boolean()) },
+  handler: async (ctx, { slug, more = 0, again = false }): Promise<unknown> => {
+    const opened: Opened = await ctx.runMutation(internal.runs.begin, { slug, again });
+    const result = await finishRun(ctx, opened);
+    // Nothing to repeat means this was a fresh run, and a stamp needs two of those.
+    const left = again && !opened.repeat ? 1 : more;
+    if (left > 0) await ctx.scheduler.runAfter(0, internal.anchor.run, { slug, more: left - 1 });
     return result;
   },
 });
@@ -98,14 +104,15 @@ type Opened = {
   runId: Id<"runs">;
   tool: Doc<"tools">;
   job: Doc<"jobs">;
-  /** The moves that worked last time. Only visitors' runs use them. */
+  /** The moves that worked last time, for a visitor's run or a daily repeat. */
   route?: KnownMove[];
+  repeat?: boolean;
 };
 
 const finishRun = (ctx: ActionCtx, opened: Opened) =>
   watchRun(opened.tool.slug, () => complete(ctx, opened));
 
-async function complete(ctx: ActionCtx, { runId, tool, job, route }: Opened) {
+async function complete(ctx: ActionCtx, { runId, tool, job, route, repeat }: Opened) {
   const began = Date.now();
   const result = await attempt(ctx, runId, tool, job, route).catch((error: unknown) => ({
     ended: `crashed: ${String(error).slice(0, 200)}`,
@@ -123,8 +130,8 @@ async function complete(ctx: ActionCtx, { runId, tool, job, route }: Opened) {
     error,
     secrets: Object.values(job.values),
   });
-  // Two public runs must each find their own way, so routes only ever come from them.
-  if (!route && (ended === "file" || ended === "wall")) {
+  // A visitor's run never changes the steps that public runs rest on.
+  if ((!route || repeat) && (ended === "file" || ended === "wall")) {
     await ctx.runMutation(internal.routes.save, { toolId: tool._id, moves: result.taken });
   }
   const stamp: string | null = await ctx.runMutation(internal.runs.finish, {

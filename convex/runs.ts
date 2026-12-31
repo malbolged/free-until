@@ -1,10 +1,13 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { CATALOG, TERMS_READ_AT } from "./lib/catalog";
 import { settle } from "./lib/judge";
+import type { Verdict } from "./lib/stamps";
 import { openRace, sendOff } from "./races";
-import { latestWaiting } from "./receipts";
+import { latestWaiting, standing } from "./receipts";
+import { movesFor } from "./routes";
 import { outcome } from "./schema";
 
 /** We stop starting browsers once a day has cost this much. */
@@ -13,12 +16,30 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Two runs only count as a pair when they are this close together. */
 const PAIR_WINDOW = 3 * DAY;
 const KEEP_STAMP = 7 * DAY;
+const REPEATABLE = new Set(["FREE", "FREE_BUT", "WALL"]);
 
 /** Checks every rule for visiting a tool, then opens a new run. */
 export const begin = internalMutation({
-  args: { slug: v.string() },
-  handler: async (ctx, { slug }) => await openRun(ctx, slug),
+  args: { slug: v.string(), again: v.optional(v.boolean()) },
+  handler: async (ctx, { slug, again = false }) => {
+    const opened = await openRun(ctx, slug);
+    const route = again ? await routeToRepeat(ctx, opened.tool) : [];
+    if (route.length === 0) return opened;
+    await ctx.db.patch("runs", opened.runId, { repeat: true });
+    return { ...opened, route, repeat: true };
+  },
 });
+
+/**
+ * The steps behind a public stamp, if two runs found their own way in the last week.
+ * Without those, a repeat would only be agreeing with itself.
+ */
+async function routeToRepeat(ctx: MutationCtx, tool: Doc<"tools">) {
+  const verdict = await standing(ctx, tool);
+  if (!verdict || !REPEATABLE.has(verdict.stamp)) return [];
+  const fresh = await freshRuns(ctx, tool._id, KEEP_STAMP);
+  return fresh.length < 2 ? [] : await movesFor(ctx, tool._id);
+}
 
 export async function openRun(
   ctx: MutationCtx,
@@ -80,22 +101,50 @@ export const finish = internalMutation({
     if (!run || run.status !== "running") throw new Error("This run is not open");
     const status = outcome ? "done" : "crashed";
     await ctx.db.patch("runs", runId, { status, endedAt: Date.now(), dollars, outcome });
-    return outcome && !run.visitor ? await decide(ctx, run.toolId) : null;
+    if (!outcome || run.visitor) return null;
+    return run.repeat ? await confirm(ctx, run, outcome.verdict) : await decide(ctx, run.toolId);
   },
 });
 
-async function decide(ctx: MutationCtx, toolId: Id<"tools">) {
+/** A repeat that ends the same way renews the stamp. Any other ending calls for two fresh runs. */
+async function confirm(ctx: MutationCtx, run: Doc<"runs">, found: Verdict) {
+  const tool = await ctx.db.get("tools", run.toolId);
+  const known = tool && (await standing(ctx, tool));
+  if (!tool || !known) return null;
+  const { stamp, rule, because } = known;
+  if (found.stamp !== stamp || found.rule !== rule || found.because !== because) {
+    await ctx.scheduler.runAfter(0, internal.anchor.run, { slug: tool.slug, more: 1 });
+    return null;
+  }
+  await ctx.db.insert("verdicts", {
+    toolId: tool._id,
+    ...found,
+    runIds: [run._id],
+    repeat: true,
+    published: true,
+    decidedAt: Date.now(),
+  });
+  await openRace(ctx, tool.jobId);
+  return stamp;
+}
+
+/** Finished runs that found their own way, newest first. */
+async function freshRuns(ctx: MutationCtx, toolId: Id<"tools">, within: number) {
   const recent = await ctx.db
     .query("runs")
     .withIndex("by_tool_and_visitor", (q) =>
       q
         .eq("toolId", toolId)
         .eq("visitor", undefined)
-        .gte("startedAt", Date.now() - PAIR_WINDOW),
+        .gte("startedAt", Date.now() - within),
     )
     .order("desc")
-    .take(20);
-  const [second, first] = recent.filter((run) => run.status === "done");
+    .take(50);
+  return recent.filter((run) => run.status === "done" && !run.repeat);
+}
+
+async function decide(ctx: MutationCtx, toolId: Id<"tools">) {
+  const [second, first] = await freshRuns(ctx, toolId, PAIR_WINDOW);
   if (!first?.outcome || !second?.outcome) return null;
 
   const verdict = settle(first.outcome.verdict, second.outcome.verdict);

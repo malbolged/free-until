@@ -1,5 +1,5 @@
 import { convexTest } from "convex-test";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import { CATALOG } from "../convex/lib/catalog";
 import type { Stamp } from "../convex/lib/stamps";
@@ -23,9 +23,72 @@ async function setUp() {
     };
     return await t.mutation(internal.runs.finish, { runId, dollars, outcome });
   };
+  /** Runs goQR the way the daily check does, after giving it steps to repeat. */
+  const repeat = async (stamp: Stamp) => {
+    const opened = await t.mutation(internal.runs.begin, { slug: "goqr", again: true });
+    const verdict = { stamp, step: null, rule: `rule-${stamp}`, because: "Because." };
+    const outcome = { robots: "allowed" as const, ended: "file", file: null, checks: [], verdict };
+    const { runId } = opened;
+    const result = await t.mutation(internal.runs.finish, { runId, dollars: 0.01, outcome });
+    return { repeated: "repeat" in opened, result };
+  };
+  const saveRoute = async () => {
+    const tool = await t.query(internal.claims.tool, { slug: "goqr" });
+    if (!tool) throw new Error("No tool");
+    const move = { move: "click" as const, tag: "button", type: "", label: "Go", value: null };
+    await t.mutation(internal.routes.save, { toolId: tool._id, moves: [move] });
+  };
   const qr = async () => (await t.query(api.receipts.board)).find((job) => job.slug === "qr");
-  return { t, run, qr };
+  return { t, run, repeat, saveRoute, qr };
 }
+
+describe("repeating known steps", () => {
+  const ready = async () => {
+    vi.useFakeTimers();
+    const all = await setUp();
+    await all.saveRoute();
+    await all.run("FREE");
+    await all.run("FREE");
+    const verdicts = () => all.t.run((ctx) => ctx.db.query("verdicts").collect());
+    const queued = () => all.t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
+    return { ...all, verdicts, queued };
+  };
+  afterEach(() => vi.useRealTimers());
+
+  test("renews a public stamp when it ends the same way", async () => {
+    const { repeat, verdicts, queued } = await ready();
+    expect(await repeat("FREE")).toEqual({ repeated: true, result: "FREE" });
+    expect((await verdicts()).at(-1)).toMatchObject({ stamp: "FREE", repeat: true });
+    expect(await queued()).toEqual([]);
+  });
+
+  test("never changes a stamp, but asks for two fresh runs", async () => {
+    const { repeat, verdicts, queued, qr } = await ready();
+    expect(await repeat("WALL")).toEqual({ repeated: true, result: null });
+    expect(await verdicts()).toHaveLength(1);
+    expect((await qr())?.receipts[0]?.verdict.stamp).toBe("FREE");
+    expect((await queued()).map(({ args }) => args)).toEqual([[{ slug: "goqr", more: 1 }]]);
+  });
+
+  test("does not count as one of the two runs behind a new stamp", async () => {
+    const { repeat, run, verdicts } = await ready();
+    await repeat("WALL");
+    await run("WALL");
+    expect((await verdicts()).map(({ stamp }) => stamp)).not.toContain("WALL");
+  });
+
+  test("needs two fresh runs from the last week", async () => {
+    const { repeat } = await ready();
+    vi.advanceTimersByTime(8 * 24 * 60 * 60 * 1000);
+    expect((await repeat("FREE")).repeated).toBe(false);
+  });
+
+  test("needs a public stamp first", async () => {
+    const { repeat, saveRoute } = await setUp();
+    await saveRoute();
+    expect((await repeat("FREE")).repeated).toBe(false);
+  });
+});
 
 describe("publishing a stamp", () => {
   test("one run is never enough", async () => {
