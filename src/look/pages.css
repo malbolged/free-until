@@ -141,6 +141,21 @@ tbody tr:last-child > * {
   margin-bottom: 1.5rem;
 }
 
+.way {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.way b {
+  padding: 0.1rem 0.6rem;
+  border: 2px solid var(--black);
+  background: var(--paper);
+  font: 400 1rem/1.5 var(--till);
+}
+
 .past {
   display: flex;
   flex-wrap: wrap;

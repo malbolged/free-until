@@ -2,11 +2,12 @@ import { useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import { type FormEvent, useEffect, useState } from "react";
 import { api } from "../convex/_generated/api";
+import { wayThrough } from "../convex/lib/receipt";
 import { Receipt } from "./Receipt";
 import { Robot } from "./Robot";
 import { Shell } from "./Shell";
 import { play } from "./sound";
-import { day, stampText } from "./words";
+import { between, day, stampText } from "./words";
 
 /** One tool: its long receipt, the robot's photos, earlier stamps, and a way to object. */
 export function Tool({ slug }: { slug: string }) {
@@ -41,6 +42,7 @@ export function Tool({ slug }: { slug: string }) {
   const { receipt, job, terms, history, reply } = found;
   const photos = receipt.lines.filter((line) => line.screenshot);
   const photo = photos[Math.min(step, photos.length - 1)];
+  const way = wayThrough(receipt.verdict.stamp, receipt.lines);
   const copy = async () => {
     await navigator.clipboard.writeText(location.href);
     play("press");
@@ -59,6 +61,14 @@ export function Tool({ slug }: { slug: string }) {
             <p className="lead">
               {stampText(receipt.verdict)}, on {day(receipt.ranAt)}.
             </p>
+            {way.length > 0 && (
+              <p className="way">
+                To get your file, press{" "}
+                {way.map((label) => (
+                  <b key={label}>{label}</b>
+                ))}
+              </p>
+            )}
             {photo?.screenshot && (
               <figure className="film">
                 <div className="monitor" data-on>
@@ -123,10 +133,11 @@ export function Tool({ slug }: { slug: string }) {
         <section className="band mint" aria-labelledby="earlier">
           <h2 id="earlier">Every stamp it has had</h2>
           <ul className="past">
-            {history.map(({ stamp, step, at }) => (
+            {history.map(({ stamp, step, at, from, times }) => (
               <li key={at}>
-                <time dateTime={new Date(at).toISOString()}>{day(at)}</time>
+                <time dateTime={new Date(at).toISOString()}>{between(from, at)}</time>
                 <strong data-stamp={stamp}>{stampText({ stamp, step })}</strong>
+                <span>{times === 1 ? "Checked once" : `Checked ${times} times`}</span>
               </li>
             ))}
           </ul>
