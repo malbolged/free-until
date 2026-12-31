@@ -1,4 +1,5 @@
 "use node";
+import { createHash } from "node:crypto";
 import { Daytona } from "@daytona/sdk";
 import { hear, soundType } from "./lib/hear";
 import type { Check } from "./lib/stamps";
@@ -48,8 +49,33 @@ const NEEDS: Partial<Record<(typeof READS)[Expected["kind"]], string>> = {
   logo: "rapidocr-onnxruntime",
 };
 
+/** Fetches the address in the file `link`, and says what arrived. */
+const FETCH = `
+import hashlib, urllib.request
+file = urllib.request.urlopen(open("link").read(), timeout=20).read(60_000_000)
+open("returned", "wb").write(file)
+print("SUM " + hashlib.sha256(file).hexdigest())
+`;
+
+type Sandbox = Awaited<ReturnType<Daytona["v0"]["create"]>>;
+
+/** Everything we send costs money, so a big file is fetched by the sandbox itself when it can. */
+async function deliver(sandbox: Sandbox, file: Buffer, link?: string) {
+  if (link && file.length > 50_000) {
+    await sandbox.fs.uploadFile(Buffer.from(link), "link");
+    await sandbox.fs.uploadFile(Buffer.from(FETCH), "fetch.py");
+    const sum = createHash("sha256").update(file).digest("hex");
+    const run = await sandbox.process
+      .executeCommand("python3 fetch.py; rm -f link", undefined, undefined, 30)
+      .catch(() => null);
+    if (run?.result.includes(`SUM ${sum}`)) return;
+    console.warn("The sandbox could not fetch the file:", run?.result.slice(-200));
+  }
+  await sandbox.fs.uploadFile(file, "returned");
+}
+
 /** Opens a file from a stranger's website inside a throwaway sandbox, never on our own server. */
-export async function inspect(file: Buffer, expected: Expected): Promise<Check[]> {
+export async function inspect(file: Buffer, expected: Expected, link?: string): Promise<Check[]> {
   const daytona = new Daytona({ apiKey: process.env.DAYTONA_API_KEY ?? "" });
   const sandbox = await daytona.v0.create({
     language: "python",
@@ -57,7 +83,7 @@ export async function inspect(file: Buffer, expected: Expected): Promise<Check[]
     autoStopInterval: 5,
   });
   try {
-    await sandbox.fs.uploadFile(file, "returned");
+    await deliver(sandbox, file, link);
     await sandbox.fs.uploadFile(Buffer.from(READER), "reader.py");
     if ("photo" in expected) await sandbox.fs.uploadFile(expected.photo, "sent.png");
     if ("pdf" in expected) await sandbox.fs.uploadFile(expected.pdf, "sent.pdf");

@@ -84,7 +84,8 @@ async function startBrowser(settings = {}): Promise<{ id: string; browser: Brows
 }
 
 type Trace = { step: number; did: string; url: string; model?: string };
-type Downloaded = { name: string; content: Buffer };
+/** `link` is a short-lived address of the same file, when Anchor gave us one. */
+type Downloaded = { name: string; content: Buffer; link?: string };
 
 /**
  * Runs one tool from the catalog and saves its receipt. Pass `more` to run it again afterwards, or
@@ -233,9 +234,8 @@ async function attempt(
   const taken: KnownMove[] = [];
   let lines = 0;
   const print = async (text: string, page?: Page) => {
-    const picture = await page
-      ?.screenshot({ type: "jpeg", quality: 45, timeout: 8000 })
-      .catch(() => null);
+    // The photo of a stop is proof, so people must be able to read it. The others may be small.
+    const picture = page && (await photograph(page, text.startsWith("Stopped")).catch(() => null));
     const screenshot = picture
       ? await ctx.storage.store(new Blob([new Uint8Array(picture)], { type: "image/jpeg" }))
       : null;
@@ -470,15 +470,38 @@ async function attempt(
 
   if (!returned) return close(null, []);
   await print(`A file came back: ${returned.name}, ${fileSize(returned.content.length)}`);
-  const { content } = returned;
+  const { content, link } = returned;
   const checks = await span("file.inspect", "Daytona file check", () =>
-    inspect(content, expectedOf(job.slug, values)),
+    inspect(content, expectedOf(job.slug, values), link),
   ).catch((): Check[] => []);
   const type = pictureType(returned.content);
   const picture = type
     ? await ctx.storage.store(new Blob([new Uint8Array(returned.content)], { type }))
     : null;
   return close(returned, checks, picture);
+}
+
+/** Photos are most of what a run sends out, and we pay for that. A small one is a third the size. */
+async function photograph(page: Page, sharp: boolean): Promise<Buffer> {
+  if (sharp) return await page.screenshot({ type: "jpeg", quality: 45, timeout: 8000 });
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const { cssVisualViewport: view } = await cdp.send("Page.getLayoutMetrics");
+    const { data } = await cdp.send("Page.captureScreenshot", {
+      format: "jpeg",
+      quality: 45,
+      clip: {
+        x: view.pageX,
+        y: view.pageY,
+        width: view.clientWidth,
+        height: view.clientHeight,
+        scale: 0.6,
+      },
+    });
+    return Buffer.from(data, "base64");
+  } finally {
+    await cdp.detach().catch(() => undefined);
+  }
 }
 
 const nameOf = (values: Record<string, string>, text: string) =>
@@ -597,10 +620,8 @@ async function collect(sessionId: string): Promise<Downloaded | null> {
       const file = await fetch(item.file_link, {
         headers: { "anchor-api-key": process.env.ANCHORBROWSER_API_KEY ?? "" },
       });
-      const bytes = file.ok ? await unwrap(file) : null;
-      if (bytes && bytes.length > 0) {
-        return { name: item.suggested_file_name, content: bytes };
-      }
+      const found = file.ok ? await unwrap(file) : null;
+      if (found && found.content.length > 0) return { name: item.suggested_file_name, ...found };
     }
     await new Promise((done) => setTimeout(done, 1500));
   }
@@ -608,15 +629,14 @@ async function collect(sessionId: string): Promise<Downloaded | null> {
 }
 
 /** Anchor answers with a short-lived link to the file, wrapped in JSON. */
-async function unwrap(response: Response): Promise<Buffer | null> {
+async function unwrap(response: Response): Promise<Omit<Downloaded, "name"> | null> {
   if (!response.headers.get("content-type")?.includes("json")) {
-    return Buffer.from(await response.arrayBuffer());
+    return { content: Buffer.from(await response.arrayBuffer()) };
   }
-  const link = (await response.text()).match(/"(https:[^"]+)"/)?.[1];
-  if (!link) return null;
+  const quoted = (await response.text()).match(/"(https:[^"]+)"/)?.[1];
+  if (!quoted) return null;
+  const link = JSON.parse(`"${quoted}"`) as string;
   // The link is already signed, so our key must not travel with it.
-  const file = await fetch(JSON.parse(`"${link}"`) as string, {
-    signal: AbortSignal.timeout(30_000),
-  });
-  return file.ok ? Buffer.from(await file.arrayBuffer()) : null;
+  const file = await fetch(link, { signal: AbortSignal.timeout(30_000) });
+  return file.ok ? { content: Buffer.from(await file.arrayBuffer()), link } : null;
 }

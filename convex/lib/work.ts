@@ -37,8 +37,8 @@ const EXPECTED: Record<string, (values: Record<string, string>) => Expected> = {
   "pdf-to-word": () => ({ kind: "word-file", text: SAMPLE_WORD_TEXT }),
   cutout: () => ({ kind: "cutout", ...samplePhoto(), ...PHOTO }),
   "shrink-photo": () => {
-    const photo = heavyPhoto();
-    return { kind: "lighter-photo", photo, bytes: photo.length, ...PHOTO };
+    // The reader compares a small, blurred view, so the light version of the same picture will do.
+    return { kind: "lighter-photo", photo: smallPhoto(), bytes: heavyPhoto().length, ...PHOTO };
   },
   "enlarge-photo": () => ({
     kind: "bigger-photo",
