@@ -100,6 +100,18 @@ describe("opening a race", () => {
     expect(await latest()).toBeNull();
   });
 
+  test("starts one new race, not five, when every tool is run again at once", async () => {
+    const { t, raceAll, approveAll, latest } = await setUp();
+    const races = () => t.run((ctx) => ctx.db.query("races").collect());
+    await raceAll("WALL");
+    await approveAll();
+    const before = await latest();
+    await raceAll("WALL");
+    await approveAll();
+    expect(await races()).toHaveLength(2);
+    expect((await latest())?.id).not.toBe(before?.id);
+  });
+
   test("comes down when one of its tools is hidden", async () => {
     const { t, raceAll, latest, approveAll, opened } = await setUp();
     await raceAll("WALL");

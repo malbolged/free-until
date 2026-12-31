@@ -82,6 +82,9 @@ export async function openRace(ctx: MutationCtx, jobId: Id<"jobs">, some = false
     .first();
   const raced = new Set(newest?.runners.map((runner) => runner.verdictId));
   if (fresh.every(({ verdict }) => raced.has(verdict._id))) return null;
+  // While tools are being run again, every new result would start another race and split the bets.
+  const reused = fresh.some(({ verdict }) => raced.has(verdict._id));
+  if (newest && reused && (await stillOn(ctx, newest))) return null;
   return await ctx.db.insert("races", {
     jobId,
     ranAt: Math.min(...fresh.map((one) => one.startedAt)),
@@ -91,6 +94,17 @@ export async function openRace(ctx: MutationCtx, jobId: Id<"jobs">, some = false
       bets: 0,
     })),
   });
+}
+
+/** True while every tool in a race still has the stamp it raced with. */
+async function stillOn(ctx: QueryCtx, race: Doc<"races">) {
+  const same = race.runners.map(async ({ toolId, verdictId }) => {
+    const tool = await ctx.db.get("tools", toolId);
+    const verdict = await ctx.db.get("verdicts", verdictId);
+    const now = tool && !tool.hidden && (await standing(ctx, tool));
+    return Boolean(verdict && now && sameStamp(verdict, now));
+  });
+  return (await Promise.all(same)).every(Boolean);
 }
 
 const runnersOf = async (ctx: QueryCtx, jobId: Id<"jobs">) =>
