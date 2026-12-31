@@ -116,9 +116,18 @@ describe("live runs", () => {
     await expect(start(BEN)).rejects.toThrow("used up");
   });
 
-  test("refuses other jobs and bad links", async () => {
+  test("other jobs use our own sample, and ask the visitor for nothing", async () => {
+    const { t } = await setUp();
+    const send = (tool: string, link?: string) =>
+      t.mutation(api.live.start, { visitor: ANNA, tool, ...(link ? { link } : {}) });
+    const { job } = await t.query(internal.live.load, { runId: await send("invoice-generator") });
+    expect(job.values).toMatchObject({ from: "Sample Studio" });
+    await expect(send("cloudconvert", LINK)).rejects.toThrow("doesn't need a link");
+    await expect(send("goqr")).rejects.toThrow("type a link");
+  });
+
+  test("refuses bad links", async () => {
     const { start } = await setUp();
-    await expect(start(ANNA, "cloudconvert")).rejects.toThrow("can't be tried live");
     await expect(start(ANNA, "goqr", "nonsense")).rejects.toThrow("web address");
   });
 });

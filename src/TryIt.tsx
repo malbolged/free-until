@@ -8,9 +8,17 @@ import { type Mood, Robot } from "./Robot";
 import { play } from "./sound";
 import { stampText } from "./words";
 
-/** Lets a visitor send the robot off with a link of their own, and watch it work. */
+const OURS = {
+  pdf: "The robot brings its own three-page PDF, so you don’t have to upload anything.",
+  word: "The robot brings its own Word file, so you don’t have to upload anything.",
+  photo: "The robot brings its own picture of a mug, so you don’t have to upload anything.",
+};
+
+/** Lets a visitor send the robot off on any job, and watch it work. */
 export function TryIt({ visitor }: { visitor: string }) {
-  const tools = useQuery(api.live.tools);
+  const jobs = useQuery(api.live.jobs);
+  const [picked, setPicked] = useState<string | null>(null);
+  const job = jobs?.find(({ slug }) => slug === picked) ?? jobs?.[0];
   const start = useMutation(api.live.start);
   const [runId, setRunId] = useState<Id<"runs"> | null>(null);
   const [sending, setSending] = useState(false);
@@ -37,7 +45,7 @@ export function TryIt({ visitor }: { visitor: string }) {
         await start({
           visitor,
           tool: String(form.get("tool")),
-          link: String(form.get("link")),
+          ...(job?.takesLink ? { link: String(form.get("link")) } : {}),
         }),
       );
     } catch (error) {
@@ -47,7 +55,7 @@ export function TryIt({ visitor }: { visitor: string }) {
     setSending(false);
   };
 
-  if (!tools?.length) return null;
+  if (!jobs || !job) return null;
   const photo = run?.receipt.lines.findLast((line) => line.screenshot)?.screenshot;
   const latest = run?.receipt.lines.at(-1)?.text;
   const verdict = run?.receipt.verdict;
@@ -68,33 +76,49 @@ export function TryIt({ visitor }: { visitor: string }) {
         <div>
           <h2 id="try-title">Now send one yourself</h2>
           <p className="note">
-            Type a link. A real browser makes your QR code while you watch, in about a minute.
+            Pick a job and a tool. A real browser does it while you watch, in about a minute.
           </p>
           <form onSubmit={(event) => void submit(event)}>
             <div>
-              <label htmlFor="try-link">Your link</label>
-              <input
-                id="try-link"
-                name="link"
-                inputMode="url"
-                autoComplete="url"
-                autoCapitalize="none"
-                spellCheck={false}
-                required
-                maxLength={200}
-                placeholder="example.com"
-              />
+              <label htmlFor="try-job">Job</label>
+              <select
+                id="try-job"
+                value={job.slug}
+                onChange={(event) => setPicked(event.target.value)}
+              >
+                {jobs.map(({ slug, title }) => (
+                  <option key={slug} value={slug}>
+                    {title}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <label htmlFor="try-tool">Tool</label>
-              <select id="try-tool" name="tool">
-                {tools.map((tool) => (
+              <select id="try-tool" name="tool" key={job.slug}>
+                {job.tools.map((tool) => (
                   <option key={tool.slug} value={tool.slug}>
                     {tool.name}
                   </option>
                 ))}
               </select>
             </div>
+            {job.takesLink && (
+              <div>
+                <label htmlFor="try-link">Your link</label>
+                <input
+                  id="try-link"
+                  name="link"
+                  inputMode="url"
+                  autoComplete="url"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  maxLength={200}
+                  placeholder="example.com"
+                />
+              </div>
+            )}
             <button type="submit" disabled={busy}>
               {busy ? "Working…" : "Send the robot"}
             </button>
@@ -108,8 +132,11 @@ export function TryIt({ visitor }: { visitor: string }) {
                   : latest)}
           </p>
           <p className="small">
-            The tool you pick and the AI that helps our robot both see your link, so don&rsquo;t use
-            a private one. Nobody else does, and we delete it after an hour.
+            {job.takesLink
+              ? "The tool you pick and the AI that helps our robot both see your link, so don’t use a private one. Nobody else does, and we delete it after an hour."
+              : job.file
+                ? OURS[job.file]
+                : "The robot fills in a made-up invoice, so you don’t have to type anything."}
           </p>
         </div>
 

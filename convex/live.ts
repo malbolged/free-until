@@ -2,13 +2,12 @@ import { HOUR, MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
 import { ConvexError, v } from "convex/values";
 import { components, internal } from "./_generated/api";
 import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
+import { inOrder } from "./lib/catalog";
 import { cleanLink } from "./lib/link";
 import { printRun } from "./receipts";
 import { movesFor } from "./routes";
 import { openRun } from "./runs";
 
-/** The job visitors may try with a link of their own. */
-const JOB = "qr";
 /** Two browsers stay free for our own runs. */
 const AT_ONCE = 3;
 const KEEP_FOR = HOUR;
@@ -19,32 +18,40 @@ const limits = new RateLimiter(components.rateLimiter, {
   livePerDay: { kind: "fixed window", rate: 40, period: 24 * HOUR },
 });
 
-export const tools = query({
+/** Every job a visitor can send the robot on. Files are always our own sample. */
+export const jobs = query({
   args: {},
   handler: async (ctx) => {
-    const job = await ctx.db
-      .query("jobs")
-      .withIndex("by_slug", (q) => q.eq("slug", JOB))
-      .unique();
-    if (!job) return [];
-    const tools = await ctx.db
-      .query("tools")
-      .withIndex("by_job", (q) => q.eq("jobId", job._id))
-      .take(20);
-    return tools.filter((tool) => !tool.hidden).map(({ slug, name }) => ({ slug, name }));
+    const jobs = inOrder(await ctx.db.query("jobs").take(20));
+    const all = await Promise.all(
+      jobs.map(async ({ _id, slug, title, values, file }) => {
+        const tools = await ctx.db
+          .query("tools")
+          .withIndex("by_job", (q) => q.eq("jobId", _id))
+          .take(20);
+        return {
+          slug,
+          title,
+          file,
+          takesLink: "link" in values,
+          tools: tools.filter((tool) => !tool.hidden).map(({ slug, name }) => ({ slug, name })),
+        };
+      }),
+    );
+    return all.filter((job) => job.tools.length > 0);
   },
 });
 
-/** Sends a robot off with a visitor's own link. */
+/** Sends a robot off for one visitor. Only a QR code needs something of theirs: the link. */
 export const start = mutation({
-  args: { visitor: v.string(), tool: v.string(), link: v.string() },
+  args: { visitor: v.string(), tool: v.string(), link: v.optional(v.string()) },
   handler: async (ctx, { visitor, tool: slug, link: typed }) => {
     if (!/^[0-9a-f-]{36}$/.test(visitor)) throw new ConvexError("Bad visitor id");
     if (process.env.LIVE_RUNS === "off") {
       throw new ConvexError("Live runs are paused. The race is still here.");
     }
-    const link = cleanLink(typed);
-    if (!link) throw new ConvexError("That does not look like a web address.");
+    const link = typed === undefined ? undefined : cleanLink(typed);
+    if (link === null) throw new ConvexError("That does not look like a web address.");
 
     const recent = await ctx.db
       .query("runs")
@@ -58,8 +65,10 @@ export const start = mutation({
     const all = await limits.limit(ctx, "livePerDay");
     if (!all.ok) throw new ConvexError("Today's live runs are used up. The race is still here.");
 
-    const { runId, job } = await openRun(ctx, slug, { visitor, link });
-    if (job.slug !== JOB) throw new ConvexError("That tool can't be tried live.");
+    const { runId, job } = await openRun(ctx, slug, { visitor, ...(link ? { link } : {}) });
+    if ("link" in job.values !== (link !== undefined)) {
+      throw new ConvexError(link ? "That tool doesn't need a link." : "Please type a link first.");
+    }
     await ctx.scheduler.runAfter(0, internal.anchor.live, { runId });
     await ctx.scheduler.runAfter(KEEP_FOR, internal.live.forget, { runId });
     return runId;
@@ -84,9 +93,9 @@ export const load = internalQuery({
     const run = await ctx.db.get("runs", runId);
     const tool = run && (await ctx.db.get("tools", run.toolId));
     const job = tool && (await ctx.db.get("jobs", tool.jobId));
-    if (!run?.link || !tool || !job) throw new Error("Not a live run");
+    if (!run?.visitor || !tool || !job) throw new Error("Not a live run");
     const route = await movesFor(ctx, tool._id);
-    return { runId, tool, job: { ...job, values: { link: run.link } }, route };
+    return { runId, tool, job: run.link ? { ...job, values: { link: run.link } } : job, route };
   },
 });
 
