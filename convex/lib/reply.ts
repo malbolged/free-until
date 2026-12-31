@@ -43,7 +43,7 @@ export function reply(answer: Answer, site: string): string {
           ? `Really free: ${list(free.map(({ name }) => name))}`
           : "Nothing we tried is free all the way yet.",
         ...rest.map(({ name, verdict }) => `${name}: ${stampText(verdict).toLowerCase()}`),
-        ...free.slice(0, 1).map(({ slug }) => `${site}/tool/${slug}`),
+        `${site}/job/${answer.job}`,
       ].join("\n");
     }
   }
