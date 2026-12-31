@@ -28,6 +28,7 @@ test.each([
   "Is this PDF tool free?",
   "You can play the voice samples on this site without an account.",
   "10 free credits, no credit card",
+  "Sign In Try Free",
 ])("does not twist “%s” into a promise", (line) => {
   expect(claimIn(line)).toBeNull();
 });

@@ -1,7 +1,8 @@
 const NO_SIGN_UP =
-  /\b(no|without)( any| an?)? (sign[- ]?up|registration|register(ing)?|log ?in|account)\b/i;
+  /\b(no|without)( any| an?)? (sign[- ]?(up|in)|registration|register(ing)?|log ?in|account)\b/i;
 /** "Free" that means something else: "feel free", "ad-free", "free trial", "sign up for free". */
-const OTHER_FREE = /feel free|\w-free|free (trial|plan|account)|sign up|log in|pricing|[$€£]\d/i;
+const OTHER_FREE =
+  /feel free|\w-free|free (trial|plan|account)|sign (up|in)|log in|try free|pricing|[$€£]\d/i;
 
 /** Pages also praise a free reader or run down their rivals. That is not a promise about themselves. */
 const OTHERS = /\badobe\b|\bacrobat\b|\bother free\b/i;
