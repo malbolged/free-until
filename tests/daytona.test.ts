@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { check, type Expected } from "../convex/daytona";
+import { check, type Expected, READER } from "../convex/daytona";
 import { PHOTO, samplePhoto } from "../convex/lib/photo";
 
 const results = (checks: ReturnType<typeof check>) =>
@@ -95,4 +95,9 @@ describe("photos without a background", () => {
   test("a cropped picture cannot be compared", () => {
     expect(failed({ cleared: null, width: 420, height: 440 })).toEqual(["removed unknown"]);
   });
+});
+
+test("the script for the sandbox holds plain characters only", () => {
+  // One badly written escape once turned into a letter Python refuses, and no file could be read.
+  expect(READER.match(/[^\n -~]/g)).toBeNull();
 });

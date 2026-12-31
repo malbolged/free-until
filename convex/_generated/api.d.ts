@@ -41,6 +41,7 @@ import type * as lib_samples from "../lib/samples.js";
 import type * as lib_stamps from "../lib/stamps.js";
 import type * as lib_trackers from "../lib/trackers.js";
 import type * as lib_video from "../lib/video.js";
+import type * as lib_voice from "../lib/voice.js";
 import type * as lib_word from "../lib/word.js";
 import type * as lib_words from "../lib/words.js";
 import type * as lib_work from "../lib/work.js";
@@ -96,6 +97,7 @@ declare const fullApi: ApiFromModules<{
   "lib/stamps": typeof lib_stamps;
   "lib/trackers": typeof lib_trackers;
   "lib/video": typeof lib_video;
+  "lib/voice": typeof lib_voice;
   "lib/word": typeof lib_word;
   "lib/words": typeof lib_words;
   "lib/work": typeof lib_work;

@@ -14,6 +14,11 @@ export type Expected =
   | { kind: "speech"; text: string }
   | { kind: "lighter-photo"; bytes: number; photo: Buffer; width: number; height: number }
   | { kind: "bigger-photo"; photo: Buffer; width: number; height: number }
+  /** One page of our PDF as a picture. */
+  | { kind: "page-picture"; pdf: Buffer }
+  | { kind: "signed"; pdf: Buffer; text: string; signature: string }
+  | { kind: "logo"; name: string }
+  | { kind: "transcript"; text: string }
   /** `subject` marks the pixels that should stay. */
   | { kind: "cutout"; photo: Buffer; subject: Buffer; width: number; height: number };
 
@@ -28,7 +33,20 @@ const READS = {
   "lighter-photo": "photo",
   "bigger-photo": "photo",
   cutout: "cutout",
+  "page-picture": "page",
+  signed: "signed",
+  logo: "logo",
+  transcript: "transcript",
 } as const;
+
+/** What a reader needs on top of what the sandbox has. */
+const NEEDS: Partial<Record<(typeof READS)[Expected["kind"]], string>> = {
+  qr: "zxing-cpp",
+  sound: "miniaudio",
+  page: "pypdfium2",
+  signed: "pypdfium2",
+  logo: "rapidocr-onnxruntime",
+};
 
 /** Opens a file from a stranger's website inside a throwaway sandbox, never on our own server. */
 export async function inspect(file: Buffer, expected: Expected): Promise<Check[]> {
@@ -42,19 +60,22 @@ export async function inspect(file: Buffer, expected: Expected): Promise<Check[]
     await sandbox.fs.uploadFile(file, "returned");
     await sandbox.fs.uploadFile(Buffer.from(READER), "reader.py");
     if ("photo" in expected) await sandbox.fs.uploadFile(expected.photo, "sent.png");
+    if ("pdf" in expected) await sandbox.fs.uploadFile(expected.pdf, "sent.pdf");
     if (expected.kind === "cutout") {
       await sandbox.fs.uploadFile(expected.subject, "subject.png");
     }
     const kind = READS[expected.kind];
-    const needs = kind === "qr" ? "zxing-cpp" : kind === "sound" ? "miniaudio" : null;
+    const needs = NEEDS[kind];
     const setup = needs ? `pip install -q ${needs} >/dev/null 2>&1; ` : "";
     const run = await sandbox.process.executeCommand(
       `${setup}python3 reader.py ${kind}`,
       undefined,
       undefined,
-      40,
+      // Reading words in a picture takes the longest, about fifteen seconds.
+      70,
     );
     const line = run.result.split("\n").find((text) => text.startsWith("FACTS "));
+    if (!line?.includes('"opened": true')) console.warn(`${kind}:`, run.result.slice(-500));
     if (!line) return [unknown("opens", "We could not open the file.")];
     const facts = JSON.parse(line.slice(6)) as Facts;
     if (expected.kind === "speech" && facts.opened) {
@@ -86,10 +107,16 @@ export type Facts = {
   loud?: number;
   pages?: number;
   text?: string;
+  /** How much of our own print is still there, from 0 to 1. */
+  print?: number | null;
+  /** New ink on the parts of the page we left white, from 0 to 1. */
+  ink?: number | null;
+  /** Words seen in a picture. */
+  seen?: string[];
 };
 
 /** Prints plain facts about the file. It gives no opinion. */
-const READER = `
+export const READER = `
 import json, sys
 facts = {"opened": False}
 
@@ -179,6 +206,62 @@ def photo(cv2, np):
     small = lambda one: cv2.GaussianBlur(cv2.resize(one, (400, 300), interpolation=cv2.INTER_AREA), (5, 5), 0).astype(int)
     facts["painted"] = float((np.abs(small(image) - small(sent)).max(2) > 30).mean())
 
+def compare_page(cv2, np, image):
+    """Holds a page next to ours. Fonts differ a little, so our print only has to be near its place."""
+    import pypdfium2
+    ours = pypdfium2.PdfDocument("sent.pdf")[0].render(scale=2).to_numpy()[:, :, :3]
+    tall, wide = ours.shape[:2]
+    height, width = image.shape[:2]
+    if abs(width / height - wide / tall) > 0.02:
+        return None, None
+    grey = cv2.cvtColor(cv2.resize(image, (wide, tall), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
+    near = np.ones((25, 25), np.uint8)
+    print_here = cv2.cvtColor(ours, cv2.COLOR_BGR2GRAY) < 160
+    lines = cv2.dilate(print_here.astype(np.uint8), near) > 0
+    found = cv2.dilate((grey < 160).astype(np.uint8), near) > 0
+    return float(found[print_here].mean()), float((grey[~lines] < 235).mean())
+
+def page(cv2, np):
+    image = flat(cv2, np)
+    if image is None:
+        return
+    kept, ink = compare_page(cv2, np, image)
+    facts.update(opened=True, width=image.shape[1], height=image.shape[0], print=kept, ink=ink)
+
+def signed(cv2, np):
+    import pypdfium2
+    from pypdf import PdfReader
+    pages = PdfReader("returned").pages
+    drawn = pypdfium2.PdfDocument("returned")[0].render(scale=2, may_draw_forms=True).to_numpy()[:, :, :3]
+    kept, ink = compare_page(cv2, np, drawn)
+    text = " ".join((p.extract_text() or "") for p in pages)[:5000]
+    facts.update(opened=True, pages=len(pages), text=text, print=kept, ink=ink)
+
+def logo(cv2, np):
+    image = flat(cv2, np)
+    if image is None:
+        return
+    height, width = image.shape[:2]
+    from rapidocr_onnxruntime import RapidOCR
+    read = RapidOCR()
+    seen = []
+    # Big round letters are read best when small, and a small maker's name when large. The reader
+    # finds nothing at all when a logo fills the whole picture, so it gets a wide white edge.
+    for size in (300, 900):
+        scale = size / max(height, width)
+        sized = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+        framed = cv2.copyMakeBorder(sized, 150, 150, 150, 150, cv2.BORDER_CONSTANT, value=(255, 255, 255))
+        seen += [line[1] for line in read(framed)[0] or [] if float(line[2]) > 0.7]
+    facts.update(opened=True, width=width, height=height, seen=seen)
+
+def transcript():
+    import re
+    raw = open("returned", "rb").read()
+    text = raw.decode("utf-16" if raw[:2] in (bytes([255, 254]), bytes([254, 255])) else "utf-8-sig")
+    # Subtitle files carry line numbers and times that nobody said.
+    text = re.sub(r"^WEBVTT.*$|^\\d+$|[\\[(]?\\d+:\\d\\d(:\\d\\d)?([.,]\\d+)?[\\])]?|-->", " ", text, flags=re.M)
+    facts.update(opened=True, text=text[:5000])
+
 def word():
     import re, zipfile
     from xml.etree import ElementTree
@@ -224,6 +307,11 @@ try:
         photo(cv2, np)
     elif sys.argv[1] == "word":
         word()
+    elif sys.argv[1] == "transcript":
+        transcript()
+    elif sys.argv[1] in ("page", "signed", "logo"):
+        import cv2, numpy as np
+        {"page": page, "signed": signed, "logo": logo}[sys.argv[1]](cv2, np)
     elif sys.argv[1] == "cutout":
         import cv2, numpy as np
         cutout(cv2, np)
@@ -277,6 +365,12 @@ export function check(facts: Facts, bytes: number, expected: Expected): Check[] 
   }
 
   if (expected.kind === "tune") return [...checks, ...checkTune(facts, expected)];
+  if (expected.kind === "page-picture") return [...checks, ...checkPage(facts)];
+  if (expected.kind === "signed") return [...checks, ...checkSigned(facts, expected)];
+  if (expected.kind === "logo") return [...checks, ...checkLogo(facts, expected.name)];
+  if (expected.kind === "transcript") {
+    return [...checks, ...checkTranscript(facts.text ?? "", expected.text)];
+  }
   if (expected.kind === "speech") return [...checks, ...checkSpeech(facts, expected.text)];
 
   const found = new Set(words(facts.text ?? ""));
@@ -287,6 +381,8 @@ export function check(facts: Facts, bytes: number, expected: Expected): Check[] 
         ? pass("content", "Everything we typed is in the file.")
         : unknown("content", `We could not find: ${missing.join(", ")}.`),
     );
+    const credit = makersLine(facts.text ?? "");
+    if (credit) checks.push(fail("clean", `The maker put its own line in it: “${credit}”.`));
     return checks;
   }
 
@@ -320,6 +416,100 @@ export function check(facts: Facts, bytes: number, expected: Expected): Check[] 
       : fail("untouched", `Text was added: “${added.slice(0, 8).join(" ")}”.`),
   );
   return checks;
+}
+
+/** A line such as "Created with SomeTool", which nobody asked for. A name has a capital or a dot. */
+export function makersLine(text: string): string | null {
+  const line = text
+    .replace(/\s+/g, " ")
+    .match(
+      /\b([Mm]ade|[Cc]reated|[Bb]uilt|[Gg]enerated|[Dd]esigned|[Pp]roduced|[Pp]owered) (for free )?(with|by|using|on|at) ([A-Z][\w.]*( [A-Z][\w.]*)?|\w+\.\w[\w.]*)/,
+    );
+  return line?.[0] ?? null;
+}
+
+function checkPage({ width = 0, print, ink }: Facts): Check[] {
+  if (typeof print !== "number" || typeof ink !== "number") {
+    return [unknown("content", "It has another shape than our page, so we could not compare it.")];
+  }
+  return [
+    print > 0.95
+      ? pass("content", "Every line of the page is in the picture.")
+      : unknown("content", "Part of our page is missing from the picture."),
+    ink < 0.0005
+      ? pass("clean", "Nothing was added.")
+      : fail("clean", "Something was added to it."),
+    width >= 590
+      ? pass("size", `It is ${width} pixels wide, enough to read.`)
+      : fail("size", `It is only ${width} pixels wide, too small to read well.`),
+  ];
+}
+
+function checkSigned(
+  { pages = 0, text = "", print, ink }: Facts,
+  sent: { text: string; signature: string },
+): Check[] {
+  const found = new Set(words(text));
+  const known = new Set(words(`${sent.text} ${sent.signature}`));
+  const added = [...found].filter((word) => !known.has(word));
+  const whole = typeof print === "number" && print > 0.95;
+  return [
+    pages === 1 && whole
+      ? pass("content", "Our letter is still there.")
+      : unknown("content", "The letter does not look the way we sent it."),
+    typeof ink === "number" && ink > 0.0002
+      ? pass("signed", "The signature is on the page.")
+      : // We may have failed to place it, so this is no proof against the tool.
+        unknown("signed", "We can’t find the signature on the page."),
+    added.length === 0
+      ? pass("untouched", "No text was added.")
+      : fail("untouched", `Text was added: “${added.slice(0, 8).join(" ")}”.`),
+  ];
+}
+
+/** Fancy letters are hard to read, so a missing name is our problem. Extra words are not. */
+function checkLogo({ width = 0, height = 0, seen = [] }: Facts, name: string): Check[] {
+  const letters = (text: string) => words(text).join("");
+  const wanted = letters(name);
+  const extra = [...new Set(seen)].filter((line) => {
+    const read = letters(line);
+    return read.length >= 5 && !wanted.includes(read) && !read.includes(wanted);
+  });
+  const all = letters(seen.join(" "));
+  const there = words(name).every((word) => all.includes(word));
+  const large = Math.max(width, height);
+  return [
+    there
+      ? pass("content", "The name is on it.")
+      : unknown("content", "We could not read the name on it."),
+    // Without the name, the other words may just be our own reader's mistakes.
+    extra.length === 0
+      ? pass("clean", "Nothing else is written on it.")
+      : there
+        ? fail("clean", `Something else is written on it: “${extra.slice(0, 3).join(" ")}”.`)
+        : unknown("clean", "We could not read everything on it."),
+    large >= 500
+      ? pass("size", `It is ${width} × ${height} pixels.`)
+      : fail("size", `It is small: ${width} × ${height} pixels.`),
+  ];
+}
+
+function checkTranscript(text: string, sent: string): Check[] {
+  const said = words(sent);
+  const heard = words(text);
+  const missed = said.filter((word) => !heard.includes(word));
+  const last = said.slice(-6).filter((word) => heard.includes(word)).length;
+  const credit = makersLine(text);
+  return [
+    missed.length <= said.length * 0.2
+      ? pass("content", "It wrote down what was said.")
+      : last === 0 && heard.length > 3
+        ? fail("content", "It stops before the recording ends.")
+        : unknown("content", "Too many of our words are missing or different."),
+    credit
+      ? fail("clean", `The maker put its own line in it: “${credit}”.`)
+      : pass("clean", "The maker added no line of its own."),
+  ];
 }
 
 function checkTune(
