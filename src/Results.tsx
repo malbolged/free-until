@@ -4,17 +4,16 @@ import { useState } from "react";
 import { api } from "../convex/_generated/api";
 import { Ask } from "./Ask";
 import { play } from "./sound";
+import { type Order, ORDERS, sorted } from "./order";
 import { Ticket } from "./Ticket";
 
 export type Board = FunctionReturnType<typeof api.receipts.board>;
-
-/** Best news first, so the tools worth using are at the front. */
-export const ORDER = ["FREE", "FREE_BUT", "WALL", "COULDNT_TELL", "NO_ROBOTS"];
 
 /** Pick a job, and see which tools do it for nothing. */
 export function Results({ board }: { board: Board }) {
   const jobs = board.filter((job) => job.receipts.length > 0);
   const [picked, setPicked] = useState<string | null>(null);
+  const [order, setOrder] = useState<Order>("best");
   const [question, setQuestion] = useState<string | null>(null);
   const answer = useQuery(api.ask.answer, question === null ? "skip" : { text: question });
   const wanted = answer?.kind === "job" ? answer.job : picked;
@@ -26,9 +25,7 @@ export function Results({ board }: { board: Board }) {
     : job.receipts;
   const jobOf = (slug: string) =>
     jobs.find(({ receipts }) => receipts.some((receipt) => receipt.slug === slug))?.title ?? "";
-  const receipts = shown.toSorted(
-    (a, b) => ORDER.indexOf(a.verdict.stamp) - ORDER.indexOf(b.verdict.stamp),
-  );
+  const receipts = sorted(shown, order);
   const free = receipts.filter(({ verdict }) => verdict.stamp === "FREE");
 
   return (
@@ -87,7 +84,23 @@ export function Results({ board }: { board: Board }) {
           checked.
         </p>
       )}
-      <div className="tickets printing" key={named?.join() ?? job.slug}>
+      {receipts.length > 1 && (
+        <p className="order">
+          <label htmlFor="order">Show</label>
+          <select
+            id="order"
+            value={order}
+            onChange={(event) => setOrder(event.target.value as Order)}
+          >
+            {Object.entries(ORDERS).map(([value, text]) => (
+              <option key={value} value={value}>
+                {text}
+              </option>
+            ))}
+          </select>
+        </p>
+      )}
+      <div className="tickets printing" key={`${named?.join() ?? job.slug} ${order}`}>
         {receipts.map((receipt) => (
           <Ticket
             key={receipt.slug}

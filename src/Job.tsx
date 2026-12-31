@@ -2,8 +2,8 @@ import { useQuery } from "convex/react";
 import { useEffect, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { compare } from "../convex/lib/promise";
+import { sorted } from "./order";
 import { Races } from "./Race";
-import { ORDER } from "./Results";
 import { Robot } from "./Robot";
 import { Shell } from "./Shell";
 import { Ticket } from "./Ticket";
@@ -39,9 +39,7 @@ export function Job({ slug }: { slug: string }) {
     );
   }
 
-  const receipts = job.receipts.toSorted(
-    (a, b) => ORDER.indexOf(a.verdict.stamp) - ORDER.indexOf(b.verdict.stamp),
-  );
+  const receipts = sorted(job.receipts, "best");
   const free = receipts.filter(({ verdict }) => verdict.stamp === "FREE");
   const { held, total } = compare(receipts);
   const checked = Math.max(...receipts.map(({ ranAt }) => ranAt));

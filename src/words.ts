@@ -38,6 +38,10 @@ export function whyNoRace(receipts: Named[]): string {
 export const day = (time: number) =>
   new Date(time).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 
+/** "30 to 31 December", or one day when it started and ended on the same one. */
+export const between = (from: number, to: number) =>
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" }).formatRange(from, to);
+
 /** Days, hours, minutes and seconds, ready for the display. */
 export function countdown(ms: number): [string, string][] {
   const seconds = Math.max(0, Math.floor(ms / 1000));
@@ -61,9 +65,12 @@ export function oneIn(free: number, tried: number): string {
   return `Sometimes. ${free} of the ${tried} tools we tried ${free === 1 ? "is" : "are"} free all the way.`;
 }
 
+export const pressed = (lines: { text: string }[]) =>
+  lines.filter(({ text }) => text.startsWith("Pressed")).length;
+
 /** How many buttons a person has to press, read from the receipt itself. */
 export function presses(lines: { text: string }[]): string {
-  const count = lines.filter(({ text }) => text.startsWith("Pressed")).length;
+  const count = pressed(lines);
   return count === 1 ? "1 press" : `${count} presses`;
 }
 

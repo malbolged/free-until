@@ -45,6 +45,24 @@ test("a receipt lists who else the page called", async ({ page }) => {
   await expect(page.locator("main")).toContainText("No tracking company we know was called");
 });
 
+test("results can be put in another order", async ({ page }) => {
+  await page.goto("/");
+  const results = page.locator("#results");
+  await results.getByRole("button", { name: "Remove a photo background" }).click();
+  await results.getByLabel("Show").selectOption("Fewest trackers");
+  await expect(results.locator(".ticket h3")).toHaveText(["Clean Cut", "Other Cut", "Wall Cut"]);
+});
+
+test("a tool's page says which buttons lead to the file", async ({ page }) => {
+  await page.goto("/tool/clean-cut");
+  await expect(page.locator(".way")).toContainText("To get your file, press Download");
+  await expect(page.locator(".past")).toContainText(/30.–.31 December/);
+  await expect(page.locator(".past")).toContainText("Checked 3 times");
+  await page.goto("/tool/wall-cut");
+  await expect(page.locator(".receipt").first()).toBeVisible();
+  await expect(page.locator(".way")).toHaveCount(0);
+});
+
 test("a job has its own page, with its own race", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "A page just for this job" }).click();
