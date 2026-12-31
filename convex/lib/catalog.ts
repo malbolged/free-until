@@ -18,11 +18,11 @@ type Job = {
   tools: Tool[];
 };
 
-/** We read these terms on this day. Tools whose terms bar robots are not listed at all. */
-export const TERMS_READ_AT = Date.UTC(2026, 11, 30);
+/** The day we read the terms of the newest tools. Older ones keep their own date. Tools whose terms bar robots are not listed at all. */
+export const TERMS_READ_AT = Date.UTC(2026, 11, 31);
 
-/** Tools we wanted to run, but their terms rule robots out could not be read. */
-export const LEFT_OUT = 37;
+/** We looked at more than this many others. Their terms rule a test like ours out, or can't be read. */
+export const LEFT_OUT = 100;
 
 /** Every job we do and every tool we may visit. Nothing outside this list is ever run. */
 export const CATALOG: Job[] = [
@@ -57,6 +57,30 @@ export const CATALOG: Job[] = [
         startUrl: "https://bigpdf.11zon.com/en/word-to-pdf/",
         termsUrl: "https://policies.11zon.com/en/terms/",
       },
+      {
+        slug: "conversion-tools-word",
+        name: "Conversion Tools",
+        startUrl: "https://conversiontools.io/convert/word-to-pdf",
+        termsUrl: "https://conversiontools.io/terms-of-use",
+      },
+      {
+        slug: "docfly-word",
+        name: "DocFly",
+        startUrl: "https://www.docfly.com/word-to-pdf",
+        termsUrl: "https://www.docfly.com/terms",
+      },
+      {
+        slug: "foxit-word",
+        name: "Foxit",
+        startUrl: "https://www.foxit.com/word-to-pdf/",
+        termsUrl: "https://www.foxit.com/product/terms-of-service/",
+      },
+      {
+        slug: "go4convert-word",
+        name: "Go4Convert",
+        startUrl: "https://go4convert.com/",
+        termsUrl: "https://go4convert.com/terms",
+      },
     ],
   },
   {
@@ -79,6 +103,42 @@ export const CATALOG: Job[] = [
         termsUrl: "https://removal.ai/terms-conditions/",
         keepPrivate: true,
       },
+      {
+        slug: "bgremover-org",
+        name: "BGRemover.org",
+        startUrl: "https://bgremover.org/",
+        termsUrl: "https://bgremover.org/terms-and-conditions",
+      },
+      {
+        slug: "bgsub",
+        name: "BgSub",
+        startUrl: "https://bgsub.com/app",
+        termsUrl: "https://bgsub.com/terms",
+      },
+      {
+        slug: "experte",
+        name: "EXPERTE",
+        startUrl: "https://www.experte.com/background-remover",
+        termsUrl: null,
+      },
+      {
+        slug: "bannerbear",
+        name: "Bannerbear",
+        startUrl: "https://www.bannerbear.com/tools/image/free-online-background-remover/",
+        termsUrl: "https://www.bannerbear.com/terms/",
+      },
+      {
+        slug: "cutbg",
+        name: "cutbg",
+        startUrl: "https://www.cutbg.org/remove-background",
+        termsUrl: null,
+      },
+      {
+        slug: "bgremover-app",
+        name: "BGRemover.app",
+        startUrl: "https://bgremover.app/",
+        termsUrl: null,
+      },
     ],
   },
   {
@@ -98,6 +158,36 @@ export const CATALOG: Job[] = [
         name: "Invoice Generator",
         startUrl: "https://invoice-generator.com/",
         termsUrl: "https://invoice-generator.com/terms",
+      },
+      {
+        slug: "easyinvoicepdf",
+        name: "EasyInvoicePDF",
+        startUrl: "https://easyinvoicepdf.com/?template=default",
+        termsUrl: "https://easyinvoicepdf.com/tos",
+      },
+      {
+        slug: "invoicing-studio",
+        name: "Invoicing Studio",
+        startUrl: "https://invoicingstudio.com/",
+        termsUrl: "https://invoicingstudio.com/terms",
+      },
+      {
+        slug: "tradelle",
+        name: "Tradelle",
+        startUrl: "https://www.tradelle.io/tools/invoice-generator/",
+        termsUrl: "https://www.tradelle.io/terms-of-use/",
+      },
+      {
+        slug: "invoiceto-me",
+        name: "Invoiceto.me",
+        startUrl: "https://invoiceto.me/",
+        termsUrl: null,
+      },
+      {
+        slug: "invoice-dragon",
+        name: "Invoice Dragon",
+        startUrl: "https://invoicedragon.com/templates",
+        termsUrl: null,
       },
     ],
   },
@@ -125,6 +215,36 @@ export const CATALOG: Job[] = [
         name: "CloudConvert",
         startUrl: "https://cloudconvert.com/compress-pdf",
         termsUrl: "https://cloudconvert.com/terms",
+      },
+      {
+        slug: "conversion-tools",
+        name: "Conversion Tools",
+        startUrl: "https://conversiontools.io/convert/compress-pdf",
+        termsUrl: "https://conversiontools.io/terms-of-use",
+      },
+      {
+        slug: "docfly",
+        name: "DocFly",
+        startUrl: "https://www.docfly.com/compress-pdf",
+        termsUrl: "https://www.docfly.com/terms",
+      },
+      {
+        slug: "foxit",
+        name: "Foxit",
+        startUrl: "https://www.foxit.com/compress-pdf/",
+        termsUrl: "https://www.foxit.com/product/terms-of-service/",
+      },
+      {
+        slug: "pdf-smaller",
+        name: "PDFSmaller.com",
+        startUrl: "https://pdfsmaller.com/compress-pdf",
+        termsUrl: "https://pdfsmaller.com/terms",
+      },
+      {
+        slug: "wecompress",
+        name: "WeCompress",
+        startUrl: "https://www.wecompress.com/en/",
+        termsUrl: null,
       },
     ],
   },
