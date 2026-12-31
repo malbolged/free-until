@@ -185,3 +185,13 @@ repeats the steps behind each public stamp, so a free tool needs no AI request a
 A repeat can renew a stamp but never change it: any other ending sends two fresh runs.
 Each job has its own page to share (`convex/lib/promise.ts`, `convex/runs.ts`,
 `convex/claims.ts`, `src/Promises.tsx`, `src/Job.tsx`).
+
+### 2026-12-31 - cfa703a
+Every receipt now says how many presses the job took and which tracking companies the page
+called before anyone pressed anything. That is counted on a separate Anchor visit with
+nothing blocked. Results can be sorted by both. The page names the tricks we met, and from
+1 January it lists tools that change. AI requests are counted, so our own runs leave some
+for visitors. Checks for five more jobs are built (CV, signature, logo, PDF to picture,
+voice to text); their tools have no stamps yet (`convex/lib/trackers.ts`,
+`convex/visits.ts`, `convex/lib/tricks.ts`, `convex/changes.ts`, `convex/lib/allowance.ts`,
+`convex/daytona.ts`).
