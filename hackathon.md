@@ -13,7 +13,7 @@
 - **Auth:** WorkOS AuthKit, only for people who make a tool
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2026-12-31T14:51:08Z
+- **Last updated:** 2026-12-31T16:23:49Z
 
 ## Partner evidence
 
@@ -23,7 +23,7 @@
 - **Anchor Browser:** cloud browsers that do the job on each tool (`convex/anchor.ts`)
 - **Firecrawl:** reads each tool's own page for its promise, and searches for new tools that wait for a person to clear them (`convex/firecrawl.ts`, `convex/lib/claim.ts`)
 - **Sentry:** a trace for every run, with crashes and stuck robots reported (`convex/sentry.ts`)
-- **AssemblyAI:** turns a spoken question into text, on the site and in Telegram voice messages (`convex/assemblyai.ts`, `convex/lib/hear.ts`, `src/Ask.tsx`)
+- **AssemblyAI:** turns a spoken question into text, on the site and in Telegram voice messages, and writes down the speech files that tools give back so code can check them (`convex/assemblyai.ts`, `convex/daytona.ts`, `convex/lib/hear.ts`, `src/Ask.tsx`)
 - **Photon:** Spectrum SDK in direct mode runs the Telegram bot that answers with public stamps (`convex/photon.ts`, `convex/http.ts`)
 - **WorkOS:** AuthKit sign-in for the people who make a tool; a proven email domain lets them reply or ask for new runs (`convex/workos.ts`, `convex/auth.config.ts`, `src/Maker.tsx`)
 
@@ -167,3 +167,13 @@ notices when a page ignores its file, and asks a stronger model after a refused 
 One unfair stamp was rejected before it was public, and it is on the accuracy page
 (`convex/races.ts`, `convex/live.ts`, `convex/anchor.ts`, `convex/lib/page.ts`,
 `convex/lib/catalog.ts`, `src/Race.tsx`, `src/TryIt.tsx`, `src/Accuracy.tsx`).
+
+### 2026-12-31 - 2126ba0
+Five more jobs, ten in all: PDF to Word, video to MP3, a text read out loud, and
+making a photo lighter or bigger. Each has its own sample and its own check. For
+speech, AssemblyAI writes down what the returned file says and plain code compares it
+with what we typed. For video, code looks for the three notes in our sample film.
+Click-through tests now run the page in a real browser on every push, with an
+accessibility check at computer and phone size. When the free AI plan is busy, a run
+waits for its turn (`convex/lib/work.ts`, `convex/daytona.ts`, `convex/assemblyai.ts`,
+`convex/lib/first.ts`, `convex/lib/catalog.ts`, `e2e/page.spec.ts`).
