@@ -97,7 +97,7 @@ const ANSWERS: Record<string, (args: Record<string, string>) => unknown> = {
     return job && found
       ? {
           receipt: found,
-          job: job.title,
+          job: { slug: job.slug, title: job.title },
           reply: null,
           terms: { url: "https://example.com/terms", readAt: DAY },
           history: [{ stamp: found.verdict.stamp, step: found.verdict.step, at: DAY }],

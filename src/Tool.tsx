@@ -52,7 +52,9 @@ export function Tool({ slug }: { slug: string }) {
       <main>
         <section className="page tool">
           <div>
-            <p className="note">{job}</p>
+            <p className="note">
+              <a href={`/job/${job.slug}`}>{job.title}</a>
+            </p>
             <h1>Is {receipt.name} really free?</h1>
             <p className="lead">
               {stampText(receipt.verdict)}, on {day(receipt.ranAt)}.

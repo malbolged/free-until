@@ -40,6 +40,7 @@ export const tool = query({
     const receipt = tool && (await receiptOf(ctx, tool));
     if (!tool || !receipt) return null;
     const job = await ctx.db.get("jobs", tool.jobId);
+    if (!job) return null;
     const cleared = await ctx.db
       .query("clearances")
       .withIndex("by_tool_and_checked", (q) => q.eq("toolId", tool._id))
@@ -52,7 +53,7 @@ export const tool = query({
       .take(30);
     return {
       receipt,
-      job: job?.title ?? "",
+      job: { slug: job.slug, title: job.title },
       reply: await shownReply(ctx, tool),
       terms: cleared && { url: cleared.termsUrl, readAt: cleared.checkedAt },
       history: published.map(({ stamp, step, decidedAt }) => ({ stamp, step, at: decidedAt })),

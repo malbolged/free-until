@@ -27,7 +27,7 @@ describe("a tool's own page", () => {
     expect(await page()).toBeNull();
     await run("FREE");
     await run("FREE");
-    expect(await page()).toMatchObject({ job: "Make a QR code", history: [{ stamp: "FREE" }] });
+    expect(await page()).toMatchObject({ job: { slug: "qr" }, history: [{ stamp: "FREE" }] });
   });
 
   test("keeps the last stamp when our robot has a bad day", async () => {
