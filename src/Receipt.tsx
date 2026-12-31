@@ -41,18 +41,20 @@ export function Checks({ checks }: { checks: Printed["checks"] }) {
 /** The long receipt, with every step. Without a verdict it is still printing. */
 export function Receipt({
   receipt,
+  heading: Heading = "h3",
 }: {
   receipt: Omit<Printed, "verdict"> & { verdict: Verdict | null };
+  heading?: "h2" | "h3";
 }) {
   const { name, url, ranAt, seconds, verdict, checks, picture, says, lines } = receipt;
   const ran = new Date(ranAt);
   return (
     <article className="receipt">
-      <h3>
+      <Heading>
         <a href={url} rel="noreferrer nofollow">
           {name}
         </a>
-      </h3>
+      </Heading>
       <p className="when">
         <time dateTime={ran.toISOString()}>
           {ran.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}

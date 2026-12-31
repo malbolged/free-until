@@ -98,7 +98,7 @@ export function Tool({ slug }: { slug: string }) {
             )}
           </div>
           <div className="printing">
-            <Receipt receipt={receipt} />
+            <Receipt receipt={receipt} heading="h2" />
             {reply && (
               <figure className="reply">
                 <blockquote>{reply.text}</blockquote>
