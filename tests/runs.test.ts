@@ -90,6 +90,18 @@ describe("repeating known steps", () => {
   });
 });
 
+test("the morning review shows what waits, crashed and got stuck", async () => {
+  const { t, run } = await setUp();
+  await run(null);
+  await run("COULDNT_TELL");
+  await run("WALL");
+  await run("WALL");
+  const found = await t.query(internal.runs.morning, {});
+  expect(found).toMatchObject({ crashed: ["goqr"], runs: 4, repeats: 0, running: [] });
+  expect(found.waiting).toMatchObject([{ tool: "goqr", stamp: "WALL", steps: ["Opened"] }]);
+  expect(found.stuck).toEqual(["goqr: Because."]);
+});
+
 describe("publishing a stamp", () => {
   test("one run is never enough", async () => {
     const { run, qr } = await setUp();

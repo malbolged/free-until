@@ -217,6 +217,53 @@ export const waiting = internalQuery({
   },
 });
 
+/** Everything a morning review needs, in one answer: what waits, what crashed, what is stuck. */
+export const morning = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const since = Date.now() - DAY;
+    const tools = await ctx.db.query("tools").take(200);
+    const nameOf = (id: Id<"tools">) => tools.find((tool) => tool._id === id)?.slug ?? "gone";
+    const runs = await ctx.db
+      .query("runs")
+      .withIndex("by_started", (q) => q.gte("startedAt", since))
+      .take(500);
+    const ours = runs.filter((run) => !run.visitor);
+    const waiting = await Promise.all(
+      tools.map(async (tool) => {
+        const verdict = await latestWaiting(ctx, tool._id);
+        if (!verdict || verdict.stamp === "COULDNT_TELL") return null;
+        const runId = verdict.runIds.at(-1);
+        const steps = runId
+          ? await ctx.db
+              .query("steps")
+              .withIndex("by_run_and_number", (q) => q.eq("runId", runId))
+              .take(30)
+          : [];
+        const photos = steps.flatMap(({ screenshot }) => screenshot ?? []).slice(-2);
+        return {
+          tool: tool.slug,
+          verdictId: verdict._id,
+          stamp: verdict.stamp,
+          because: verdict.because,
+          steps: steps.map(({ text }) => text),
+          photos: await Promise.all(photos.map((photo) => ctx.storage.getUrl(photo))),
+        };
+      }),
+    );
+    const stuck = ours.filter((run) => run.outcome?.verdict.stamp === "COULDNT_TELL");
+    return {
+      waiting: waiting.filter((one) => one !== null),
+      running: ours.filter((run) => run.status === "running").map((run) => nameOf(run.toolId)),
+      crashed: ours.filter((run) => run.status === "crashed").map((run) => nameOf(run.toolId)),
+      stuck: stuck.map((run) => `${nameOf(run.toolId)}: ${run.outcome?.verdict.because}`),
+      runs: ours.length,
+      repeats: ours.filter((run) => run.repeat).length,
+      dollars: runs.reduce((sum, run) => sum + run.dollars, 0),
+    };
+  },
+});
+
 /** The review compared the receipt with its photos, and agrees. */
 export const approve = internalMutation({
   args: { verdictId: v.id("verdicts") },

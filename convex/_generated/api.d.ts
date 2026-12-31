@@ -25,6 +25,7 @@ import type * as lib_first from "../lib/first.js";
 import type * as lib_gate from "../lib/gate.js";
 import type * as lib_hear from "../lib/hear.js";
 import type * as lib_hide from "../lib/hide.js";
+import type * as lib_history from "../lib/history.js";
 import type * as lib_hop from "../lib/hop.js";
 import type * as lib_judge from "../lib/judge.js";
 import type * as lib_link from "../lib/link.js";
@@ -79,6 +80,7 @@ declare const fullApi: ApiFromModules<{
   "lib/gate": typeof lib_gate;
   "lib/hear": typeof lib_hear;
   "lib/hide": typeof lib_hide;
+  "lib/history": typeof lib_history;
   "lib/hop": typeof lib_hop;
   "lib/judge": typeof lib_judge;
   "lib/link": typeof lib_link;
