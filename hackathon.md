@@ -13,7 +13,7 @@
 - **Auth:** WorkOS AuthKit, only for people who make a tool
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2026-12-31T16:23:49Z
+- **Last updated:** 2026-12-31T17:14:37Z
 
 ## Partner evidence
 
@@ -177,3 +177,11 @@ Click-through tests now run the page in a real browser on every push, with an
 accessibility check at computer and phone size. When the free AI plan is busy, a run
 waits for its turn (`convex/lib/work.ts`, `convex/daytona.ts`, `convex/assemblyai.ts`,
 `convex/lib/first.ts`, `convex/lib/catalog.ts`, `e2e/page.spec.ts`).
+
+### 2026-12-31 - 5136043
+The front page now tears a receipt in two: what a tool says on its own page, and what
+happened when we tried it. It also counts the promises that held up. The daily check
+repeats the steps behind each public stamp, so a free tool needs no AI request at all.
+A repeat can renew a stamp but never change it: any other ending sends two fresh runs.
+Each job has its own page to share (`convex/lib/promise.ts`, `convex/runs.ts`,
+`convex/claims.ts`, `src/Promises.tsx`, `src/Job.tsx`).

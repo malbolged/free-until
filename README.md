@@ -13,7 +13,7 @@ AI suggests which button to press next. Plain, tested code decides the result.
 ## Two minutes with it
 
 1. Press the big Download button. It is a pretend tool, and it keeps asking for more.
-2. Under "What do you need to do?", pick a job such as turning a Word file into a PDF. Or name a tool, or press "Say it" and ask out loud. Each tool has its own page with the robot's photos and a receipt you can print.
+2. Under "What do you need to do?", pick a job such as turning a Word file into a PDF. Or name a tool, or press "Say it" and ask out loud. Each job has a page you can share, such as [PDF to Word](https://giant-snake-344.convex.site/job/pdf-to-word). Each tool has its own page with the robot's photos and a receipt you can print.
 3. Pick a race and bet on a robot. Recorded runs race for the file, and walls drop where a tool asked for something.
 4. Under "Now send one yourself", send the robot to any tool and watch it work. It brings its own sample file.
 5. See the countdown on a free QR code that may stop working on 6 January.
