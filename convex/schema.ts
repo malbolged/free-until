@@ -128,6 +128,14 @@ export default defineSchema({
     .index("by_started", ["startedAt"])
     .index("by_tool_and_visitor", ["toolId", "visitor", "startedAt"]),
 
+  /** What a tool's page called when we only opened it, with the browser's ad blocker off. */
+  visits: defineTable({
+    toolId: v.id("tools"),
+    hosts: v.array(v.string()),
+    dollars: v.number(),
+    at: v.number(),
+  }).index("by_tool", ["toolId"]),
+
   /** One line on the receipt. */
   steps: defineTable({
     runId: v.id("runs"),

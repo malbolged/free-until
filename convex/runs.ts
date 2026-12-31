@@ -18,6 +18,10 @@ const PAIR_WINDOW = 3 * DAY;
 const KEEP_STAMP = 7 * DAY;
 const REPEATABLE = new Set(["FREE", "FREE_BUT", "WALL"]);
 
+/** Every tool that may be visited: listed, and not hidden. */
+export const openTools = async (ctx: MutationCtx) =>
+  (await ctx.db.query("tools").take(200)).filter(({ hidden }) => !hidden);
+
 /** Checks every rule for visiting a tool, then opens a new run. */
 export const begin = internalMutation({
   args: { slug: v.string(), again: v.optional(v.boolean()) },
@@ -65,7 +69,11 @@ export async function openRun(
     .query("runs")
     .withIndex("by_started", (q) => q.gte("startedAt", now - DAY))
     .take(500);
-  const spent = today.reduce((sum, run) => sum + run.dollars, 0);
+  const visits = await ctx.db
+    .query("visits")
+    .withIndex("by_creation_time", (q) => q.gte("_creationTime", now - DAY))
+    .take(200);
+  const spent = [...today, ...visits].reduce((sum, { dollars }) => sum + dollars, 0);
   if (spent >= DAY_LIMIT_DOLLARS) throw new Error("Today's browser budget is used up");
 
   const runId = await ctx.db.insert("runs", {

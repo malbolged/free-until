@@ -1,6 +1,12 @@
 "use node";
 import { v } from "convex/values";
-import { type Browser, chromium, type Frame, type Page } from "playwright-core";
+import {
+  type Browser,
+  type BrowserContext,
+  chromium,
+  type Frame,
+  type Page,
+} from "playwright-core";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { type ActionCtx, internalAction } from "./_generated/server";
@@ -51,12 +57,15 @@ const anchor = (path = "", init: RequestInit = {}) =>
     signal: AbortSignal.timeout(40_000),
   });
 
-async function startBrowser(): Promise<{ id: string; browser: Browser }> {
+/** Anchor blocks adverts and cookie banners unless told not to. */
+const AS_IT_IS = { adblock: { active: false }, popup_blocker: { active: false } };
+
+async function startBrowser(settings = {}): Promise<{ id: string; browser: Browser }> {
   const session = {
     timeout: { max_duration: 5, idle_timeout: 1 },
     credit_limit: RUN_LIMITS.dollars,
   };
-  const request = { method: "POST", body: JSON.stringify({ session }) };
+  const request = { method: "POST", body: JSON.stringify({ session, browser: settings }) };
   let response = await anchor("", request);
   // Our plan allows five new browsers a minute, so wait for a turn.
   for (let waits = 0; response.status === 429 && waits < 6; waits++) {
@@ -100,6 +109,68 @@ export const live = internalAction({
   },
 });
 
+/**
+ * Only opens a tool's page, with nothing blocked and nothing pressed, and lists who else it calls.
+ * This is apart from the real runs, because those use a browser that blocks adverts.
+ */
+export const look = internalAction({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }): Promise<string[]> => {
+    const tool: Doc<"tools"> | null = await ctx.runQuery(internal.claims.tool, { slug });
+    if (!tool || tool.hidden) throw new Error(`No such tool: ${slug}`);
+    if ((await robotsOf(tool.startUrl)) !== "allowed") return [];
+    const began = Date.now();
+    const hosts = new Set<string>();
+    const { id, browser } = await startBrowser(AS_IT_IS);
+    try {
+      const context = browser.contexts()[0] ?? (await browser.newContext());
+      const page = context.pages()[0] ?? (await context.newPage());
+      await introduce(context, page);
+      page.on("request", (request) => {
+        const { protocol, hostname } = new URL(request.url());
+        if (protocol === "https:" || protocol === "http:") hosts.add(hostname);
+      });
+      await page.goto(tool.startUrl, { timeout: 30_000, waitUntil: "domcontentloaded" });
+      await page.waitForTimeout(12_000);
+    } finally {
+      await browser.close().catch(() => undefined);
+      await anchor(`/${id}`, { method: "DELETE" });
+    }
+    const found = [...hosts].toSorted();
+    await ctx.runMutation(internal.visits.save, {
+      toolId: tool._id,
+      hosts: found,
+      dollars: costOf(began),
+    });
+    return found;
+  },
+});
+
+const costOf = (began: number) =>
+  BROWSER_DOLLARS + ((Date.now() - began) / 3_600_000) * HOUR_DOLLARS;
+
+/** Reads a site's rules for robots. When we can't, we stay out. */
+async function robotsOf(startUrl: string) {
+  try {
+    const robots = await fetch(new URL("/robots.txt", startUrl), {
+      headers: { "user-agent": BOT },
+      signal: AbortSignal.timeout(12_000),
+    });
+    return readRobots(robots.status, await robots.text(), startUrl);
+  } catch {
+    return "unknown" as const;
+  }
+}
+
+/** Adds our name to every request a page makes. */
+async function introduce(context: BrowserContext, page: Page) {
+  const agent = await page.evaluate(() => navigator.userAgent).catch(() => "Mozilla/5.0");
+  const cdp = await context.newCDPSession(page);
+  if (!agent.includes(BOT)) {
+    await cdp.send("Network.setUserAgentOverride", { userAgent: `${agent} ${BOT}` });
+  }
+}
+
 type Opened = {
   runId: Id<"runs">;
   tool: Doc<"tools">;
@@ -121,7 +192,7 @@ async function complete(ctx: ActionCtx, { runId, tool, job, route, repeat }: Ope
     outcome: null,
     taken: [] as KnownMove[],
   }));
-  const dollars = BROWSER_DOLLARS + ((Date.now() - began) / 3_600_000) * HOUR_DOLLARS;
+  const dollars = costOf(began);
   const { outcome, ended, trace, error } = result;
   reportRun({
     tool: tool.slug,
@@ -193,15 +264,7 @@ async function attempt(
         },
   });
 
-  try {
-    const robots = await fetch(new URL("/robots.txt", startUrl), {
-      headers: { "user-agent": BOT },
-      signal: AbortSignal.timeout(12_000),
-    });
-    result.robots = readRobots(robots.status, await robots.text(), startUrl);
-  } catch {
-    result.robots = "unknown";
-  }
+  result.robots = await robotsOf(startUrl);
   if (result.robots !== "allowed") {
     result.ended = "robots";
     return close(null, []);
@@ -214,11 +277,7 @@ async function attempt(
     let downloads = 0;
     const watch = async (page: Page) => {
       page.on("download", () => void downloads++);
-      const agent = await page.evaluate(() => navigator.userAgent).catch(() => "Mozilla/5.0");
-      const cdp = await context.newCDPSession(page);
-      if (!agent.includes(BOT)) {
-        await cdp.send("Network.setUserAgentOverride", { userAgent: `${agent} ${BOT}` });
-      }
+      await introduce(context, page);
     };
     const first = context.pages()[0] ?? (await context.newPage());
     await watch(first);

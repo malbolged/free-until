@@ -38,6 +38,7 @@ import type * as lib_robots from "../lib/robots.js";
 import type * as lib_route from "../lib/route.js";
 import type * as lib_samples from "../lib/samples.js";
 import type * as lib_stamps from "../lib/stamps.js";
+import type * as lib_trackers from "../lib/trackers.js";
 import type * as lib_video from "../lib/video.js";
 import type * as lib_word from "../lib/word.js";
 import type * as lib_words from "../lib/words.js";
@@ -51,6 +52,7 @@ import type * as reports from "../reports.js";
 import type * as routes from "../routes.js";
 import type * as runs from "../runs.js";
 import type * as sentry from "../sentry.js";
+import type * as visits from "../visits.js";
 import type * as workos from "../workos.js";
 
 import type {
@@ -90,6 +92,7 @@ declare const fullApi: ApiFromModules<{
   "lib/route": typeof lib_route;
   "lib/samples": typeof lib_samples;
   "lib/stamps": typeof lib_stamps;
+  "lib/trackers": typeof lib_trackers;
   "lib/video": typeof lib_video;
   "lib/word": typeof lib_word;
   "lib/words": typeof lib_words;
@@ -103,6 +106,7 @@ declare const fullApi: ApiFromModules<{
   routes: typeof routes;
   runs: typeof runs;
   sentry: typeof sentry;
+  visits: typeof visits;
   workos: typeof workos;
 }>;
 
