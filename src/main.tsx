@@ -5,6 +5,7 @@ import "@fontsource-variable/bricolage-grotesque/wght.css";
 import "./look/base.css";
 import "./look/paper.css";
 import "./look/hero.css";
+import "./look/promises.css";
 import "./look/race.css";
 import "./look/live.css";
 import "./look/pages.css";

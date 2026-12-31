@@ -1,0 +1,113 @@
+/* One receipt, torn down the middle: their words on the left, our run on the right. */
+.promises {
+  background: var(--pink);
+}
+
+.promises .lead {
+  max-width: none;
+}
+
+.promises .lead strong {
+  font: 400 1.5em/1 var(--till);
+}
+
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  gap: 2rem 2.5rem;
+  margin-top: 2.25rem;
+}
+
+.pair {
+  --rip: 0.7rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.half {
+  padding: 1.25rem 1.5rem 1.5rem;
+  background: var(--paper);
+  font: 400 0.9375rem/1.5 var(--print);
+}
+
+.said {
+  mask:
+    linear-gradient(#000 0 0) left / calc(100% - var(--rip) / 2 + 1px) 100% no-repeat,
+    conic-gradient(from 225deg at right, #000 90deg, #0000 0) right / calc(var(--rip) / 2)
+      var(--rip) repeat-y;
+  rotate: -1deg;
+}
+
+.found {
+  align-content: center;
+  mask:
+    linear-gradient(#000 0 0) right / calc(100% - var(--rip) / 2 + 1px) 100% no-repeat,
+    conic-gradient(from 45deg at left, #000 90deg, #0000 0) left / calc(var(--rip) / 2) var(--rip)
+      repeat-y;
+  rotate: 1deg;
+}
+
+.half .when {
+  padding: 0;
+}
+
+.half blockquote {
+  margin: 1rem 0;
+  font: 400 1.375rem/1.2 var(--till);
+  overflow-wrap: anywhere;
+}
+
+.half blockquote::before {
+  content: "“";
+}
+
+.half blockquote::after {
+  content: "”";
+}
+
+.found .when {
+  justify-content: center;
+}
+
+@media (max-width: 30rem) {
+  .half {
+    padding: 1rem 0.9rem 1.25rem;
+    font-size: 0.875rem;
+  }
+
+  .half blockquote {
+    font-size: 1.125rem;
+  }
+
+  .found .stamp {
+    padding-inline: 0.5rem;
+    font-size: 1.25rem;
+  }
+}
+
+/* The paper tears as it comes into view. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .half {
+      animation: tear linear backwards;
+      animation-timeline: view();
+      animation-range: entry 40% cover 35%;
+    }
+
+    .said {
+      --from: 0.3rem;
+    }
+
+    .found {
+      --from: -0.3rem;
+    }
+  }
+}
+
+@keyframes tear {
+  from {
+    translate: var(--from) 0;
+    rotate: 0deg;
+  }
+}

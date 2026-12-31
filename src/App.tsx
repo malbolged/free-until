@@ -4,6 +4,7 @@ import { api } from "../convex/_generated/api";
 import type { Verdict } from "../convex/lib/stamps";
 import { Clock } from "./Clock";
 import { Hero } from "./Hero";
+import { Promises } from "./Promises";
 import { Races } from "./Race";
 import { Results } from "./Results";
 import { Robot } from "./Robot";
@@ -53,6 +54,7 @@ export function App() {
           </div>
         )}
         {ready && <Results board={board} />}
+        {ready && <Promises board={board} />}
         {ready && <Races races={races} board={board} voter={voter} />}
         {ready && <TryIt visitor={voter} />}
         {ready && clock && <Clock clock={clock} />}

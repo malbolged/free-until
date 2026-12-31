@@ -25,6 +25,17 @@ test("a visitor bets, watches the race and sees who was free", async ({ page }) 
   await expect(race(page).getByRole("button", { name: /^Bet on/ })).toHaveCount(0);
 });
 
+test("a promise stands next to what happened", async ({ page }) => {
+  await page.goto("/");
+  const promises = page.locator("#promises");
+  await expect(promises).toContainText("5 of 6 promises held up");
+  await expect(promises.getByRole("article")).toHaveCount(1);
+  await expect(promises.getByRole("article")).toContainText("100% free");
+  await expect(promises.getByRole("article")).toContainText("Create an account to download");
+  await promises.getByRole("link", { name: "Wall Cut" }).click();
+  await expect(page).toHaveURL(/tool\/wall-cut/);
+});
+
 test("betting works with only a keyboard", async ({ page }) => {
   await page.goto("/");
   await race(page).getByRole("button", { name: "Bet on Clean Cut" }).focus();
