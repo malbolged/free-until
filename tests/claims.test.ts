@@ -26,6 +26,8 @@ test.each([
   "The best tool in the world",
   "How to create a free QR code",
   "Is this PDF tool free?",
+  "You can play the voice samples on this site without an account.",
+  "10 free credits, no credit card",
 ])("does not twist “%s” into a promise", (line) => {
   expect(claimIn(line)).toBeNull();
 });
@@ -70,4 +72,10 @@ test("a search only adds websites we don't know yet, once each", async () => {
   const save = () => t.mutation(internal.claims.saveFinds, { jobId: job._id, pages });
   expect(await save()).toEqual(["new.example"]);
   expect(await save()).toEqual([]);
+});
+
+test("reads a row of ticks as separate promises", () => {
+  expect(claimIn("✓10 free credits, no credit card✓Free, no sign-up✓Up to 96 MP output")).toBe(
+    "Free, no sign-up",
+  );
 });
