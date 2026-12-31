@@ -8,7 +8,7 @@ import { sameStamp, standing } from "./receipts";
 export const report = query({
   args: {},
   handler: async (ctx) => {
-    const tools = (await ctx.db.query("tools").take(100)).filter((tool) => !tool.hidden);
+    const tools = (await ctx.db.query("tools").take(200)).filter((tool) => !tool.hidden);
     const jobs = inOrder(await ctx.db.query("jobs").take(20));
     const counted = await Promise.all(
       jobs.flatMap((job) =>

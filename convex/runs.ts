@@ -148,7 +148,7 @@ async function approvedBefore(
 export const waiting = internalQuery({
   args: {},
   handler: async (ctx) => {
-    const tools = await ctx.db.query("tools").take(100);
+    const tools = await ctx.db.query("tools").take(200);
     const found = await Promise.all(
       tools.map(async (tool) => {
         const verdict = await latestWaiting(ctx, tool._id);

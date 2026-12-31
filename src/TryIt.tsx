@@ -8,10 +8,16 @@ import { type Mood, Robot } from "./Robot";
 import { play } from "./sound";
 import { stampText } from "./words";
 
-const OURS = {
+const OURS: Record<string, string> = {
   pdf: "The robot brings its own three-page PDF, so you don’t have to upload anything.",
+  letter: "The robot brings its own letter as a PDF, so you don’t have to upload anything.",
   word: "The robot brings its own Word file, so you don’t have to upload anything.",
   photo: "The robot brings its own picture of a mug, so you don’t have to upload anything.",
+  "heavy-photo":
+    "The robot brings its own photo of a mug, over 1 MB, so you don’t have to upload anything.",
+  video: "The robot brings its own six-second film, so you don’t have to upload anything.",
+  "small-photo":
+    "The robot brings its own tiny picture of a mug, so you don’t have to upload anything.",
 };
 
 /** Lets a visitor send the robot off on any job, and watch it work. */
@@ -136,7 +142,7 @@ export function TryIt({ visitor }: { visitor: string }) {
               ? "The tool you pick and the AI that helps our robot both see your link, so don’t use a private one. Nobody else does, and we delete it after an hour."
               : job.file
                 ? OURS[job.file]
-                : "The robot fills in a made-up invoice, so you don’t have to type anything."}
+                : "The robot types in something we made up, so you don’t have to type anything."}
           </p>
         </div>
 

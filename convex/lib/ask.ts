@@ -13,9 +13,24 @@ export type Question =
 /** Said out loud, "QR" often comes back as "Q R" or "Q.R.". The first rule that fits wins. */
 const JOBS: [job: string, says: RegExp][] = [
   ["cutout", /back ?ground|cut ?out|transparent/i],
+  [
+    "enlarge-photo",
+    /(photo|picture|image|jpe?g|png)s?\b.*(bigger|larger|enlarg|upscal|sharper)|(enlarg|upscal|sharpen)\w*\b.*(photo|picture|image)/is,
+  ],
+  [
+    "shrink-photo",
+    /^(?=.*(photo|picture|image|jpe?g|png)).*(shrink|compress|small|light|reduc|squash|squeez|too (big|large|heavy))/is,
+  ],
+  // "Turn a PDF into Word" and "turn Word into a PDF" use the same words in another order.
+  [
+    "pdf-to-word",
+    /\bpdfs?\b.*\b(in)?to\b.*\b(word|docx?)\b|\bword from\b.*\bpdf|\bedit\b.*\bpdf/is,
+  ],
   ["word-to-pdf", /\b(word|docx?)\b/i],
   ["qr", /\bq[. ]?r\b/i],
   ["invoice", /\binvoic/i],
+  ["video-to-mp3", /\bmp3\b|(sound|audio|music|song) (from|out of|of)\b.*\b(video|film|clip)/is],
+  ["read-aloud", /read\b.*\b(out|aloud|loud)|text to (speech|voice)|voice ?over|\btts\b/is],
   ["shrink-pdf", /^(?=.*\bpdfs?\b).*(shrink|compress|small|reduc|squash|squeez|too (big|large))/is],
 ];
 
