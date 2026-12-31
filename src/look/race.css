@@ -70,6 +70,15 @@
 .lane[data-lane="4"] {
   --suit: #a9b8ff;
 }
+.lane[data-lane="5"] {
+  --suit: #ffab4a;
+}
+.lane[data-lane="6"] {
+  --suit: #c9f05a;
+}
+.lane[data-lane="7"] {
+  --suit: #d9a6ff;
+}
 
 .who {
   display: flex;
