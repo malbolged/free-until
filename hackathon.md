@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2026-12-30T20:21:00Z
+- **Last updated:** 2026-12-31T11:55:00Z
 
 ## Partner evidence
 
@@ -140,3 +140,9 @@ Testing also showed that a used-up allowance is not a wall, because our browsers
 share an address with strangers. Convex features: cron jobs, scheduler, indexes,
 rate limiter component (`convex/routes.ts`, `convex/crons.ts`,
 `convex/reports.ts`, `src/Tool.tsx`).
+
+### 2026-12-31 - c9b3baf
+The first morning run checked every tool and started a new race by itself. New bad
+stamps are now reviewed by Claude, which helps build this app, instead of a person.
+It can also reject one: the stamp then stays private and the last good one returns
+(`convex/runs.ts`, `convex/receipts.ts`, `tests/runs.test.ts`).
