@@ -368,10 +368,13 @@ async function attempt(
         await page.waitForTimeout(3000).catch(() => undefined);
         // Some pages ignore a file put straight into a hidden field. Then we press their button.
         const gave = move.move === "upload" && type === "file";
-        const same = gave && looks(seen) === looks(await read(page));
-        if (gave) {
-          history.push(`${history.pop()} (the page ${same ? "did not change" : "took the file"})`);
-        } else taken.push({ move: move.move, tag, type, label, value: typed ? value : null });
+        if (gave && looks(seen) === looks(await read(page))) {
+          deaf = true;
+          history.push(`${history.pop()} (the page did not change)`);
+        } else {
+          if (gave) history.push(`${history.pop()} (the page took the file)`);
+          taken.push({ move: move.move, tag, type, label, value: typed ? value : null });
+        }
         await print(
           printed(action, action.kind === "type" ? nameOf(values, action.text) : null),
           page,
