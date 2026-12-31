@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { SAMPLE_FILES } from "./lib/samples";
 
 const stamp = v.union(
   v.literal("FREE"),
@@ -63,7 +64,7 @@ export default defineSchema({
     /** What the browser is asked to do, and the only values it may type. */
     task: v.string(),
     values: v.record(v.string(), v.string()),
-    file: v.union(v.literal("pdf"), v.literal("photo"), v.literal("word"), v.null()),
+    file: v.union(...SAMPLE_FILES.map((file) => v.literal(file)), v.null()),
   }).index("by_slug", ["slug"]),
 
   /** One website that claims to do a job for free. */

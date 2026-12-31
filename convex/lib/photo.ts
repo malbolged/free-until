@@ -1,11 +1,13 @@
 "use node";
 import { crc32, deflateSync } from "node:zlib";
+import { encode } from "jpeg-js";
 
 export const PHOTO = { width: 1200, height: 900 };
+/** Small enough that anyone would want it bigger. */
+export const SMALL_PHOTO = { width: 800, height: 600 };
 
 /** Writes raw pixels as a PNG. One channel is grey, three are red, green and blue. */
-function png(pixels: Buffer, channels: 1 | 3): Buffer {
-  const { width, height } = PHOTO;
+function png(pixels: Buffer, channels: 1 | 3, { width, height } = PHOTO): Buffer {
   const row = width * channels;
   const lines = Buffer.alloc((row + 1) * height);
   for (let y = 0; y < height; y++) pixels.copy(lines, y * (row + 1) + 1, y * row, (y + 1) * row);
@@ -65,11 +67,13 @@ function room(x: number, y: number): [number, number, number] {
  * A picture of a mug on a table that we drew ourselves, so it belongs to nobody else. We also know
  * exactly which pixels are the mug, so a returned file can be measured and not just looked at.
  */
-export function samplePhoto(): { photo: Buffer; subject: Buffer } {
-  const { width, height } = PHOTO;
+function draw(size: { width: number; height: number }, grain = 0) {
+  const { width, height } = size;
+  const zoom = PHOTO.width / width;
   const photo = Buffer.alloc(width * height * 3);
   const subject = Buffer.alloc(width * height);
   const corners = [0.25, 0.75];
+  let seed = 1;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const at = y * width + x;
@@ -77,15 +81,38 @@ export function samplePhoto(): { photo: Buffer; subject: Buffer } {
       const sum = [0, 0, 0];
       for (const dy of corners) {
         for (const dx of corners) {
-          const colour = mug(x + dx, y + dy);
+          const [left, top] = [(x + dx) * zoom, (y + dy) * zoom];
+          const colour = mug(left, top);
           if (colour) covered++;
-          const shown = colour ?? room(x + dx, y + dy);
+          const shown = colour ?? room(left, top);
           for (let c = 0; c < 3; c++) sum[c] = (sum[c] ?? 0) + (shown[c] ?? 0) / 4;
         }
       }
-      for (let c = 0; c < 3; c++) photo[at * 3 + c] = Math.max(0, Math.min(255, sum[c] ?? 0));
+      for (let c = 0; c < 3; c++) {
+        // The same speckles every time, like a camera makes in poor light. They are what is heavy.
+        seed = Math.imul(seed ^ (seed >>> 13), 1_540_483_477) + 1;
+        const speck = grain * (((seed >>> 16) & 255) / 128 - 1);
+        photo[at * 3 + c] = Math.max(0, Math.min(255, (sum[c] ?? 0) + speck));
+      }
       subject[at] = Math.min(255, covered * 64);
     }
   }
+  return { photo, subject };
+}
+
+export function samplePhoto(): { photo: Buffer; subject: Buffer } {
+  const { photo, subject } = draw(PHOTO);
   return { photo: png(photo, 3), subject: png(subject, 1) };
 }
+
+/** A camera saves photos as JPG, so that is what people have when they want one lighter or bigger. */
+function jpg(size: { width: number; height: number }, grain: number, quality: number): Buffer {
+  const { photo } = draw(size, grain);
+  const data = Buffer.alloc((photo.length / 3) * 4, 255);
+  for (let at = 0; at < photo.length / 3; at++) photo.copy(data, at * 4, at * 3, at * 3 + 3);
+  return encode({ data, ...size }, quality).data;
+}
+
+/** The same picture with camera grain, saved at the best quality, as a phone would. */
+export const heavyPhoto = () => jpg(PHOTO, 9, 98);
+export const smallPhoto = () => jpg(SMALL_PHOTO, 0, 92);

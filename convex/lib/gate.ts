@@ -78,7 +78,7 @@ export function staysOnSite(target: string, home: string, approved: readonly str
   if (/^javascript:(void\(0\))?;?$/i.test(target.trim())) return true;
   // The finished file itself, written into the link. A browser saves it and goes nowhere.
   if (url.protocol === "data:")
-    return /^data:(image\/(png|jpeg)|application\/pdf)[;,]/i.test(target);
+    return /^data:(image\/(png|jpeg)|application\/pdf|audio\/(mpeg|mp3|wav))[;,]/i.test(target);
   if (url.protocol === "blob:") return url.origin === new URL(home).origin;
   if (url.protocol !== "https:") return false;
   const site = new URL(home).hostname.replace(/^www\./, "");

@@ -10,10 +10,8 @@ import { judge } from "./lib/judge";
 import { type Listed, listControls, looks, withoutHiddenFields } from "./lib/page";
 import { fileSize, printed } from "./lib/receipt";
 import { readRobots } from "./lib/robots";
-import { PHOTO, samplePhoto } from "./lib/photo";
 import { type KnownMove, recall } from "./lib/route";
-import { SAMPLE_PDF_TEXT, SAMPLE_WORD_TEXT, type SampleFile, samplePdf } from "./lib/samples";
-import { sampleWord } from "./lib/word";
+import type { SampleFile } from "./lib/samples";
 import type { Check, Demand, Quote } from "./lib/stamps";
 import {
   demandIn,
@@ -24,6 +22,7 @@ import {
   isUsedUp,
   pictureType,
 } from "./lib/words";
+import { expectedOf, SAMPLES } from "./lib/work";
 import { nextMove } from "./mastra";
 import { reportRun, span, watchRun } from "./sentry";
 
@@ -398,18 +397,7 @@ async function attempt(
   await print(`A file came back: ${returned.name}, ${fileSize(returned.content.length)}`);
   const { content } = returned;
   const checks = await span("file.inspect", "Daytona file check", () =>
-    inspect(
-      content,
-      file === "pdf"
-        ? { kind: "smaller-pdf", bytes: samplePdf().length, pages: 3, text: SAMPLE_PDF_TEXT }
-        : file === "photo"
-          ? { kind: "cutout", ...samplePhoto(), ...PHOTO }
-          : file === "word"
-            ? { kind: "same-text", text: SAMPLE_WORD_TEXT }
-            : values.link
-              ? { kind: "qr", link: values.link }
-              : { kind: "document", words: Object.values(values) },
-    ),
+    inspect(content, expectedOf(job.slug, values)),
   ).catch((): Check[] => []);
   const type = pictureType(returned.content);
   const picture = type
@@ -487,16 +475,6 @@ async function read(page: Page) {
   const text = await page.evaluate(() => document.body.innerText).catch(() => "");
   return { controls, frames, text, title: await page.title().catch(() => "") };
 }
-
-const SAMPLES: Record<SampleFile, () => { name: string; mimeType: string; buffer: Buffer }> = {
-  pdf: () => ({ name: "sample.pdf", mimeType: "application/pdf", buffer: samplePdf() }),
-  photo: () => ({ name: "sample.png", mimeType: "image/png", buffer: samplePhoto().photo }),
-  word: () => ({
-    name: "sample.docx",
-    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    buffer: sampleWord(),
-  }),
-};
 
 async function perform(
   page: Page,

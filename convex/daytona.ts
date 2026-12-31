@@ -1,5 +1,6 @@
 "use node";
 import { Daytona } from "@daytona/sdk";
+import { hear, soundType } from "./lib/hear";
 import type { Check } from "./lib/stamps";
 
 /** What we expect the returned file to be. */
@@ -8,6 +9,11 @@ export type Expected =
   | { kind: "smaller-pdf"; bytes: number; pages: number; text: string }
   | { kind: "same-text"; text: string }
   | { kind: "document"; words: string[] }
+  | { kind: "word-file"; text: string }
+  | { kind: "tune"; notes: number[]; seconds: number }
+  | { kind: "speech"; text: string }
+  | { kind: "lighter-photo"; bytes: number; photo: Buffer; width: number; height: number }
+  | { kind: "bigger-photo"; photo: Buffer; width: number; height: number }
   /** `subject` marks the pixels that should stay. */
   | { kind: "cutout"; photo: Buffer; subject: Buffer; width: number; height: number };
 
@@ -16,6 +22,11 @@ const READS = {
   "smaller-pdf": "pdf",
   "same-text": "pdf",
   document: "pdf",
+  "word-file": "word",
+  tune: "sound",
+  speech: "sound",
+  "lighter-photo": "photo",
+  "bigger-photo": "photo",
   cutout: "cutout",
 } as const;
 
@@ -30,12 +41,13 @@ export async function inspect(file: Buffer, expected: Expected): Promise<Check[]
   try {
     await sandbox.fs.uploadFile(file, "returned");
     await sandbox.fs.uploadFile(Buffer.from(READER), "reader.py");
+    if ("photo" in expected) await sandbox.fs.uploadFile(expected.photo, "sent.png");
     if (expected.kind === "cutout") {
-      await sandbox.fs.uploadFile(expected.photo, "sent.png");
       await sandbox.fs.uploadFile(expected.subject, "subject.png");
     }
     const kind = READS[expected.kind];
-    const setup = kind === "qr" ? "pip install -q zxing-cpp >/dev/null 2>&1; " : "";
+    const needs = kind === "qr" ? "zxing-cpp" : kind === "sound" ? "miniaudio" : null;
+    const setup = needs ? `pip install -q ${needs} >/dev/null 2>&1; ` : "";
     const run = await sandbox.process.executeCommand(
       `${setup}python3 reader.py ${kind}`,
       undefined,
@@ -44,7 +56,11 @@ export async function inspect(file: Buffer, expected: Expected): Promise<Check[]
     );
     const line = run.result.split("\n").find((text) => text.startsWith("FACTS "));
     if (!line) return [unknown("opens", "We could not open the file.")];
-    return check(JSON.parse(line.slice(6)) as Facts, file.length, expected);
+    const facts = JSON.parse(line.slice(6)) as Facts;
+    if (expected.kind === "speech" && facts.opened) {
+      facts.text = await hear(new Uint8Array(file).buffer, soundType(file), 2000);
+    }
+    return check(facts, file.length, expected);
   } finally {
     await sandbox.delete();
   }
@@ -63,7 +79,11 @@ export type Facts = {
   /** How much of the subject is still there, from 0 to 1. */
   kept?: number;
   /** How much of the subject has other colours than we sent, from 0 to 1. */
-  painted?: number;
+  painted?: number | null;
+  /** Length of a returned sound, its loudest note in each third, and how loud it gets, 0 to 1. */
+  seconds?: number;
+  notes?: number[];
+  loud?: number;
   pages?: number;
   text?: string;
 };
@@ -145,8 +165,66 @@ def cutout(cv2, np):
         painted=float((other & solid).sum() / max(1, solid.sum())),
     )
 
+def photo(cv2, np):
+    image = flat(cv2, np)
+    if image is None:
+        return
+    height, width = image.shape[:2]
+    facts.update(opened=True, width=width, height=height, painted=None)
+    sent = cv2.imread("sent.png")
+    tall, wide = sent.shape[:2]
+    if abs(width / height - wide / tall) > 0.02:
+        return
+    # Compare at one size, a little blurred, so that only things that were added stand out.
+    small = lambda one: cv2.GaussianBlur(cv2.resize(one, (400, 300), interpolation=cv2.INTER_AREA), (5, 5), 0).astype(int)
+    facts["painted"] = float((np.abs(small(image) - small(sent)).max(2) > 30).mean())
+
+def word():
+    import re, zipfile
+    from xml.etree import ElementTree
+    parts = zipfile.ZipFile("returned")
+    names = [name for name in parts.namelist() if re.fullmatch(r"word/(document|header\\d*|footer\\d*)\\.xml", name)]
+    found = []
+    for name in names:
+        for piece in ElementTree.fromstring(parts.read(name)).iter():
+            tag = piece.tag.split("}")[-1]
+            # A word can be spread over several pieces. A new paragraph, tab or line ends it.
+            found.append((piece.text or "") if tag == "t" else " " if tag in ("p", "tab", "br", "cr") else "")
+    facts.update(opened="word/document.xml" in names, text="".join(found)[:5000])
+
+def sound(np):
+    import miniaudio
+    heard = miniaudio.decode_file("returned", output_format=miniaudio.SampleFormat.SIGNED16, nchannels=1, sample_rate=16000)
+    wave = np.array(heard.samples, dtype=float) / 32768
+    notes = []
+    for third in np.array_split(wave, 3):
+        middle = third[len(third) // 5 : -(len(third) // 5) or None]
+        strength = np.abs(np.fft.rfft(middle * np.hanning(len(middle))))
+        notes.append(float(strength.argmax() * 16000 / len(middle)))
+    facts.update(opened=True, seconds=len(wave) / 16000, notes=notes, loud=float(np.abs(wave).max()))
+
+def unpack():
+    """Some tools put even a single file in a zip. A Word file is a zip too, and stays as it is."""
+    import zipfile
+    if sys.argv[1] == "word" or not zipfile.is_zipfile("returned"):
+        return
+    with zipfile.ZipFile("returned") as parts:
+        files = [part for part in parts.infolist() if not part.is_dir()]
+        if len(files) == 1 and files[0].file_size < 50_000_000:
+            content = parts.read(files[0])
+            open("returned", "wb").write(content)
+
 try:
-    if sys.argv[1] == "cutout":
+    unpack()
+    if sys.argv[1] == "sound":
+        import numpy as np
+        sound(np)
+    elif sys.argv[1] == "photo":
+        import cv2, numpy as np
+        photo(cv2, np)
+    elif sys.argv[1] == "word":
+        word()
+    elif sys.argv[1] == "cutout":
         import cv2, numpy as np
         cutout(cv2, np)
     elif sys.argv[1] == "qr":
@@ -168,7 +246,7 @@ print("FACTS " + json.dumps(facts))
 const pass = (id: string, detail: string): Check => ({ id, result: "pass", detail });
 const fail = (id: string, detail: string): Check => ({ id, result: "fail", detail });
 const unknown = (id: string, detail: string): Check => ({ id, result: "unknown", detail });
-const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
 /** Compares the facts with what was asked for. Plain rules, tested on their own. */
 export function check(facts: Facts, bytes: number, expected: Expected): Check[] {
@@ -194,6 +272,12 @@ export function check(facts: Facts, bytes: number, expected: Expected): Check[] 
   }
 
   if (expected.kind === "cutout") return [...checks, ...checkCutout(facts, expected)];
+  if (expected.kind === "lighter-photo" || expected.kind === "bigger-photo") {
+    return [...checks, ...checkPhoto(facts, bytes, expected)];
+  }
+
+  if (expected.kind === "tune") return [...checks, ...checkTune(facts, expected)];
+  if (expected.kind === "speech") return [...checks, ...checkSpeech(facts, expected.text)];
 
   const found = new Set(words(facts.text ?? ""));
   if (expected.kind === "document") {
@@ -207,6 +291,7 @@ export function check(facts: Facts, bytes: number, expected: Expected): Check[] 
   }
 
   const known = new Set(words(expected.text));
+  const lost = [...known].filter((word) => !found.has(word));
   if (expected.kind === "smaller-pdf") {
     checks.push(
       facts.pages === expected.pages
@@ -218,9 +303,14 @@ export function check(facts: Facts, bytes: number, expected: Expected): Check[] 
     );
   } else {
     checks.push(
-      [...known].every((word) => found.has(word))
+      lost.length === 0
         ? pass("content", "Every word is still there.")
-        : unknown("content", "We could not find all of our words in the file."),
+        : expected.kind === "word-file" && found.size === 0
+          ? fail("content", "The Word file holds only a picture, so you can’t edit the text.")
+          : unknown(
+              "content",
+              `We could not find these words of ours: ${lost.slice(0, 8).join(", ")}.`,
+            ),
     );
   }
   const added = [...found].filter((word) => !known.has(word));
@@ -232,8 +322,76 @@ export function check(facts: Facts, bytes: number, expected: Expected): Check[] 
   return checks;
 }
 
+function checkTune(
+  { seconds = 0, notes = [], loud = 0 }: Facts,
+  sent: { notes: number[]; seconds: number },
+): Check[] {
+  if (loud < 0.01) return [fail("sound", "The file is silent.")];
+  const long = `It is ${seconds.toFixed(1)} seconds long, and our film is ${sent.seconds}.`;
+  const same = sent.notes.every((note, n) => Math.abs((notes[n] ?? 0) - note) < 8);
+  return [
+    Math.abs(seconds - sent.seconds) < 0.5
+      ? pass("length", "It is as long as our film.")
+      : fail("length", long),
+    same ? pass("sound", "It plays our tune.") : unknown("sound", "We don't hear our tune in it."),
+  ];
+}
+
+/** Speech is written down by AssemblyAI, which can mishear a word or two, so we allow for that. */
+function checkSpeech({ text = "", loud = 0 }: Facts, sent: string): Check[] {
+  if (loud < 0.01) return [fail("sound", "The file is silent.")];
+  const said = words(sent);
+  const heard = words(text);
+  const missed = said.filter((word) => !heard.includes(word));
+  const added = heard.filter((word) => !said.includes(word));
+  return [
+    missed.length <= said.length * 0.15
+      ? pass("content", "It says everything we typed.")
+      : unknown("content", "We did not hear all of our words."),
+    added.length < 5
+      ? pass("untouched", "Nothing was added.")
+      : fail("untouched", `It also says: “${added.slice(0, 12).join(" ")}”.`),
+  ];
+}
+
+function checkPhoto(
+  { width = 0, height = 0, painted }: Facts,
+  bytes: number,
+  sent: Extract<Expected, { kind: "lighter-photo" | "bigger-photo" }>,
+): Check[] {
+  const sizes = `${width} × ${height}, and we sent ${sent.width} × ${sent.height}`;
+  const checks: Check[] = [];
+  if (sent.kind === "lighter-photo") {
+    checks.push(
+      bytes < sent.bytes
+        ? pass("lighter", `${Math.round((1 - bytes / sent.bytes) * 100)}% lighter.`)
+        : fail("lighter", "The file did not get lighter."),
+      width >= sent.width && height >= sent.height
+        ? pass("size", "It is still as wide and as high as before.")
+        : fail("size", `It came back smaller: ${sizes}.`),
+    );
+  } else {
+    checks.push(
+      width >= sent.width * 1.9 && height >= sent.height * 1.9
+        ? pass("bigger", `It is at least two times bigger: ${sizes}.`)
+        : fail("bigger", `We wanted it two times bigger. It is ${sizes}.`),
+    );
+  }
+  checks.push(
+    typeof painted !== "number"
+      ? unknown("clean", "The picture was cropped, so we could not compare it.")
+      : painted < 0.002
+        ? pass("clean", "Nothing is printed over the picture.")
+        : painted < 0.5
+          ? fail("clean", "Something is printed over the picture.")
+          : unknown("clean", "It looks too different from our photo to compare."),
+  );
+  return checks;
+}
+
 function checkCutout(facts: Facts, sent: { width: number; height: number }): Check[] {
-  const { width = 0, height = 0, cleared, kept = 0, painted = 0 } = facts;
+  const { width = 0, height = 0, cleared, kept = 0 } = facts;
+  const painted = facts.painted ?? 0;
   const checks: Check[] = [];
   if (typeof cleared !== "number") {
     checks.push(unknown("removed", "The picture was cropped, so we could not compare it."));

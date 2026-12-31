@@ -9,7 +9,7 @@ const NAMES = [
 ];
 
 /** AssemblyAI turns a short recording into words. The sound is not kept. */
-export async function hear(sound: ArrayBuffer, type: string): Promise<string> {
+export async function hear(sound: ArrayBuffer, type: string, longest = 300): Promise<string> {
   const key = process.env.ASSEMBLYAI_API_KEY;
   if (!key) throw new Error("ASSEMBLYAI_API_KEY is not set");
   const form = new FormData();
@@ -24,5 +24,9 @@ export async function hear(sound: ArrayBuffer, type: string): Promise<string> {
   });
   if (!response.ok) throw new Error(`AssemblyAI answered ${response.status}`);
   const { text } = (await response.json()) as { text?: string };
-  return (text ?? "").trim().slice(0, 300);
+  return (text ?? "").trim().slice(0, longest);
 }
+
+/** A returned sound is an MP3 unless its first letters say otherwise. */
+export const soundType = (file: Uint8Array) =>
+  String.fromCharCode(...file.subarray(0, 4)) === "RIFF" ? "audio/wav" : "audio/mpeg";

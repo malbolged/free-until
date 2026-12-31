@@ -1,5 +1,14 @@
 /** Files we made ourselves, for tools that need one. */
-export type SampleFile = "pdf" | "photo" | "word";
+export const SAMPLE_FILES = [
+  "pdf",
+  "photo",
+  "word",
+  "heavy-photo",
+  "small-photo",
+  "video",
+  "letter",
+] as const;
+export type SampleFile = (typeof SAMPLE_FILES)[number];
 
 /** Every word in the sample, so we can tell when a tool adds its own. */
 export const SAMPLE_PDF_TEXT = "Free Until sample, page 1 of 3, page 2 of 3, page 3 of 3";
@@ -45,6 +54,26 @@ export function samplePdf(): Buffer {
     );
   }
 
+  return bind(objects);
+}
+
+/** The sample letter as a one-page PDF with plain text in it, for tools that make it editable. */
+export function letterPdf(): Buffer {
+  const lines = SAMPLE_WORD_TEXT.split(/(?<=\.) /);
+  const text = `BT /F1 14 Tf 72 740 Td 28 TL ${lines.map((line) => `(${line}) Tj T*`).join(" ")} ET`;
+  return bind(
+    [
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Kids [4 0 R] /Count 1 >>",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>",
+      `<< /Length ${text.length} >>\nstream\n${text}\nendstream`,
+    ].map((object) => Buffer.from(object)),
+  );
+}
+
+/** Puts numbered parts into one PDF file, with the list of where each one starts. */
+function bind(objects: Buffer[]): Buffer {
   const header = Buffer.from("%PDF-1.4\n");
   const parts: Buffer[] = [header];
   const offsets: number[] = [];
