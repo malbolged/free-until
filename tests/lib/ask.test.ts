@@ -4,7 +4,12 @@ import { CATALOG } from "../../convex/lib/catalog";
 import { domainOf, ownsTool } from "../../convex/lib/owner";
 import { HELP, reply } from "../../convex/lib/reply";
 
-const TOOLS = CATALOG.flatMap(({ slug: job, tools }) => tools.map((tool) => ({ ...tool, job })));
+/** A fixed part of our list, so that adding a tool never changes these answers. */
+const SLUGS =
+  "qr-tiger qrcode-monkey the-qr-code-generator qr-io pixelcut bigpdf cloudconvert-word cloudconvert";
+const TOOLS = CATALOG.flatMap(({ slug: job, tools }) =>
+  tools.map((tool) => ({ ...tool, job })),
+).filter(({ slug }) => SLUGS.split(" ").includes(slug));
 const ask = (text: string) => understand(text, TOOLS);
 
 describe("understanding a question", () => {
@@ -34,7 +39,7 @@ describe("understanding a question", () => {
   test("says so when we never tried a site, or don't do the job", () => {
     expect(ask("is ilovepdf.com free")).toEqual({ kind: "unseen", host: "ilovepdf.com" });
     expect(ask("notpixelcut.ai")).not.toMatchObject({ slugs: ["pixelcut"] });
-    for (const text of ["", "hello", "make my photo smaller"]) {
+    for (const text of ["", "hello", "make me a sandwich"]) {
       expect(ask(text)).toEqual({ kind: "lost" });
     }
   });
@@ -46,6 +51,7 @@ describe("a chat reply", () => {
     slug: "qr-tiger",
     name: "QR Tiger",
     verdict: wall,
+    job: "Make a QR code",
     ranAt: Date.UTC(2026, 11, 31),
   };
 
@@ -84,4 +90,37 @@ describe("who may speak for a tool", () => {
     expect(domainOf("Jo@QR.io")).toBe("qr.io");
     for (const email of ["", "jo", "@qr.io", "a@b@qr.io"]) expect(domainOf(email)).toBeNull();
   });
+});
+
+test("the same words in another order are another job", () => {
+  const jobs = {
+    "turn a PDF into Word": "pdf-to-word",
+    "I need to edit a PDF": "pdf-to-word",
+    "turn a Word file into a PDF": "word-to-pdf",
+    "get the music out of a video": "video-to-mp3",
+    "read this text out loud": "read-aloud",
+    "my picture is too big to email": "shrink-photo",
+    "make a small photo bigger": "enlarge-photo",
+    "remove the background of a small photo": "cutout",
+  };
+  for (const [text, job] of Object.entries(jobs)) {
+    expect(understand(text, [])).toEqual({ kind: "job", job });
+  }
+});
+
+test("a tool with several results says which job each one is for", () => {
+  const verdict = { stamp: "FREE", step: null, rule: "all-checks-passed", because: "It works." };
+  const told = (job: string) =>
+    ({ slug: job, name: "Many", job, ranAt: 0, verdict: { ...verdict, stamp: "FREE" } }) as const;
+  const both = reply(
+    {
+      kind: "tools",
+      slugs: [],
+      title: null,
+      receipts: [told("Shrink a PDF"), told("Make a QR code")],
+    },
+    "",
+  );
+  expect(both).toContain("Many: FREE\nShrink a PDF\n");
+  expect(both).toContain("Many: FREE\nMake a QR code\n");
 });

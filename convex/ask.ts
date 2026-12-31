@@ -9,7 +9,7 @@ export const answer = query({
   args: { text: v.string() },
   handler: async (ctx, { text }): Promise<Answer> => {
     const jobs = await ctx.db.query("jobs").take(20);
-    const tools = (await ctx.db.query("tools").take(100)).filter((tool) => !tool.hidden);
+    const tools = (await ctx.db.query("tools").take(200)).filter((tool) => !tool.hidden);
     const jobOf = (jobId: string) => jobs.find((job) => job._id === jobId);
     const question = understand(
       text.slice(0, 300),
@@ -27,7 +27,8 @@ export const answer = query({
         const { stamp, step, rule, because, decidedAt } = found;
         const ranAt = (await runBehind(ctx, found))?.startedAt ?? decidedAt;
         const { slug, name } = tool;
-        return { slug, name, ranAt, verdict: { stamp, step, rule, because } };
+        const job = jobOf(tool.jobId)?.title ?? "";
+        return { slug, name, job, ranAt, verdict: { stamp, step, rule, because } };
       }),
     );
     const job = question.kind === "job" && jobs.find(({ slug }) => slug === question.job);
