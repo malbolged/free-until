@@ -67,3 +67,10 @@ export const reported = internalAction({
     await Sentry.flush(3000);
   },
 });
+
+/** A chat reply that failed. The message itself is never part of the report. */
+export async function reportChat(error: unknown) {
+  Sentry.captureException(new Error("A Telegram reply failed", { cause: String(error) }));
+  console.error("A Telegram reply failed:", String(error));
+  await Sentry.flush(3000);
+}
