@@ -35,6 +35,7 @@ How to behave:
 - Prefer a plain free download. Ignore sign-up offers if there is any other way forward.
 - Do not press cookie "accept" buttons. Reject or close them, and only if they are in the way.
 - A field that already holds the right value is done. Move on to the next thing.
+- Once the page took the file, never upload it again. Press the button that starts the work.
 - Do not repeat a move that changed nothing.`;
 
 const Move = z.object({
