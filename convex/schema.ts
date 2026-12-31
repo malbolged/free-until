@@ -154,8 +154,10 @@ export default defineSchema({
     toolId: v.id("tools"),
     ...verdict.fields,
     runIds: v.array(v.id("runs")),
-    /** Bad stamps wait for a person before anyone else sees them. */
+    /** Bad stamps wait for a review of their photos before anyone else sees them. */
     published: v.boolean(),
+    /** Why the review turned this stamp down. It is never shown, and hides nothing. */
+    rejected: v.optional(v.string()),
     decidedAt: v.number(),
   }).index("by_tool_and_published", ["toolId", "published", "decidedAt"]),
 

@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
 
 /** Every job with its published receipts. Unpublished stamps are only counted, never named. */
@@ -27,7 +27,7 @@ export const board = query({
   },
 });
 
-/** Everything we can show about one tool. A stamp that waits for a person is never mentioned. */
+/** Everything we can show about one tool. A stamp that waits for review is never mentioned. */
 export const tool = query({
   args: { slug: v.string() },
   handler: async (ctx, { slug }) => {
@@ -65,21 +65,28 @@ async function receiptOf(ctx: QueryCtx, tool: Doc<"tools">) {
 /** The stamp we stand behind right now, if there is one. */
 export async function standing(ctx: QueryCtx, tool: Doc<"tools">) {
   if (tool.hidden) return null;
-  const latest = (published: boolean) =>
-    ctx.db
-      .query("verdicts")
-      .withIndex("by_tool_and_published", (q) =>
-        q.eq("toolId", tool._id).eq("published", published),
-      )
-      .order("desc")
-      .first();
-  const [verdict, waiting] = [await latest(true), await latest(false)];
-  // An old stamp must not stay up while a newer, different one waits for a person.
+  const verdict = await ctx.db
+    .query("verdicts")
+    .withIndex("by_tool_and_published", (q) => q.eq("toolId", tool._id).eq("published", true))
+    .order("desc")
+    .first();
+  const waiting = await latestWaiting(ctx, tool._id);
+  // An old stamp must not stay up while a newer, different one waits for review.
   // Our robot getting stuck says nothing new about the tool, so that never takes a stamp down.
   if (waiting?.stamp === "COULDNT_TELL") return verdict;
   if (verdict && waiting && waiting.decidedAt >= verdict.decidedAt && !sameStamp(verdict, waiting))
     return null;
   return verdict;
+}
+
+/** The newest stamp that is not public. One that was turned down no longer counts. */
+export async function latestWaiting(ctx: QueryCtx, toolId: Id<"tools">) {
+  const unpublished = await ctx.db
+    .query("verdicts")
+    .withIndex("by_tool_and_published", (q) => q.eq("toolId", toolId).eq("published", false))
+    .order("desc")
+    .take(20);
+  return unpublished.find((verdict) => verdict.rejected === undefined) ?? null;
 }
 
 export const sameStamp = (a: Doc<"verdicts">, b: Doc<"verdicts">) =>

@@ -47,7 +47,7 @@ async function setUp() {
 }
 
 describe("opening a race", () => {
-  test("waits until a person has approved the bad stamps", async () => {
+  test("waits until the bad stamps are approved", async () => {
     const { raceAll, latest, approveAll } = await setUp();
     await raceAll("WALL");
     expect(await latest()).toBeNull();

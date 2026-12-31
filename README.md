@@ -30,7 +30,7 @@ AI suggests which button to press next. Plain, tested code decides the result.
 1. We read the tool's terms once, and its robots.txt before every run.
 2. A cloud browser does the job. Code checks every move before it happens.
 3. The returned file is opened in a throwaway sandbox.
-4. Two runs must agree. A person approves anything bad the first time it is found. The same result, for the same reason, can then repeat by itself.
+4. Two runs must agree. Anything bad stays private the first time it is found, until its photos are reviewed. A person did that up to 30 December 2026; since then Claude, the AI that helps build this app, approves or rejects it (`runs:approve`, `runs:reject`). The same result, for the same reason, can then repeat by itself.
 
 ## How often it is wrong
 
@@ -46,7 +46,7 @@ Visitors can send the robot to a QR code tool with their own link. The robot rep
 
 ## Every morning
 
-A daily job runs every tool again and starts a new race (`convex/crons.ts`). A stamp stays up if our robot has a bad day, but comes down as soon as a different one is waiting for a person. Set `DAILY_RUNS=on` to switch it on, and `LIVE_RUNS=off` to pause visitors' runs.
+A daily job runs every tool again and starts a new race (`convex/crons.ts`). A stamp stays up if our robot has a bad day, but comes down as soon as a different one is waiting for review. Set `DAILY_RUNS=on` to switch it on, and `LIVE_RUNS=off` to pause visitors' runs.
 
 ## If a stamp is wrong
 

@@ -28,9 +28,10 @@ export function Shell({ children }: { children: ReactNode }) {
       <footer className="band foot">
         <p>
           AI only suggests which button to press. Plain code picks the stamp, and two runs must
-          agree. A person approves each &ldquo;wall&rdquo; and &ldquo;free, but&rdquo; the first
-          time we find it. We never make an account, give an email or get past a robot check.
-          Results describe the day of the run, using a made-up link or file.
+          agree. The first time we find a &ldquo;wall&rdquo; or a &ldquo;free, but&rdquo;, it stays
+          private until its photos are reviewed, now by Claude, the AI that helps build this site.
+          We never make an account, give an email or get past a robot check. Results describe the
+          day of the run, using a made-up link or file.
         </p>
         <p className="links">
           <a href="/accuracy">How often are we wrong?</a>

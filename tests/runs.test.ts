@@ -43,7 +43,7 @@ describe("publishing a stamp", () => {
     expect(receipt?.lines.map((line) => line.text)).toEqual(["Opened"]);
   });
 
-  test.each(["WALL", "FREE_BUT"] as const)("%s waits for a person", async (stamp) => {
+  test.each(["WALL", "FREE_BUT"] as const)("%s waits for review", async (stamp) => {
     const { t, run, qr } = await setUp();
     await run(stamp);
     await run(stamp);
@@ -80,10 +80,31 @@ describe("publishing a stamp", () => {
     expect(await run("WALL")).toBe("COULDNT_TELL");
   });
 
-  test("an old FREE comes down while a newer wall waits for a person", async () => {
+  test("an old FREE comes down while a newer wall waits for review", async () => {
     const { run, qr } = await setUp();
     for (const stamp of ["FREE", "FREE", "WALL", "WALL"] as const) await run(stamp);
     expect(await qr()).toMatchObject({ receipts: [], pending: 5 });
+  });
+
+  test("a rejected wall stays private, and the old FREE comes back", async () => {
+    const { t, run, qr } = await setUp();
+    for (const stamp of ["FREE", "FREE", "WALL", "WALL"] as const) await run(stamp);
+    const [wall] = await t.query(internal.runs.waiting, {});
+    if (!wall) throw new Error("Nothing is waiting");
+    await t.mutation(internal.runs.reject, { verdictId: wall._id, why: "Not in the photo." });
+
+    expect(await t.query(internal.runs.waiting, {})).toEqual([]);
+    expect((await qr())?.receipts[0]?.verdict.stamp).toBe("FREE");
+  });
+
+  test("a public stamp cannot be rejected", async () => {
+    const { t, run } = await setUp();
+    for (const stamp of ["WALL", "WALL"] as const) await run(stamp);
+    const [wall] = await t.query(internal.runs.waiting, {});
+    if (!wall) throw new Error("Nothing is waiting");
+    await t.mutation(internal.runs.approve, { verdictId: wall._id });
+    const reject = t.mutation(internal.runs.reject, { verdictId: wall._id, why: "Late." });
+    await expect(reject).rejects.toThrow("Already published");
   });
 
   test("a crash is our fault and does not count", async () => {

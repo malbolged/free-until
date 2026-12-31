@@ -5,6 +5,7 @@ import { internalMutation, internalQuery, type MutationCtx } from "./_generated/
 import { CATALOG, TERMS_READ_AT } from "./lib/catalog";
 import { settle } from "./lib/judge";
 import { openRace } from "./races";
+import { latestWaiting } from "./receipts";
 import { outcome } from "./schema";
 
 /** We stop starting browsers once a day has cost this much. */
@@ -108,7 +109,7 @@ async function decide(ctx: MutationCtx, toolId: Id<"tools">) {
     published:
       verdict.stamp === "COULDNT_TELL"
         ? !(await stampedLately(ctx, toolId))
-        : !needsPerson(verdict) || (await approvedBefore(ctx, toolId, verdict)),
+        : !needsReview(verdict) || (await approvedBefore(ctx, toolId, verdict)),
     decidedAt: Date.now(),
   });
   await openRace(ctx, toolId);
@@ -125,11 +126,11 @@ async function stampedLately(ctx: MutationCtx, toolId: Id<"tools">) {
   return last !== null && last.stamp !== "COULDNT_TELL" && last.decidedAt > Date.now() - KEEP_STAMP;
 }
 
-/** Saying something bad about a tool is a person's call, not ours. */
-const needsPerson = ({ stamp }: Pick<Doc<"verdicts">, "stamp">) =>
+/** The robot never says something bad about a tool without a review of its photos. */
+const needsReview = ({ stamp }: Pick<Doc<"verdicts">, "stamp">) =>
   stamp === "WALL" || stamp === "FREE_BUT";
 
-/** A person has already agreed to this stamp on this tool, for exactly the same reason. */
+/** A review has already agreed to this stamp on this tool, for exactly the same reason. */
 async function approvedBefore(
   ctx: MutationCtx,
   toolId: Id<"tools">,
@@ -145,20 +146,14 @@ async function approvedBefore(
   );
 }
 
-/** Bad stamps that a person has not looked at yet. */
+/** Bad stamps that nobody has reviewed yet. */
 export const waiting = internalQuery({
   args: {},
   handler: async (ctx) => {
     const tools = await ctx.db.query("tools").take(100);
     const found = await Promise.all(
       tools.map(async (tool) => {
-        const verdict = await ctx.db
-          .query("verdicts")
-          .withIndex("by_tool_and_published", (q) =>
-            q.eq("toolId", tool._id).eq("published", false),
-          )
-          .order("desc")
-          .first();
+        const verdict = await latestWaiting(ctx, tool._id);
         if (!verdict || verdict.stamp === "COULDNT_TELL") return null;
         return { tool: tool.name, ...verdict };
       }),
@@ -167,7 +162,7 @@ export const waiting = internalQuery({
   },
 });
 
-/** A person has compared the receipt with the site, and agrees. */
+/** The review compared the receipt with its photos, and agrees. */
 export const approve = internalMutation({
   args: { verdictId: v.id("verdicts") },
   handler: async (ctx, { verdictId }) => {
@@ -175,6 +170,17 @@ export const approve = internalMutation({
     if (!verdict) throw new Error("No such verdict");
     await ctx.db.patch("verdicts", verdictId, { published: true });
     await openRace(ctx, verdict.toolId);
+  },
+});
+
+/** The photos do not back the stamp up. It stays private, and the last good stamp returns. */
+export const reject = internalMutation({
+  args: { verdictId: v.id("verdicts"), why: v.string() },
+  handler: async (ctx, { verdictId, why }) => {
+    const verdict = await ctx.db.get("verdicts", verdictId);
+    if (!verdict) throw new Error("No such verdict");
+    if (verdict.published) throw new Error("Already published");
+    await ctx.db.patch("verdicts", verdictId, { rejected: why });
   },
 });
 

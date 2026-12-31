@@ -72,7 +72,7 @@ describe("the accuracy report", () => {
     // One bad day of ours changes nothing about the tool.
     await run("COULDNT_TELL");
     expect((await report()).tools[0]?.review).toMatchObject({ agrees: true });
-    // Two walls do. They wait for a person, so nothing is shown at all.
+    // Two walls do. They wait for review, so nothing is shown at all.
     for (const stamp of ["WALL", "WALL"] as const) await run(stamp);
     expect((await report()).tools).toEqual([]);
   });

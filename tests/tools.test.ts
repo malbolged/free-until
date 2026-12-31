@@ -37,7 +37,7 @@ describe("a tool's own page", () => {
     expect(await t.query(internal.runs.waiting, {})).toEqual([]);
   });
 
-  test("never mentions a bad stamp that waits for a person", async () => {
+  test("never mentions a bad stamp that waits for review", async () => {
     const { run, page } = await setUp();
     for (const stamp of ["FREE", "FREE", "WALL", "WALL"] as const) await run(stamp);
     expect(await page()).toBeNull();
