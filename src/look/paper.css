@@ -184,6 +184,26 @@ summary {
   margin: 1.5rem 0 1.75rem;
 }
 
+/* Ten jobs, one per line, would fill a phone. Two rows that slide sideways don't. */
+@media (max-width: 44rem) {
+  .keys:not(.film .keys) {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(2, auto);
+    justify-content: start;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    margin-inline: calc(var(--gap) * -1);
+    padding: 0.4rem var(--gap) 0.9rem;
+    white-space: nowrap;
+  }
+
+  .keys:not(.film .keys) .key {
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+  }
+}
+
 .key {
   background: var(--paper);
   color: var(--black);
