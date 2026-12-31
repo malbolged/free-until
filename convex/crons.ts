@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 
 const crons = cronJobs();
 
-/** Early in the European morning, so the race is fresh when people wake up. */
-crons.daily("look at every tool again", { hourUTC: 4, minuteUTC: 30 }, internal.runs.daily);
+/** Just after the free AI plan starts a new day (midnight in California, winter or summer). */
+crons.daily("look at every tool again", { hourUTC: 8, minuteUTC: 10 }, internal.runs.daily);
 
 export default crons;

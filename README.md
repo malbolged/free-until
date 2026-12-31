@@ -61,7 +61,7 @@ Sign in at [/maker](https://giant-snake-344.convex.site/maker) with an email on 
 
 ## Every morning
 
-A daily job runs every tool again and starts a new race (`convex/crons.ts`). A stamp stays up if our robot has a bad day, but comes down as soon as a different one is waiting for review. Set `DAILY_RUNS=on` to switch it on, and `LIVE_RUNS=off` to pause visitors' runs.
+A daily job runs every tool again and starts new races (`convex/crons.ts`). It begins just after the free AI plan starts a new day. When all the AI models are busy, a run waits for its turn (`convex/lib/first.ts`). A stamp stays up if our robot has a bad day, but comes down as soon as a different one is waiting for review. Set `DAILY_RUNS=on` to switch it on, and `LIVE_RUNS=off` to pause visitors' runs.
 
 ## If a stamp is wrong
 
@@ -78,4 +78,4 @@ npx convex run anchor:run '{"slug":"goqr","more":1}'
 npm run dev
 ```
 
-Status: early build, started 29 December 2026.
+Built from 29 December 2026.
