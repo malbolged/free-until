@@ -10,22 +10,29 @@
 
 import type * as accuracy from "../accuracy.js";
 import type * as anchor from "../anchor.js";
+import type * as ask from "../ask.js";
+import type * as assemblyai from "../assemblyai.js";
 import type * as claims from "../claims.js";
 import type * as clocks from "../clocks.js";
 import type * as crons from "../crons.js";
 import type * as daytona from "../daytona.js";
 import type * as firecrawl from "../firecrawl.js";
+import type * as http from "../http.js";
+import type * as lib_ask from "../lib/ask.js";
 import type * as lib_catalog from "../lib/catalog.js";
 import type * as lib_claim from "../lib/claim.js";
 import type * as lib_first from "../lib/first.js";
 import type * as lib_gate from "../lib/gate.js";
+import type * as lib_hear from "../lib/hear.js";
 import type * as lib_hide from "../lib/hide.js";
 import type * as lib_hop from "../lib/hop.js";
 import type * as lib_judge from "../lib/judge.js";
 import type * as lib_link from "../lib/link.js";
+import type * as lib_owner from "../lib/owner.js";
 import type * as lib_page from "../lib/page.js";
 import type * as lib_photo from "../lib/photo.js";
 import type * as lib_receipt from "../lib/receipt.js";
+import type * as lib_reply from "../lib/reply.js";
 import type * as lib_robots from "../lib/robots.js";
 import type * as lib_route from "../lib/route.js";
 import type * as lib_samples from "../lib/samples.js";
@@ -34,12 +41,14 @@ import type * as lib_word from "../lib/word.js";
 import type * as lib_words from "../lib/words.js";
 import type * as live from "../live.js";
 import type * as mastra from "../mastra.js";
+import type * as photon from "../photon.js";
 import type * as races from "../races.js";
 import type * as receipts from "../receipts.js";
 import type * as reports from "../reports.js";
 import type * as routes from "../routes.js";
 import type * as runs from "../runs.js";
 import type * as sentry from "../sentry.js";
+import type * as workos from "../workos.js";
 
 import type {
   ApiFromModules,
@@ -50,22 +59,29 @@ import type {
 declare const fullApi: ApiFromModules<{
   accuracy: typeof accuracy;
   anchor: typeof anchor;
+  ask: typeof ask;
+  assemblyai: typeof assemblyai;
   claims: typeof claims;
   clocks: typeof clocks;
   crons: typeof crons;
   daytona: typeof daytona;
   firecrawl: typeof firecrawl;
+  http: typeof http;
+  "lib/ask": typeof lib_ask;
   "lib/catalog": typeof lib_catalog;
   "lib/claim": typeof lib_claim;
   "lib/first": typeof lib_first;
   "lib/gate": typeof lib_gate;
+  "lib/hear": typeof lib_hear;
   "lib/hide": typeof lib_hide;
   "lib/hop": typeof lib_hop;
   "lib/judge": typeof lib_judge;
   "lib/link": typeof lib_link;
+  "lib/owner": typeof lib_owner;
   "lib/page": typeof lib_page;
   "lib/photo": typeof lib_photo;
   "lib/receipt": typeof lib_receipt;
+  "lib/reply": typeof lib_reply;
   "lib/robots": typeof lib_robots;
   "lib/route": typeof lib_route;
   "lib/samples": typeof lib_samples;
@@ -74,12 +90,14 @@ declare const fullApi: ApiFromModules<{
   "lib/words": typeof lib_words;
   live: typeof live;
   mastra: typeof mastra;
+  photon: typeof photon;
   races: typeof races;
   receipts: typeof receipts;
   reports: typeof reports;
   routes: typeof routes;
   runs: typeof runs;
   sentry: typeof sentry;
+  workos: typeof workos;
 }>;
 
 /**

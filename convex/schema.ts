@@ -149,6 +149,20 @@ export default defineSchema({
     handled: v.boolean(),
   }).index("by_handled", ["handled", "at"]),
 
+  /** Someone who makes a tool, and the domain of the email they proved. Not the email itself. */
+  makers: defineTable({ subject: v.string(), domain: v.string() }).index("by_subject", ["subject"]),
+
+  /** What the people behind a tool say about its receipt. */
+  replies: defineTable({
+    toolId: v.id("tools"),
+    text: v.string(),
+    state: v.union(v.literal("waiting"), v.literal("shown"), v.literal("refused")),
+    at: v.number(),
+  })
+    .index("by_tool", ["toolId", "at"])
+    .index("by_tool_and_state", ["toolId", "state", "at"])
+    .index("by_state", ["state", "at"]),
+
   /** The stamp, the rule behind it, and the two runs that agreed. */
   verdicts: defineTable({
     toolId: v.id("tools"),

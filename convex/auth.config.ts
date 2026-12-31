@@ -1,0 +1,24 @@
+import type { AuthConfig } from "convex/server";
+import { env } from "./_generated/server";
+
+const clientId = env.WORKOS_CLIENT_ID;
+const jwks = `https://api.workos.com/sso/jwks/${clientId}`;
+
+/** WorkOS signs in the people who make the tools. Nobody else needs an account here. */
+export default {
+  providers: [
+    {
+      type: "customJwt",
+      issuer: "https://api.workos.com/",
+      algorithm: "RS256",
+      jwks,
+      applicationID: clientId,
+    },
+    {
+      type: "customJwt",
+      issuer: `https://api.workos.com/user_management/${clientId}`,
+      algorithm: "RS256",
+      jwks,
+    },
+  ],
+} satisfies AuthConfig;

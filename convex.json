@@ -2,12 +2,24 @@
   "$schema": "./node_modules/convex/schemas/convex.schema.json",
   "node": {
     "nodeVersion": "24",
-    "externalPackages": [
-      "playwright-core",
-      "@daytona/sdk",
-      "@mastra/core",
-      "@sentry/node",
-      "firecrawl"
-    ]
+    "externalPackages": ["playwright-core", "@daytona/sdk", "@mastra/core"]
+  },
+  "authKit": {
+    "dev": {
+      "configure": {
+        "redirectUris": ["http://localhost:5173/maker"],
+        "appHomepageUrl": "http://localhost:5173",
+        "corsOrigins": ["http://localhost:5173"]
+      },
+      "localEnvVars": false
+    },
+    "prod": {
+      "environmentType": "staging",
+      "configure": {
+        "redirectUris": ["https://giant-snake-344.convex.site/maker"],
+        "appHomepageUrl": "https://giant-snake-344.convex.site",
+        "corsOrigins": ["https://giant-snake-344.convex.site"]
+      }
+    }
   }
 }

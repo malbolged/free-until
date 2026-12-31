@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
+import { shownReply } from "./workos";
 
 /** Every job with its published receipts. Unpublished stamps are only counted, never named. */
 export const board = query({
@@ -51,6 +52,7 @@ export const tool = query({
     return {
       receipt,
       job: job?.title ?? "",
+      reply: await shownReply(ctx, tool),
       terms: cleared && { url: cleared.termsUrl, readAt: cleared.checkedAt },
       history: published.map(({ stamp, step, decidedAt }) => ({ stamp, step, at: decidedAt })),
     };

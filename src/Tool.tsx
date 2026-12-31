@@ -38,7 +38,7 @@ export function Tool({ slug }: { slug: string }) {
     );
   }
 
-  const { receipt, job, terms, history } = found;
+  const { receipt, job, terms, history, reply } = found;
   const photos = receipt.lines.filter((line) => line.screenshot);
   const photo = photos[Math.min(step, photos.length - 1)];
   const copy = async () => {
@@ -99,6 +99,14 @@ export function Tool({ slug }: { slug: string }) {
           </div>
           <div className="printing">
             <Receipt receipt={receipt} />
+            {reply && (
+              <figure className="reply">
+                <blockquote>{reply.text}</blockquote>
+                <figcaption>
+                  From the people who make {receipt.name}, {day(reply.at)}
+                </figcaption>
+              </figure>
+            )}
             <p className="controls no-print">
               <button type="button" className="plain" onClick={() => window.print()}>
                 Print it
@@ -170,7 +178,8 @@ function Objection({ slug, name }: { slug: string; name: string }) {
       ) : (
         <form className="object" onSubmit={(event) => void submit(event)}>
           <label htmlFor="object-text">
-            Tell us what we got wrong. If {name} is yours, say so. Only we can read this.
+            Tell us what we got wrong. Only we can read this. If {name} is yours, you can also{" "}
+            <a href="/maker">reply under the receipt</a>.
           </label>
           <textarea
             id="object-text"

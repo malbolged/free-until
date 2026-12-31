@@ -9,12 +9,15 @@ import "./look/race.css";
 import "./look/live.css";
 import "./look/pages.css";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
-import { StrictMode } from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { Accuracy } from "./Accuracy";
 import { App } from "./App";
 import { Invite } from "./Invite";
 import { Tool } from "./Tool";
+
+/** Signing in needs a big library, so only the makers' page loads it. */
+const Maker = lazy(() => import("./Maker"));
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");
@@ -30,6 +33,10 @@ createRoot(root).render(
       <ConvexProvider client={convex}>
         {path === "/accuracy" ? (
           <Accuracy />
+        ) : path === "/maker" ? (
+          <Suspense>
+            <Maker convex={convex} />
+          </Suspense>
         ) : path.startsWith("/tool/") ? (
           <Tool slug={path.slice("/tool/".length)} />
         ) : (

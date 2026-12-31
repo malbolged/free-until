@@ -226,3 +226,90 @@ tbody tr:last-child > * {
     filter: none;
   }
 }
+
+/* The ask box, where the robot listens. */
+.ask {
+  display: flex;
+  gap: 1.25rem;
+  align-items: flex-start;
+  max-width: 58rem;
+  margin-top: 1.5rem;
+}
+
+.ask > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.ask label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+
+.ask .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.ask input {
+  flex: 1 1 16rem;
+  min-width: 0;
+  height: 3.1rem;
+  padding: 0 0.75rem;
+  border: 3px solid var(--black);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--black);
+  font: 400 1rem var(--print);
+}
+
+.ask :is(.small, .problem) {
+  min-height: 1.5em;
+  margin-top: 0.75rem;
+}
+
+.mic[data-on] {
+  background: var(--red);
+  color: #fff;
+}
+
+.reply {
+  position: relative;
+  margin: 1.75rem 0 0;
+  padding: 1rem 1.25rem;
+  border: 3px solid var(--black);
+  background: var(--mint);
+}
+
+.reply figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+}
+
+.ticket form.object {
+  margin: 1rem 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mic[data-on] {
+    animation: hum 0.5s steps(2, jump-none) infinite alternate;
+  }
+}
+
+@keyframes hum {
+  to {
+    background: var(--night);
+  }
+}
+
+@media (max-width: 44rem) {
+  .ask .robot {
+    display: none;
+  }
+}
+
+.page .controls {
+  margin-top: 1.75rem;
+}
