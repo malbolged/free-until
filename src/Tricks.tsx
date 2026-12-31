@@ -3,7 +3,9 @@ import type { Board } from "./Results";
 
 /** Every trick we met, and who used it. */
 export function Tricks({ board }: { board: Board }) {
-  const tricks = tricksIn(board.flatMap(({ receipts }) => receipts));
+  const tricks = tricksIn(
+    board.flatMap(({ title, receipts }) => receipts.map((receipt) => ({ ...receipt, job: title }))),
+  );
   if (tricks.length === 0) return null;
   return (
     <section className="band tricks" id="tricks" aria-labelledby="tricks-title">
@@ -13,13 +15,13 @@ export function Tricks({ board }: { board: Board }) {
           <li key={name}>
             <h3>{name}</h3>
             <p>{means}</p>
-            <p className="met">
-              {met.map((tool) => (
-                <a key={tool.slug} href={`/tool/${tool.slug}`}>
-                  {tool.name}
-                </a>
+            <ul className="met">
+              {met.map(({ slug, name, job }) => (
+                <li key={slug}>
+                  <a href={`/tool/${slug}`}>{name}</a> <span>{job}</span>
+                </li>
               ))}
-            </p>
+            </ul>
           </li>
         ))}
       </ul>

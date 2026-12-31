@@ -1,11 +1,11 @@
-.tricks ul {
+.tricks > ul {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
   gap: 1.5rem;
   margin-top: 2rem;
 }
 
-.tricks li {
+.tricks > ul > li {
   display: grid;
   gap: 0.6rem;
   align-content: start;
@@ -19,15 +19,19 @@
 }
 
 .met {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1rem;
+  display: grid;
+  gap: 0.25rem;
   margin-top: 0.25rem;
+}
+
+.met span {
+  font-size: 0.875rem;
 }
 
 .questions details {
   max-width: 46rem;
   border-bottom: 3px solid var(--black);
+  border-top: 0;
   padding: 1rem 0;
 }
 

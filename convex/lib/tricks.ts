@@ -6,12 +6,12 @@ type Trick = { name: string; means: string; rules: string[] };
 const TRICKS: Trick[] = [
   {
     name: "The late email",
-    means: "You do all the work first. Then it wants your email before you get the file.",
+    means: "You ask for your file, and it wants your email first.",
     rules: ["wall-email"],
   },
   {
-    name: "The surprise account",
-    means: "Nothing about signing up, until you press Download.",
+    name: "The late sign-up",
+    means: "You ask for your file, and it wants you to make an account first.",
     rules: ["wall-account", "wall-phone"],
   },
   {
