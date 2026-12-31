@@ -53,7 +53,7 @@ export function App() {
           </div>
         )}
         {ready && <Results board={board} />}
-        {ready && <Races races={races} voter={voter} />}
+        {ready && <Races races={races} board={board} voter={voter} />}
         {ready && <TryIt visitor={voter} />}
         {ready && clock && <Clock clock={clock} />}
         <section className="band meanings" aria-labelledby="stamps">

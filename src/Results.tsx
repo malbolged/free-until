@@ -6,7 +6,7 @@ import { Ask } from "./Ask";
 import { play } from "./sound";
 import { Ticket } from "./Ticket";
 
-type Board = FunctionReturnType<typeof api.receipts.board>;
+export type Board = FunctionReturnType<typeof api.receipts.board>;
 
 /** Best news first, so the tools worth using are at the front. */
 const ORDER = ["FREE", "FREE_BUT", "WALL", "COULDNT_TELL", "NO_ROBOTS"];

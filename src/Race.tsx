@@ -2,11 +2,12 @@ import { useMutation } from "convex/react";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { placeAt, raceLength, type Race as RaceData, shownAt, SPEED, trackLength } from "./replay";
+import type { Board } from "./Results";
 import { type Mood, Robot } from "./Robot";
 import { play as playSound } from "./sound";
 import { Confetti, Stamp } from "./Stamp";
 import { Ticket } from "./Ticket";
-import { betResult, freeOnes, stampText } from "./words";
+import { betResult, freeOnes, stampText, whyNoRace } from "./words";
 
 type Mode = "asking" | "ready" | "playing" | "paused" | "done";
 type Runner = RaceData["runners"][number];
@@ -20,22 +21,29 @@ const MOODS: Record<string, Mood> = {
 };
 const READY = ["Ready", "Steady", "Download!"];
 
-/** One race for every job where the tools really differ. */
-export function Races({ races, voter }: { races: RaceData[]; voter: string }) {
+/** Every job we have results for. Those with a race come first, the others say why they have none. */
+export function Races({ races, board, voter }: { races: RaceData[]; board: Board; voter: string }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const raced = new Set(races.map(({ job }) => job));
+  const others = board.filter(({ slug, receipts }) => receipts.length > 0 && !raced.has(slug));
+  const other = others.find(({ slug }) => slug === picked);
   const race = races.find(({ job }) => job === picked) ?? races[0];
   if (!race) return null;
-  const picker = races.length > 1 && (
+  const jobs = [
+    ...races.map(({ job, title }) => ({ slug: job, title })),
+    ...others.map(({ slug, title }) => ({ slug, title })),
+  ];
+  const picker = jobs.length > 1 && (
     <div className="keys" role="group" aria-label="Pick a race">
-      {races.map(({ job, title }) => (
+      {jobs.map(({ slug, title }) => (
         <button
-          key={job}
+          key={slug}
           type="button"
           className="key"
-          aria-pressed={job === race.job}
+          aria-pressed={slug === (other?.slug ?? race.job)}
           onClick={() => {
             playSound("print");
-            setPicked(job);
+            setPicked(slug);
           }}
         >
           {title}
@@ -43,7 +51,25 @@ export function Races({ races, voter }: { races: RaceData[]; voter: string }) {
       ))}
     </div>
   );
-  return <Race key={race.id} race={race} voter={voter} picker={picker} />;
+  if (!other) return <Race key={race.id} race={race} voter={voter} picker={picker} />;
+  return (
+    <section className="band race" id="race" aria-labelledby="race-title">
+      {picker}
+      <div className="heading">
+        <div>
+          <h2 id="race-title">{other.title}. No race here.</h2>
+          <p className="note" role="status">
+            {whyNoRace(other.receipts)}
+          </p>
+        </div>
+      </div>
+      <div className="tickets">
+        {other.receipts.map((receipt) => (
+          <Ticket key={receipt.slug} receipt={receipt} />
+        ))}
+      </div>
+    </section>
+  );
 }
 
 const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];

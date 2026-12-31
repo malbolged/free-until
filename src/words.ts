@@ -27,6 +27,14 @@ export function freeOnes(receipts: Named[], ran: string): string {
   return `Free all the way to the download on ${ran}: ${list}.`;
 }
 
+/** A race needs something to guess. This says why a job has none. */
+export function whyNoRace(receipts: Named[]): string {
+  if (receipts.length > 1 && receipts.every(({ verdict }) => verdict.stamp === "FREE")) {
+    return `All ${receipts.length} tools gave us a clean file for nothing, so there is nothing to bet on. Use any of them.`;
+  }
+  return "We don’t have a race for this job right now. This is what each tool did.";
+}
+
 export const day = (time: number) =>
   new Date(time).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
 

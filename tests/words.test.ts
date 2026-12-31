@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { DEMANDS, type Stamp } from "../convex/lib/stamps";
 import { placeAt, raceLength, shownAt } from "../src/replay";
-import { asked, betResult, freeOnes, countdown, stampText } from "../src/words";
+import { asked, betResult, freeOnes, countdown, stampText, whyNoRace } from "../src/words";
 
 test("a wall names its step", () => {
   expect(stampText({ stamp: "WALL", step: 4 })).toBe("Wall at step 4");
@@ -32,6 +32,13 @@ test("a bet is only right when the tool is free, and our own failures are no res
   for (const stamp of ["COULDNT_TELL", "NO_ROBOTS"] as const) {
     expect(betResult(named("A", stamp))).toMatch(/^No result/);
   }
+});
+
+test("we only call every tool free when every tool was", () => {
+  const free = [named("A", "FREE"), named("B", "FREE")];
+  expect(whyNoRace(free)).toMatch(/^All 2 tools/);
+  expect(whyNoRace([...free, named("C", "COULDNT_TELL")])).not.toContain("All");
+  expect(whyNoRace([named("A", "FREE")])).not.toContain("All");
 });
 
 test("only free tools are recommended", () => {
