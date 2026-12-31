@@ -59,6 +59,10 @@ Photon runs in its direct mode: Telegram posts to our own address with a secret 
 
 Sign in at [/maker](https://giant-snake-344.convex.site/maker) with an email on your tool's own domain. You can reply under your receipt, after we have read it, or ask for two fresh runs once a day. You can't edit a stamp. We keep the domain, never the address (`convex/lib/owner.ts`).
 
+## What they say, and what happened
+
+The front page puts a tool's own words next to our result (`convex/lib/promise.ts`). Firecrawl reads the words from the tool's page, and plain code picks the sentence (`convex/lib/claim.ts`). They are read again every week. We count the promises that held up too, and never count a tool when we couldn't tell.
+
 ## Every morning
 
 A daily job checks every tool again and starts new races (`convex/crons.ts`). It repeats the steps behind the public stamp, which costs little AI. The same ending renews the stamp. Any other ending changes nothing by itself: it sends two fresh runs that find their own way. Once a week they all do. It begins just after the free AI plan starts a new day. When all the AI models are busy, a run waits for its turn (`convex/lib/first.ts`). A stamp stays up if our robot has a bad day, but comes down as soon as a different one is waiting for review. Set `DAILY_RUNS=on` to switch it on, and `LIVE_RUNS=off` to pause visitors' runs.
