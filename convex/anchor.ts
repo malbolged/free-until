@@ -271,7 +271,7 @@ async function attempt(
                 controls: deaf ? withoutHiddenFields(controls) : controls,
                 history,
               },
-              circling(history),
+              refusals > 0 || circling(history),
             ),
           );
       const note = (did: string) => {

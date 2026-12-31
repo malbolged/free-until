@@ -92,7 +92,7 @@ export async function nextMove(
   view: View,
   careful = false,
 ): Promise<{ move: Move; model: string }> {
-  // When the quick model goes round in circles, start with a stronger one.
+  // When the quick model gave up too soon or goes round in circles, start with a stronger one.
   const order = careful ? [...MODELS.slice(2), ...MODELS.slice(0, 2)] : MODELS;
   return await firstAnswer(
     order,
