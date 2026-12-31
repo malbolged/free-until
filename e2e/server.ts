@@ -101,7 +101,15 @@ const ANSWERS: Record<string, (args: Record<string, string>) => unknown> = {
           job: { slug: job.slug, title: job.title },
           reply: null,
           terms: { url: "https://example.com/terms", readAt: DAY },
-          history: [{ stamp: found.verdict.stamp, step: found.verdict.step, at: DAY }],
+          history: [
+            {
+              stamp: found.verdict.stamp,
+              step: found.verdict.step,
+              at: DAY,
+              from: DAY - 86_400_000,
+              times: 3,
+            },
+          ],
         }
       : null;
   },

@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
 import { inOrder } from "./lib/catalog";
+import { spells } from "./lib/history";
 import { trackersOf } from "./visits";
 import { shownReply } from "./workos";
 
@@ -57,7 +58,9 @@ export const tool = query({
       job: { slug: job.slug, title: job.title },
       reply: await shownReply(ctx, tool),
       terms: cleared && { url: cleared.termsUrl, readAt: cleared.checkedAt },
-      history: published.map(({ stamp, step, decidedAt }) => ({ stamp, step, at: decidedAt })),
+      history: spells(
+        published.map(({ stamp, step, decidedAt }) => ({ stamp, step, at: decidedAt })),
+      ),
     };
   },
 });
