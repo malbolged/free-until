@@ -1,0 +1,117 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+
+const race = (page: Page) => page.locator("#race");
+const tryIt = (page: Page) => page.locator("#try");
+
+test.beforeEach(({ page }) => {
+  // A page that logs an error has a bug, even when the test would still pass.
+  page.on("console", (message) => {
+    if (message.type() === "error") throw new Error(message.text());
+  });
+});
+
+test("a visitor bets, watches the race and sees who was free", async ({ page }) => {
+  await page.goto("/");
+  await race(page).getByRole("button", { name: "Bet on Wall Cut" }).click();
+  await expect(race(page).getByText("Real runs from 31 December 2026")).toBeVisible();
+  await expect(race(page)).toContainText("Not this one. Wall Cut asked for an account");
+  await expect(race(page)).toContainText("Clean Cut and Other Cut.");
+  await expect(race(page).locator(".lane").nth(1)).toContainText("Your bet. 1 bet");
+
+  // The first bet counts. Coming back must not offer another one.
+  await page.reload();
+  await expect(race(page)).toContainText("Not this one. Wall Cut");
+  await expect(race(page).getByRole("button", { name: /^Bet on/ })).toHaveCount(0);
+});
+
+test("betting works with only a keyboard", async ({ page }) => {
+  await page.goto("/");
+  await race(page).getByRole("button", { name: "Bet on Clean Cut" }).focus();
+  await page.keyboard.press("Enter");
+  // The pressed button disappears, so the focus has to land somewhere in the race.
+  await expect(race(page).locator(":focus")).toHaveCount(1);
+  await page.keyboard.press("Tab");
+  await expect(race(page).locator("button:focus")).toHaveCount(1);
+  await expect(race(page)).toContainText("You were right. Clean Cut is free all the way.");
+});
+
+test("a job where everything is free says why it has no race", async ({ page }) => {
+  await page.goto("/");
+  await race(page).getByRole("button", { name: "Turn a Word file into a PDF" }).click();
+  await expect(race(page)).toContainText("All 2 tools gave us a clean file for nothing");
+  await race(page).getByRole("button", { name: "Remove a photo background" }).click();
+  await expect(race(page).getByRole("button", { name: "Watch without betting" })).toBeVisible();
+});
+
+test("a visitor sends the robot and watches it finish", async ({ page }) => {
+  await page.goto("/");
+  await tryIt(page).getByLabel("Job").selectOption({ label: "Remove a photo background" });
+  await tryIt(page).getByLabel("Tool").selectOption({ label: "Wall Cut" });
+  await expect(tryIt(page).getByLabel("Your link")).toHaveCount(0);
+  await tryIt(page).getByRole("button", { name: "Send the robot" }).click();
+  await expect(tryIt(page).getByRole("button", { name: "Working…" })).toBeDisabled();
+  await expect(tryIt(page).getByRole("status")).toHaveText("Wall Cut: Wall at step 3");
+  await expect(tryIt(page).locator(".receipt")).toContainText("Create an account to download");
+  await expect(tryIt(page).getByRole("button", { name: "Send the robot" })).toBeEnabled();
+});
+
+test("a QR code needs a link, and a bad one gets a clear answer", async ({ page }) => {
+  await page.goto("/");
+  await tryIt(page).getByLabel("Job").selectOption({ label: "Make a QR code" });
+  await tryIt(page).getByLabel("Your link").fill("nonsense");
+  await tryIt(page).getByRole("button", { name: "Send the robot" }).click();
+  await expect(tryIt(page).getByRole("status")).toHaveText(
+    "That does not look like a web address.",
+  );
+  await tryIt(page).getByLabel("Your link").fill("example.com");
+  await tryIt(page).getByRole("button", { name: "Send the robot" }).click();
+  await expect(tryIt(page).getByRole("status")).toHaveText("Plain QR: Free");
+});
+
+test("saying what you need shows the right job", async ({ page }) => {
+  await page.goto("/");
+  const results = page.locator("#results");
+  await results.getByLabel("Name a tool").fill("cut out the background of my cat");
+  await results.getByRole("button", { name: "Is it free?" }).click();
+  await expect(results.locator(".answer")).toContainText("Really free: Clean Cut and Other Cut");
+  await expect(results).toContainText("1 more result is still being checked.");
+});
+
+test("a tool that does two jobs says which receipt is which", async ({ page }) => {
+  await page.goto("/");
+  const results = page.locator("#results");
+  await results.getByLabel("Name a tool").fill("Clean Cut");
+  await results.getByRole("button", { name: "Is it free?" }).click();
+  await expect(results.locator(".ticket")).toHaveCount(2);
+  await expect(results.locator(".ticket").first()).toContainText("Turn a Word file into a PDF");
+  await expect(results.locator(".ticket").last()).toContainText("Remove a photo background");
+});
+
+test("a visitor opens a receipt and says it is wrong", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#results").getByRole("button", { name: "Remove a photo background" }).click();
+  await page.locator("#results").getByRole("link", { name: "Wall Cut" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Is Wall Cut really free?");
+  const text = page.getByLabel("Tell us what we got wrong");
+  await text.fill("There are too many of these today");
+  await page.getByRole("button", { name: "Send it" }).click();
+  await expect(page.getByRole("alert")).toHaveText("We are getting a lot of these.");
+  await text.fill("There is a free button lower down");
+  await page.getByRole("button", { name: "Send it" }).click();
+  await expect(page.getByRole("status")).toContainText("We will run Wall Cut again");
+});
+
+for (const path of ["/", "/tool/wall-cut", "/tool/unknown", "/accuracy", "/invite"]) {
+  test(`${path} fits the screen and can be read by everyone`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText(/Fetching|Finding|Counting/)).toHaveCount(0);
+    const spill = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(spill).toBeLessThanOrEqual(0);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id, nodes }) => [id, nodes.map((node) => node.html)])).toEqual([]);
+  });
+}

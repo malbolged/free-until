@@ -17,5 +17,5 @@
     "noEmit": true,
     "tsBuildInfoFile": "./node_modules/.tmp/app.tsbuildinfo"
   },
-  "include": ["src", "convex/lib/stamps.ts"]
+  "include": ["src", "e2e/server.ts", "convex/lib/stamps.ts"]
 }
