@@ -1,6 +1,8 @@
+import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
-import type { api } from "../convex/_generated/api";
+import { api } from "../convex/_generated/api";
+import { Ask } from "./Ask";
 import { play } from "./sound";
 import { Ticket } from "./Ticket";
 
@@ -14,10 +16,17 @@ export function Results({ board, racing }: { board: Board; racing: string | unde
   const jobs = board.filter((job) => job.receipts.length > 0);
   // The race job would give the race away, so another one is open first.
   const [picked, setPicked] = useState<string | null>(null);
+  const [question, setQuestion] = useState<string | null>(null);
+  const answer = useQuery(api.ask.answer, question === null ? "skip" : { text: question });
+  const wanted = answer?.kind === "job" ? answer.job : picked;
   const job =
-    jobs.find(({ slug }) => slug === picked) ?? jobs.find(({ slug }) => slug !== racing) ?? jobs[0];
+    jobs.find(({ slug }) => slug === wanted) ?? jobs.find(({ slug }) => slug !== racing) ?? jobs[0];
   if (!job) return null;
-  const receipts = job.receipts.toSorted(
+  const named = answer?.kind === "tools" ? answer.slugs : null;
+  const shown = named
+    ? jobs.flatMap(({ receipts }) => receipts.filter(({ slug }) => named.includes(slug)))
+    : job.receipts;
+  const receipts = shown.toSorted(
     (a, b) => ORDER.indexOf(a.verdict.stamp) - ORDER.indexOf(b.verdict.stamp),
   );
   const free = receipts.filter(({ verdict }) => verdict.stamp === "FREE");
@@ -25,15 +34,22 @@ export function Results({ board, racing }: { board: Board; racing: string | unde
   return (
     <section className="band results" id="results" aria-labelledby="results-title">
       <h2 id="results-title">What do you need to do?</h2>
+      <Ask
+        onAsk={(text) => {
+          play("print");
+          setQuestion(text);
+        }}
+      />
       <div className="keys" role="group" aria-label="Pick a job">
         {jobs.map(({ slug, title }) => (
           <button
             key={slug}
             type="button"
             className="key"
-            aria-pressed={slug === job.slug}
+            aria-pressed={!named && slug === job.slug}
             onClick={() => {
               play("print");
+              setQuestion(null);
               setPicked(slug);
             }}
           >
@@ -42,7 +58,19 @@ export function Results({ board, racing }: { board: Board; racing: string | unde
         ))}
       </div>
       <p className="answer" role="status">
-        {free.length > 0 ? (
+        {named ? (
+          named.length && receipts.length ? (
+            "This is what happened when we tried it."
+          ) : (
+            "We don’t have a public result for that one right now."
+          )
+        ) : answer?.kind === "unseen" ? (
+          `We haven’t tried ${answer.host} yet. Here is a job we did try.`
+        ) : answer?.kind === "job" && answer.job !== job.slug ? (
+          "We don’t have public results for that job right now. Here is another one."
+        ) : answer?.kind === "lost" ? (
+          "We don’t do that job yet. Pick one of these instead."
+        ) : free.length > 0 ? (
           <>
             Really free:{" "}
             <strong>
@@ -53,17 +81,21 @@ export function Results({ board, racing }: { board: Board; racing: string | unde
           "Nothing we tried is free all the way yet."
         )}
       </p>
-      {job.pending > 0 && (
+      {!named && job.pending > 0 && (
         <p className="note">
           {job.pending === 1 ? "1 more result is" : `${job.pending} more results are`} still being
           checked.
         </p>
       )}
-      <div className="tickets printing" key={job.slug}>
+      <div className="tickets printing" key={named?.join() ?? job.slug}>
         {receipts.map((receipt) => (
           <Ticket key={receipt.slug} receipt={receipt} />
         ))}
       </div>
+      <p className="note tip">
+        On your phone? Ask <a href="https://t.me/FreeUntilBot">our Telegram bot</a> before you press
+        Download. It understands voice messages too.
+      </p>
     </section>
   );
 }
