@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { OUR_ASKS, renewedAt } from "./lib/allowance";
 import { CATALOG, TERMS_READ_AT } from "./lib/catalog";
 import { settle } from "./lib/judge";
 import type { Verdict } from "./lib/stamps";
@@ -28,7 +29,11 @@ export const begin = internalMutation({
   handler: async (ctx, { slug, again = false }) => {
     const opened = await openRun(ctx, slug);
     const route = again ? await routeToRepeat(ctx, opened.tool) : [];
-    if (route.length === 0) return opened;
+    if (route.length === 0) {
+      // Finding a way takes the AI, and visitors need some of today's allowance too.
+      if (opened.asked >= OUR_ASKS) throw new Error("Today's AI allowance is nearly used up");
+      return opened;
+    }
     await ctx.db.patch("runs", opened.runId, { repeat: true });
     return { ...opened, route, repeat: true };
   },
@@ -85,7 +90,11 @@ export async function openRun(
     outcome: null,
     ...live,
   });
-  return { runId, tool, job };
+  const renewed = renewedAt(now);
+  const asked = today
+    .filter(({ startedAt }) => startedAt >= renewed)
+    .reduce((sum, { asks = 0 }) => sum + asks, 0);
+  return { runId, tool, job, asked };
 }
 
 /** Prints one line on the receipt. */
@@ -103,12 +112,17 @@ export const print = internalMutation({
 
 /** Closes a run. When the last two runs agree, their stamp becomes the tool's verdict. */
 export const finish = internalMutation({
-  args: { runId: v.id("runs"), dollars: v.number(), outcome: v.union(outcome, v.null()) },
-  handler: async (ctx, { runId, dollars, outcome }) => {
+  args: {
+    runId: v.id("runs"),
+    dollars: v.number(),
+    outcome: v.union(outcome, v.null()),
+    asks: v.optional(v.number()),
+  },
+  handler: async (ctx, { runId, dollars, outcome, asks = 0 }) => {
     const run = await ctx.db.get("runs", runId);
     if (!run || run.status !== "running") throw new Error("This run is not open");
     const status = outcome ? "done" : "crashed";
-    await ctx.db.patch("runs", runId, { status, endedAt: Date.now(), dollars, outcome });
+    await ctx.db.patch("runs", runId, { status, endedAt: Date.now(), dollars, outcome, asks });
     if (!outcome || run.visitor) return null;
     return run.repeat ? await confirm(ctx, run, outcome.verdict) : await decide(ctx, run.toolId);
   },
@@ -260,6 +274,9 @@ export const morning = internalQuery({
       runs: ours.length,
       repeats: ours.filter((run) => run.repeat).length,
       dollars: runs.reduce((sum, run) => sum + run.dollars, 0),
+      asks: runs
+        .filter((run) => run.startedAt >= renewedAt(Date.now()))
+        .reduce((sum, run) => sum + (run.asks ?? 0), 0),
     };
   },
 });

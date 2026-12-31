@@ -1,6 +1,7 @@
 import { convexTest } from "convex-test";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
+import { OUR_ASKS } from "../convex/lib/allowance";
 import { CATALOG } from "../convex/lib/catalog";
 import type { Stamp } from "../convex/lib/stamps";
 import schema from "../convex/schema";
@@ -88,6 +89,20 @@ describe("repeating known steps", () => {
     await saveRoute();
     expect((await repeat("FREE")).repeated).toBe(false);
   });
+});
+
+test("our own runs leave some of the AI allowance for visitors", async () => {
+  const { t } = await setUp();
+  const begin = () => t.mutation(internal.runs.begin, { slug: "goqr" });
+  const { runId } = await begin();
+  await t.mutation(internal.runs.finish, { runId, dollars: 0.01, outcome: null, asks: OUR_ASKS });
+  await expect(begin()).rejects.toThrow("allowance");
+  // The refused run must not stay behind as one that never ends.
+  expect(await t.query(internal.runs.morning, {})).toMatchObject({ running: [], asks: OUR_ASKS });
+  await t.run(async (ctx) => {
+    await ctx.db.patch("runs", runId, { startedAt: Date.now() - 25 * 60 * 60 * 1000 });
+  });
+  await expect(begin()).resolves.toBeTruthy();
 });
 
 test("the morning review shows what waits, crashed and got stuck", async () => {

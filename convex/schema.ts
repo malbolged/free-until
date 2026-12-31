@@ -118,6 +118,8 @@ export default defineSchema({
     /** Our estimate of what the browser cost. */
     dollars: v.number(),
     outcome: v.union(outcome, v.null()),
+    /** How often it asked the AI for a move. */
+    asks: v.optional(v.number()),
     /** This run repeated the steps behind a public stamp. It can confirm that stamp, never change it. */
     repeat: v.optional(v.boolean()),
     /** Set when a visitor asked for this run. Those never count towards a stamp. */
