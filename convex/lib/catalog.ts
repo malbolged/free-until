@@ -64,12 +64,6 @@ export const CATALOG: Job[] = [
         termsUrl: "https://conversiontools.io/terms-of-use",
       },
       {
-        slug: "docfly-word",
-        name: "DocFly",
-        startUrl: "https://www.docfly.com/word-to-pdf",
-        termsUrl: "https://www.docfly.com/terms",
-      },
-      {
         slug: "foxit-word",
         name: "Foxit",
         startUrl: "https://www.foxit.com/word-to-pdf/",
@@ -104,12 +98,6 @@ export const CATALOG: Job[] = [
         keepPrivate: true,
       },
       {
-        slug: "bgremover-org",
-        name: "BGRemover.org",
-        startUrl: "https://bgremover.org/",
-        termsUrl: "https://bgremover.org/terms-and-conditions",
-      },
-      {
         slug: "bgsub",
         name: "BgSub",
         startUrl: "https://bgsub.com/app",
@@ -126,18 +114,6 @@ export const CATALOG: Job[] = [
         name: "Bannerbear",
         startUrl: "https://www.bannerbear.com/tools/image/free-online-background-remover/",
         termsUrl: "https://www.bannerbear.com/terms/",
-      },
-      {
-        slug: "cutbg",
-        name: "cutbg",
-        startUrl: "https://www.cutbg.org/remove-background",
-        termsUrl: null,
-      },
-      {
-        slug: "bgremover-app",
-        name: "BGRemover.app",
-        startUrl: "https://bgremover.app/",
-        termsUrl: null,
       },
     ],
   },
@@ -160,12 +136,6 @@ export const CATALOG: Job[] = [
         termsUrl: "https://invoice-generator.com/terms",
       },
       {
-        slug: "easyinvoicepdf",
-        name: "EasyInvoicePDF",
-        startUrl: "https://easyinvoicepdf.com/?template=default",
-        termsUrl: "https://easyinvoicepdf.com/tos",
-      },
-      {
         slug: "invoicing-studio",
         name: "Invoicing Studio",
         startUrl: "https://invoicingstudio.com/",
@@ -181,12 +151,6 @@ export const CATALOG: Job[] = [
         slug: "invoiceto-me",
         name: "Invoiceto.me",
         startUrl: "https://invoiceto.me/",
-        termsUrl: null,
-      },
-      {
-        slug: "invoice-dragon",
-        name: "Invoice Dragon",
-        startUrl: "https://invoicedragon.com/templates",
         termsUrl: null,
       },
     ],
@@ -221,12 +185,6 @@ export const CATALOG: Job[] = [
         name: "Conversion Tools",
         startUrl: "https://conversiontools.io/convert/compress-pdf",
         termsUrl: "https://conversiontools.io/terms-of-use",
-      },
-      {
-        slug: "docfly",
-        name: "DocFly",
-        startUrl: "https://www.docfly.com/compress-pdf",
-        termsUrl: "https://www.docfly.com/terms",
       },
       {
         slug: "foxit",
