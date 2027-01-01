@@ -96,3 +96,9 @@ test("reads a row of ticks as separate promises", () => {
     "Free, no sign-up",
   );
 });
+
+test("never quotes half a sentence", () => {
+  const page =
+    "No Registration Required: Use our tools without the need to\n\nFree online PDF tools";
+  expect(claimIn(page)).toBe("Free online PDF tools");
+});

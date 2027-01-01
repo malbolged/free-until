@@ -12,6 +12,10 @@ const ONLY_A_TASTE = /\b(voice samples?|previews?|demos?|credits)\b/i;
 /** Headings such as "How to make a free code" promise nothing. */
 const QUESTION = /^(how|what|why|when|which|can|is|are|do|does)\b|\?$/i;
 
+/** The rest of the sentence is on the next line, so quoting this one would cut it off. */
+const CUT_OFF =
+  /[,\u2013\u2014-]$|\b(a|an|the|to|of|for|with|without|and|or|in|on|your|our|is|are)$/i;
+
 /** Picks the clearest promise on a page, word for word. Null when the page makes none. */
 export function claimIn(markdown: string): string | null {
   const lines = markdown
@@ -36,6 +40,7 @@ export function claimIn(markdown: string): string | null {
     const open = NO_SIGN_UP.test(line);
     if (
       QUESTION.test(line) ||
+      CUT_OFF.test(line) ||
       OTHERS.test(line) ||
       ONLY_A_TASTE.test(line) ||
       OTHER_FREE.test(line.replace(NO_SIGN_UP, ""))
