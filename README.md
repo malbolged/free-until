@@ -4,7 +4,7 @@
 
 Free Until does a job on "free" online tools, all the way to the end, and prints a receipt of what it really took. It stops at the first demand for an account, an email, a card or a CAPTCHA. If a file comes back, it opens the file and checks that it works.
 
-It does ten jobs: Word to PDF, PDF to Word, video to MP3, a text read out loud, a photo background removed, a photo file made smaller, a small photo made bigger, an invoice, a smaller PDF and a QR code. Each has its own sample and its own check of the file that comes back (`convex/lib/work.ts`, `convex/daytona.ts`). For speech, AssemblyAI writes down what the file says and plain code compares it with what we typed.
+It does thirteen jobs: Word to PDF, PDF to Word, PDF to picture, a CV, a voice recording to text, video to MP3, a text read out loud, a photo background removed, a photo file made smaller, a small photo made bigger, an invoice, a smaller PDF and a QR code. Each has its own sample and its own check of the file that comes back (`convex/lib/work.ts`, `convex/daytona.ts`). For speech, AssemblyAI writes down what the file says and plain code compares it with what we typed.
 
 AI suggests which button to press next. Plain, tested code decides the result.
 

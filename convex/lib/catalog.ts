@@ -487,12 +487,6 @@ export const CATALOG: Job[] = [
         termsUrl: "https://pdf4me.com/terms-and-conditions/",
       },
       {
-        slug: "docfly-jpg",
-        name: "DocFly",
-        startUrl: "https://www.docfly.com/pdf-to-jpg",
-        termsUrl: "https://www.docfly.com/terms",
-      },
-      {
         slug: "conversion-tools-jpg",
         name: "Conversion Tools",
         startUrl: "https://conversiontools.io/convert/pdf-to-jpg",
@@ -521,33 +515,17 @@ export const CATALOG: Job[] = [
   {
     slug: "cv",
     title: "Make a CV",
-    task: "Make a simple CV with the listed values, then download it as a PDF. Leave every other field empty.",
+    task: "Make a simple CV with the listed values, then download it as a PDF. Use either the full name or the first and last name. Leave every other field empty unless the page insists.",
     values: {
       name: "Robin Sample",
+      "first name": "Robin",
+      "last name": "Sample",
       title: "Sample Baker",
       company: "Sample Bakery",
       skill: "Free Until sample skill",
     },
     file: null,
     tools: [
-      {
-        slug: "cvmaker",
-        name: "CVMaker.com",
-        startUrl: "https://www.cvmaker.com/app/resumes/create",
-        termsUrl: "https://www.cvmaker.com/terms-and-conditions",
-      },
-      {
-        slug: "cvapp",
-        name: "CVapp",
-        startUrl: "https://cvapp.com/dashboard/select-template",
-        termsUrl: "https://cvapp.com/tos",
-      },
-      {
-        slug: "resumeforge",
-        name: "ResumeForge",
-        startUrl: "https://lifa-su.github.io/ai-resume/",
-        termsUrl: "https://lifa-su.github.io/terms.html",
-      },
       {
         slug: "wildandfree-cv",
         name: "WildandFree Tools",
@@ -569,93 +547,9 @@ export const CATALOG: Job[] = [
     ],
   },
   {
-    slug: "sign-pdf",
-    title: "Sign a PDF",
-    task: "Put the listed signature on the sample PDF by typing it, then download the signed PDF.",
-    values: { signature: "Robin Sample" },
-    file: "letter",
-    tools: [
-      {
-        slug: "signaturely",
-        name: "Signaturely",
-        startUrl: "https://signaturely.com/sign-pdf-online/",
-        termsUrl: "https://signaturely.com/terms/",
-      },
-      {
-        slug: "docfly-sign",
-        name: "DocFly",
-        startUrl: "https://www.docfly.com/sign-pdf",
-        termsUrl: "https://www.docfly.com/terms",
-      },
-      {
-        slug: "signwell",
-        name: "SignWell",
-        startUrl: "https://www.signwell.com/sign-pdf/",
-        termsUrl: "https://www.signwell.com/terms/",
-      },
-      {
-        slug: "pdfsmaller-sign",
-        name: "PDF Smaller",
-        startUrl: "https://pdfsmaller.com/sign-pdf",
-        termsUrl: "https://pdfsmaller.com/terms",
-      },
-      {
-        slug: "wildandfree-sign",
-        name: "WildandFree Tools",
-        startUrl: "https://wildandfreetools.com/pdf-tools/sign-pdf/",
-        termsUrl: "https://wildandfreetools.com/terms/",
-      },
-      {
-        slug: "pdfux",
-        name: "pdfux",
-        startUrl: "https://pdfux.com/sign-pdf/",
-        termsUrl: null,
-      },
-    ],
-  },
-  {
-    slug: "logo",
-    title: "Make a logo",
-    task: "Make a logo with the listed name, then download it as a PNG picture.",
-    values: { name: "Lemon Bicycle" },
-    file: null,
-    tools: [
-      {
-        slug: "logomaker",
-        name: "LogoMaker.net",
-        startUrl: "https://www.logomaker.net/categories",
-        termsUrl: "https://www.logomaker.net/termsofuse",
-      },
-      {
-        slug: "online-logo-maker",
-        name: "Online Logo Maker",
-        startUrl: "https://www.onlinelogomaker.com/logomaker/",
-        termsUrl: null,
-      },
-      {
-        slug: "supalogo",
-        name: "Supalogo",
-        startUrl: "https://supalogo.com/text-logo-maker/",
-        termsUrl: null,
-      },
-      {
-        slug: "cooltext",
-        name: "Cool Text",
-        startUrl: "https://cooltext.com/",
-        termsUrl: null,
-      },
-      {
-        slug: "logo-surf",
-        name: "Logo.surf",
-        startUrl: "https://www.logo.surf/",
-        termsUrl: null,
-      },
-    ],
-  },
-  {
     slug: "transcribe",
     title: "Turn a voice recording into text",
-    task: "Turn the sample recording into written text, then download the text as a TXT file.",
+    task: "Give the page our own sample recording, turn it into written text, then download the text as a TXT file. Never use the site’s own example clip.",
     values: {},
     file: "voice",
     tools: [
