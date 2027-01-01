@@ -42,6 +42,7 @@ import type * as lib_reply from "../lib/reply.js";
 import type * as lib_robots from "../lib/robots.js";
 import type * as lib_route from "../lib/route.js";
 import type * as lib_samples from "../lib/samples.js";
+import type * as lib_sharing from "../lib/sharing.js";
 import type * as lib_stamps from "../lib/stamps.js";
 import type * as lib_trackers from "../lib/trackers.js";
 import type * as lib_tricks from "../lib/tricks.js";
@@ -103,6 +104,7 @@ declare const fullApi: ApiFromModules<{
   "lib/robots": typeof lib_robots;
   "lib/route": typeof lib_route;
   "lib/samples": typeof lib_samples;
+  "lib/sharing": typeof lib_sharing;
   "lib/stamps": typeof lib_stamps;
   "lib/trackers": typeof lib_trackers;
   "lib/tricks": typeof lib_tricks;

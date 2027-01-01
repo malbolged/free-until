@@ -69,6 +69,10 @@ The front page puts a tool's own words next to our result (`convex/lib/promise.t
 - **Trackers:** the advertising and visitor-counting companies the page called when we only opened it. That is a separate visit with nothing blocked. Only companies on our own list count, so the number is a minimum (`convex/lib/trackers.ts`).
 - **Price:** when a tool stops us and a price appears, we print it in the page's own words (`convex/lib/price.ts`).
 
+## Use the stamps yourself
+
+Every public stamp is at [`/api/stamps.json`](https://giant-snake-344.convex.site/api/stamps.json), with the day of the run and a link to its receipt (`convex/http.ts`).
+
 ## Every morning
 
 A daily job checks every tool again and starts new races (`convex/crons.ts`). It repeats the steps behind the public stamp, which costs little AI. The same ending renews the stamp. Any other ending changes nothing by itself: it sends two fresh runs that find their own way. Once a week they all do. It begins just after the free AI plan starts a new day. When all the AI models are busy, a run waits for its turn (`convex/lib/first.ts`). A stamp stays up if our robot has a bad day, but comes down as soon as a different one is waiting for review. Set `DAILY_RUNS=on` to switch it on, and `LIVE_RUNS=off` to pause visitors' runs.

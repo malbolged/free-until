@@ -38,6 +38,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <a href="/maker">I make one of these tools</a>
           <a href="https://t.me/FreeUntilBot">Ask on Telegram</a>
           <a href={`${REPO}/issues`}>Report a mistake</a>
+          <a href="/api/stamps.json">Every stamp, as data</a>
           <a href={REPO}>The code</a>
         </p>
       </footer>

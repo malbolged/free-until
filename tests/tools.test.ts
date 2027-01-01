@@ -82,3 +82,16 @@ test("a Word file keeps its words, and gains none", () => {
     "fail",
   ]);
 });
+
+test("anyone can read the public stamps, and only those", async () => {
+  const { t, run } = await setUp();
+  const read = async () => {
+    const response = await t.fetch("/stamps.json");
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+    return ((await response.json()) as { stamps: object[] }).stamps;
+  };
+  for (const stamp of ["WALL", "WALL"] as const) await run(stamp);
+  expect(await read()).toEqual([]);
+  for (const stamp of ["FREE", "FREE"] as const) await run(stamp);
+  expect(await read()).toMatchObject([{ tool: "goQR.me", stamp: "FREE", job: "Make a QR code" }]);
+});
