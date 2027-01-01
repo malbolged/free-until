@@ -44,6 +44,24 @@ describe("a tool's own page", () => {
   });
 });
 
+test("a badge follows the public stamp, and only known tools have one", async () => {
+  const { t, run } = await setUp();
+  const fetched = async (path: string) => {
+    const response = await t.fetch(path);
+    return { status: response.status, body: await response.text() };
+  };
+  expect((await fetched("/badge/goqr.svg")).body).toContain("Being checked");
+  await run("FREE");
+  await run("FREE");
+  const shown = await t.fetch("/badge/goqr.svg");
+  expect(shown.headers.get("content-type")).toBe("image/svg+xml");
+  expect(await shown.text()).toContain("Free Until: Free, ");
+  for (const stamp of ["WALL", "WALL"] as const) await run(stamp);
+  expect((await fetched("/badge/goqr.svg")).body).toContain("Being checked");
+  expect((await fetched("/badge/no-such-tool.svg")).status).toBe(404);
+  expect((await fetched("/badge/goqr")).status).toBe(404);
+});
+
 test("a tool that left the list is hidden and can't be run", async () => {
   const { t } = await setUp();
   const id = await t.run(async (ctx) => {

@@ -2,6 +2,7 @@ import { MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
 import { httpRouter } from "convex/server";
 import { api, components, internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
+import { badge } from "./lib/badge";
 
 const limits = new RateLimiter(components.rateLimiter, {
   chat: { kind: "token bucket", rate: 60, period: MINUTE },
@@ -59,6 +60,24 @@ http.route({
       },
       { headers: { "access-control-allow-origin": "*", "cache-control": "public, max-age=3600" } },
     );
+  }),
+});
+
+/** The badge for a tool's own site, such as `/badge/goqr.svg`. */
+http.route({
+  pathPrefix: "/badge/",
+  method: "GET",
+  handler: httpAction(async (ctx, request) => {
+    const slug = new URL(request.url).pathname.match(/\/badge\/([a-z0-9-]{1,60})\.svg$/)?.[1];
+    const found = slug ? await ctx.runQuery(internal.receipts.stamp, { slug }) : null;
+    if (!found) return new Response("We don't know this tool.", { status: 404 });
+    return new Response(badge(found.now), {
+      headers: {
+        "content-type": "image/svg+xml",
+        "cache-control": "public, max-age=3600",
+        "access-control-allow-origin": "*",
+      },
+    });
   }),
 });
 

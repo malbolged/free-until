@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { query, type QueryCtx } from "./_generated/server";
+import { internalQuery, query, type QueryCtx } from "./_generated/server";
 import { inOrder } from "./lib/catalog";
 import { spells } from "./lib/history";
 import { trackersOf } from "./visits";
@@ -28,6 +28,22 @@ export const board = query({
         };
       }),
     );
+  },
+});
+
+/** Only the stamp, for the badge on a tool's own site. */
+export const stamp = internalQuery({
+  args: { slug: v.string() },
+  handler: async (ctx, { slug }) => {
+    const tool = await ctx.db
+      .query("tools")
+      .withIndex("by_slug", (q) => q.eq("slug", slug))
+      .unique();
+    if (!tool) return null;
+    const verdict = await standing(ctx, tool);
+    const run = verdict && (await runBehind(ctx, verdict));
+    const { stamp, step } = verdict ?? { stamp: null, step: null };
+    return { now: stamp && run ? { verdict: { stamp, step }, ranAt: run.startedAt } : null };
   },
 });
 

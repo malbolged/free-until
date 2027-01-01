@@ -118,6 +118,9 @@ const STATES = {
   refused: "We did not put this one up. Please keep it about the result.",
 };
 
+const badgeCode = ({ slug, name }: Mine) =>
+  `<a href="${location.origin}/tool/${slug}"><img src="${location.origin}/api/badge/${slug}.svg" alt="Free Until checked ${name}" height="28"></a>`;
+
 function Owned({ tool }: { tool: Mine }) {
   const reply = useMutation(api.workos.reply);
   const again = useMutation(api.workos.again);
@@ -173,6 +176,14 @@ function Owned({ tool }: { tool: Mine }) {
       >
         Try my tool again
       </button>
+      <details>
+        <summary>Show your stamp on your own site</summary>
+        <p>
+          <img src={`/api/badge/${tool.slug}.svg`} alt={`The badge for ${tool.name}`} height={28} />
+        </p>
+        <p>It always shows today&rsquo;s stamp, good or bad. Copy this into your page:</p>
+        <code className="snippet">{badgeCode(tool)}</code>
+      </details>
       <p role="status">{note}</p>
     </article>
   );
