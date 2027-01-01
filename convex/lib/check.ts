@@ -191,7 +191,8 @@ function checkJoined({ each = [], ink }: Facts, sent: string[]): Check[] {
   const added = [...new Set(words(each.join(" ")))].filter((word) => !known.has(word));
   const checks: Check[] = [];
   if (places.includes(-1)) {
-    checks.push(unknown("content", "We could not find the pages of both files in it."));
+    // It may not even be our file, so nothing else in it can be held against the tool.
+    return [unknown("content", "We could not find the pages of both files in it.")];
   } else {
     checks.push(
       pass("content", "The pages of both files are in it."),
@@ -217,6 +218,8 @@ function checkAlbum({ shown = [], text = "" }: Facts, photos: number): Check[] {
   const seen = new Set(shown.flatMap((page) => (page ? [page[0]] : [])));
   const printed = shown.some((page) => page && page[1] >= 0.002);
   const line = text.replace(/\s+/g, " ").trim();
+  // Without our photos it may not even be our file, so nothing in it counts against the tool.
+  if (seen.size === 0) return [unknown("content", "We could not find our photos in it.")];
   return [
     seen.size === photos
       ? pass("content", "All our photos are in it.")

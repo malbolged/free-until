@@ -75,15 +75,14 @@ def cutout(cv2, np):
         painted=float((other & solid).sum() / max(1, solid.sum())),
     )
 
-def changed(cv2, np, image, sent, dotted=False):
+def changed(cv2, np, image, sent):
     """Which spots differ, seen at one size and a little blurred, so only added things stand out."""
     height, width = image.shape[:2]
     if width < 400:
         # A small copy has lost its fine lines, and that is no change. So ours gets as small first.
         sent = cv2.resize(sent, (width, height), interpolation=cv2.INTER_AREA)
-    blur = (lambda one: one) if dotted else (lambda one: cv2.GaussianBlur(one, (5, 5), 0))
-    small = lambda one: blur(cv2.resize(one, (400, 300), interpolation=cv2.INTER_AREA)).astype(int)
-    spots = np.abs(small(image) - small(sent)).max(2) > (90 if dotted else 30)
+    small = lambda one: cv2.GaussianBlur(cv2.resize(one, (400, 300), interpolation=cv2.INTER_AREA), (5, 5), 0).astype(int)
+    spots = np.abs(small(image) - small(sent)).max(2) > 30
     # The very edge blends with whatever is around it.
     spots[:5] = spots[-5:] = spots[:, :5] = spots[:, -5:] = False
     return spots
@@ -132,20 +131,36 @@ def frames_of(path):
     last = frames[-1][0]
     return [image for _, image in frames], last + last / max(1, len(frames) - 1), sound
 
+def steady_marks(cv2, np, pairs):
+    """A GIF mixes its few colours from dots, which hides a faint logo. Over many moments the dots
+    cancel out, and only something that stays in its place is left."""
+    small = lambda one: cv2.resize(one, (400, 300), interpolation=cv2.INTER_AREA).astype(float)
+    total = np.zeros((300, 400, 3))
+    for image, sent in pairs:
+        height, width = image.shape[:2]
+        if width < 400:
+            sent = cv2.resize(sent, (width, height), interpolation=cv2.INTER_AREA)
+        total += small(image) - small(sent)
+    spots = np.abs(cv2.GaussianBlur(total / len(pairs), (3, 3), 0).mean(2)) > 30
+    return spots[2:-2, 2:-2]
+
 def film(cv2, np):
     """A logo stays where it is while the mug moves, so only spots that always differ count."""
     images, seconds, sound = frames_of("returned")
     sent = frames_of("sent.mp4")[0]
     height, width = images[0].shape[:2]
     facts.update(opened=True, width=width, height=height, frames=len(images), seconds=seconds, sound=sound, painted=None)
-    if same_shape(images[0], sent[0]):
-        # A GIF mixes its few colours from dots, so there only a big change means anything.
-        dotted = open("returned", "rb").read(3) == b"GIF"
-        # A short copy is held next to the start of our film.
-        share = min(1, seconds / 6)
-        at = lambda frames, part: frames[min(len(frames) - 1, int(part * len(frames)))]
-        spots = [changed(cv2, np, at(images, part), at(sent, part * share), dotted) for part in (0.1, 0.3, 0.5, 0.7, 0.9)]
-        facts["painted"] = float(np.logical_and.reduce(spots).mean())
+    if not same_shape(images[0], sent[0]):
+        return
+    # A short copy is held next to the start of our film.
+    share = min(1, seconds / 6)
+    at = lambda frames, part: frames[min(len(frames) - 1, int(part * len(frames)))]
+    pairs = [(at(images, part / 32), at(sent, part / 32 * share)) for part in range(1, 32, 2)]
+    if open("returned", "rb").read(3) == b"GIF":
+        spots = steady_marks(cv2, np, pairs)
+    else:
+        spots = np.logical_and.reduce([changed(cv2, np, *pair) for pair in pairs[1::3]])
+    facts["painted"] = float(spots.mean())
 
 def joined(cv2, np):
     import pypdfium2

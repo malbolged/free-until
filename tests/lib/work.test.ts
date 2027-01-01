@@ -171,6 +171,8 @@ test("two PDFs must come back as one, in order, with nothing added", () => {
   expect(results(check({ ...good, each: [each[0] ?? ""] }, 1, expected))["content"]).toBe(
     "unknown",
   );
+  const notOurs = { ...good, each: ["Report 1, merge me", "Invoice 2"] };
+  expect(results(check(notOurs, 1, expected))).toEqual({ opens: "pass", content: "unknown" });
   const advert = { ...good, each: [...each, "Merged by ToolName"] };
   expect(results(check(advert, 1, expected))).toMatchObject({ pages: "fail", untouched: "fail" });
   expect(results(check({ ...good, ink: 0.01 }, 1, expected))["untouched"]).toBe("fail");
@@ -193,6 +195,7 @@ test("an album must hold all our photos, with nothing over them", () => {
     content: "unknown",
     clean: "unknown",
   });
+  expect(album([null], "Example album")).toEqual({ opens: "pass", content: "unknown" });
   expect(album(good, "Made with ToolName")["clean"]).toBe("fail");
 });
 
