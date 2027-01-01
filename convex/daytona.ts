@@ -471,13 +471,17 @@ function checkPage({ width = 0, print, ink }: Facts): Check[] {
   ];
 }
 
+/** A signature often comes with its date. That is part of signing, and no line of the maker's. */
+const SIGNED_ON =
+  /^(signed|date|on|at|by|\d+(st|nd|rd|th|z|t\d+)?|am|pm|utc|gmt|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)$/;
+
 function checkSigned(
   { pages = 0, text = "", print, ink }: Facts,
   sent: { text: string; signature: string },
 ): Check[] {
   const found = new Set(words(text));
   const known = new Set(words(`${sent.text} ${sent.signature}`));
-  const added = [...found].filter((word) => !known.has(word));
+  const added = [...found].filter((word) => !known.has(word) && !SIGNED_ON.test(word));
   const whole = typeof print === "number" && print > 0.95;
   return [
     pages === 1 && whole

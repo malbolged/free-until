@@ -115,6 +115,7 @@ test("a signed PDF is our letter, plus a signature, and nothing else", () => {
   const found = (facts: object) => results(check({ ...good, ...facts }, 1, expected));
   expect(Object.values(found({}))).toEqual(["pass", "pass", "pass", "pass"]);
   expect(found({ text: `${SAMPLE_WORD_TEXT} Robin Sample` })["untouched"]).toBe("pass");
+  expect(found({ text: `${SAMPLE_WORD_TEXT} Signed: 1 Jan 2027` })["untouched"]).toBe("pass");
   expect(found({ text: `${SAMPLE_WORD_TEXT} Signed with ToolName` })["untouched"]).toBe("fail");
   // We may have placed it badly ourselves, so this is never held against the tool.
   expect(found({ ink: 0 })["signed"]).toBe("unknown");
