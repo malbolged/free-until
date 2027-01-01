@@ -21,6 +21,7 @@ import { Guess } from "./Guess";
 import { How } from "./How";
 import { Invite } from "./Invite";
 import { Job } from "./Job";
+import { keepPages } from "./kept";
 import { Numbers } from "./Numbers";
 import { Oops } from "./Oops";
 import { Suggest } from "./Suggest";
@@ -29,6 +30,8 @@ import { Versus } from "./Versus";
 
 /** Signing in needs a big library, so only the makers' page loads it. */
 const Maker = lazy(() => import("./Maker"));
+
+keepPages();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");

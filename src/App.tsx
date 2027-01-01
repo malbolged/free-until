@@ -5,6 +5,7 @@ import type { Verdict } from "../convex/lib/stamps";
 import { Changes } from "./Changes";
 import { Clock } from "./Clock";
 import { Hero } from "./Hero";
+import { useKept } from "./kept";
 import { Promises } from "./Promises";
 import { Races } from "./Race";
 import { Results } from "./Results";
@@ -41,11 +42,11 @@ const MEANINGS: { stamp: Verdict["stamp"]; step: number | null; means: string }[
 
 export function App() {
   const [voter] = useState(voterId);
-  const board = useQuery(api.receipts.board);
+  const board = useKept(useQuery(api.receipts.board));
   const races = useQuery(api.races.list);
   const clock = useQuery(api.clocks.latest);
   const changes = useQuery(api.changes.recent);
-  const ready = board !== undefined && races !== undefined;
+  const ready = board !== undefined && (races !== undefined || !navigator.onLine);
   return (
     <Shell>
       <Hero />
@@ -60,7 +61,7 @@ export function App() {
         {ready && changes && <Changes changes={changes} />}
         {ready && <Promises board={board} />}
         {ready && <Tricks board={board} />}
-        {ready && <Races races={races} board={board} voter={voter} />}
+        {ready && races && <Races races={races} board={board} voter={voter} />}
         {ready && <TryIt visitor={voter} />}
         {ready && clock && <Clock clock={clock} />}
         <section className="band meanings" aria-labelledby="stamps">
