@@ -4,7 +4,7 @@
 
 Free Until does a job on "free" online tools, all the way to the end, and prints a receipt of what it really took. It stops at the first demand for an account, an email, a card or a CAPTCHA. If a file comes back, it opens the file and checks that it works.
 
-It does thirteen jobs: Word to PDF, PDF to Word, PDF to picture, a CV, a voice recording to text, video to MP3, a text read out loud, a photo background removed, a photo file made smaller, a small photo made bigger, an invoice, a smaller PDF and a QR code. Each has its own sample and its own check of the file that comes back (`convex/lib/work.ts`, `convex/daytona.ts`). For speech, AssemblyAI writes down what the file says and plain code compares it with what we typed.
+It does eighteen jobs: Word to PDF, PDF to Word, PDF to picture, two PDFs joined, photos put into a PDF, an iPhone photo to JPG, video to GIF, a video made smaller, a CV, a voice recording to text, video to MP3, a text read out loud, a photo background removed, a photo file made smaller, a small photo made bigger, an invoice, a smaller PDF and a QR code. Each has its own sample and its own check of the file that comes back (`convex/lib/work.ts`, `convex/daytona.ts`). For speech, AssemblyAI writes down what the file says and plain code compares it with what we typed.
 
 AI suggests which button to press next. Plain, tested code decides the result.
 
@@ -53,6 +53,8 @@ Visitors can send the robot to any tool, for any job. It uses our own sample fil
 
 The box on the site and [@FreeUntilBot](https://t.me/FreeUntilBot) on Telegram answer the same way. Plain code works out which tool or job you mean (`convex/lib/ask.ts`), and the answer only uses public stamps, so nothing is made up. Voice goes through AssemblyAI. We don't store recordings or messages.
 
+Send the bot `/follow` and a tool's name, and it writes to you when that tool's public stamp changes (`convex/follows.ts`). We keep only the number of your chat, and `/forget` deletes it.
+
 Photon runs in its direct mode: Telegram posts to our own address with a secret word, and Photon's SDK checks it, reads it and replies. One bot can only answer from one deployment, so run `npx convex run photon:connect` on the one you want.
 
 ## If you make one of the tools
@@ -72,6 +74,10 @@ The front page puts a tool's own words next to our result (`convex/lib/promise.t
 ## Use the stamps yourself
 
 Every public stamp is at [`/api/stamps.json`](https://giant-snake-344.convex.site/api/stamps.json), with the day of the run and a link to its receipt (`convex/http.ts`).
+
+**In your browser:** [the helper](https://giant-snake-344.convex.site/helper) shows a tool's stamp next to the address bar. It only wakes up on the pages we tested, and it fetches the whole list once a day, so we never learn where you are (`helper/`, `convex/lib/helper.ts`).
+
+**On a tool's own site:** `/api/badge/<tool>.svg` is a small picture that always shows today's stamp. Makers find the code to copy at [/maker](https://giant-snake-344.convex.site/maker).
 
 ## Every morning
 

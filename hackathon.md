@@ -205,3 +205,14 @@ has its own picture when its link is posted, and the public stamps can be read a
 send about half the data they did, because photos are smaller and the sandbox fetches big
 files itself (`convex/lib/catalog.ts`, `convex/anchor.ts`, `convex/mastra.ts`,
 `convex/daytona.ts`, `convex/lib/sharing.ts`, `convex/http.ts`, `src/Promises.tsx`).
+
+### 2027-01-01 - 48f1739
+Five more jobs, eighteen in all: two PDFs joined, photos put into one PDF, a video made
+smaller, a video turned into a GIF, and an iPhone photo to JPG. The robot can carry several
+files. New checks look at page order, at film length and sound, and for a faint logo that
+stays in one place while the film moves. On Telegram, people can follow a tool, and Photon
+writes to them when its public stamp changes. A browser helper shows the stamp on the pages
+we tested and sees no others, and makers can put a live badge on their own site. Lists now
+send short receipts and fetch the steps when someone unfolds one (`convex/lib/reader.ts`,
+`convex/lib/check.ts`, `convex/anchor.ts`, `convex/follows.ts`, `convex/photon.ts`,
+`helper/`, `convex/lib/badge.ts`, `convex/lib/receipt.ts`).
