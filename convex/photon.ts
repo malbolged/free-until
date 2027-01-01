@@ -13,7 +13,7 @@ import { v } from "convex/values";
 import { api, internal } from "./_generated/api";
 import { type ActionCtx, internalAction } from "./_generated/server";
 import { hear, LONGEST_SOUND } from "./lib/hear";
-import { HELP, reply } from "./lib/reply";
+import { COMMANDS, HELP, jobList, reply } from "./lib/reply";
 import { reportChat, span } from "./sentry";
 
 function botToken(): string {
@@ -87,9 +87,14 @@ async function answer(ctx: ActionCtx, space: Space, message: Message) {
     await space.send(done);
     return;
   }
+  const site = process.env.CONVEX_SITE_URL ?? "";
+  if (/^\/jobs\b/i.test(text)) {
+    await space.send(jobList(await ctx.runQuery(internal.receipts.tally, {}), site));
+    return;
+  }
   const found = await ctx.runQuery(api.ask.answer, { text });
   await span("photon.reply", found.kind, async () => {
-    await space.send(text.startsWith("/") ? HELP : reply(found, process.env.CONVEX_SITE_URL ?? ""));
+    await space.send(text.startsWith("/") ? HELP : reply(found, site));
   });
 }
 
@@ -141,6 +146,12 @@ export const connect = internalAction({
       body: JSON.stringify({ url, secret_token: secretWord(), allowed_updates: ["message"] }),
     });
     if (!response.ok) throw new Error(`Telegram answered ${response.status}`);
+    const named = await fetch(`https://api.telegram.org/bot${botToken()}/setMyCommands`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ commands: COMMANDS }),
+    });
+    if (!named.ok) throw new Error(`Telegram answered ${named.status}`);
     return url;
   },
 });

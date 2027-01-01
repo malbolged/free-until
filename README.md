@@ -53,7 +53,7 @@ Visitors can send the robot to any tool, for any job. It uses our own sample fil
 
 The box on the site and [@FreeUntilBot](https://t.me/FreeUntilBot) on Telegram answer the same way. Plain code works out which tool or job you mean (`convex/lib/ask.ts`), and the answer only uses public stamps, so nothing is made up. Voice goes through AssemblyAI. We don't store recordings or messages.
 
-Send the bot `/follow` and a tool's name, and it writes to you when that tool's public stamp changes (`convex/follows.ts`). We keep only the number of your chat, and `/forget` deletes it.
+Send the bot `/jobs` for every job with its score, or `/follow` and a tool's name, and it writes to you when that tool's public stamp changes (`convex/follows.ts`). We keep only the number of your chat, and `/forget` deletes it.
 
 Photon runs in its direct mode: Telegram posts to our own address with a secret word, and Photon's SDK checks it, reads it and replies. One bot can only answer from one deployment, so run `npx convex run photon:connect` on the one you want.
 

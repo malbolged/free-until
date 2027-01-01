@@ -32,6 +32,26 @@ export const board = query({
   },
 });
 
+/** How many tools of each job are free, for a short answer in a chat. */
+export const tally = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const jobs = inOrder(await ctx.db.query("jobs").take(40));
+    return await Promise.all(
+      jobs.map(async ({ _id, title }) => {
+        const tools = await ctx.db
+          .query("tools")
+          .withIndex("by_job", (q) => q.eq("jobId", _id))
+          .take(20);
+        const verdicts = await Promise.all(tools.map((tool) => standing(ctx, tool)));
+        const stamps = verdicts.filter((verdict) => verdict !== null);
+        const free = stamps.filter(({ stamp }) => stamp === "FREE").length;
+        return { title, free, tools: stamps.length };
+      }),
+    );
+  },
+});
+
 /** Only the stamp, for the badge on a tool's own site. */
 export const stamp = internalQuery({
   args: { slug: v.string() },
