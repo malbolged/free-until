@@ -1,6 +1,7 @@
 "use node";
 import { Agent } from "@mastra/core/agent";
 import { z } from "zod";
+import { internalAction } from "./_generated/server";
 import { firstAnswer, inTurn, withSpare } from "./lib/first";
 import { leftOver, type Listed } from "./lib/page";
 import { span } from "./sentry";
@@ -135,3 +136,23 @@ export async function nextMove(
     spare && process.env.OPENROUTER_API_KEY ? () => ask(SPARES, SPARE_PATIENCE_MS) : null,
   );
 }
+
+/** How many free requests the spare has left today. It answers with the numbers, never the key. */
+export const spareLeft = internalAction({
+  args: {},
+  handler: async (): Promise<unknown> => {
+    const key = process.env.OPENROUTER_API_KEY;
+    if (!key) return null;
+    const answer = await fetch("https://openrouter.ai/api/v1/key", {
+      headers: { authorization: `Bearer ${key}` },
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (!answer.ok) throw new Error(`OpenRouter answered ${answer.status}`);
+    const { data } = (await answer.json()) as { data: Record<string, unknown> };
+    return {
+      today: data.free_model_daily_requests,
+      spent: data.usage,
+      freeTier: data.is_free_tier,
+    };
+  },
+});
