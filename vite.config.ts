@@ -16,6 +16,7 @@ const sitemap = (): Plugin => ({
       "/",
       "/accuracy",
       "/helper",
+      "/suggest",
       ...CATALOG.flatMap(({ slug, tools }) => [
         `/job/${slug}`,
         ...tools.map((tool) => `/tool/${tool.slug}`),
@@ -51,4 +52,29 @@ const helper = (): Plugin => ({
   },
 });
 
-export default defineConfig({ plugins: [react(), sitemap(), shares(), helper()] });
+/** Our host can't send headers, so the page itself says what it may load. Only our own code runs. */
+const RULES = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' https: data: blob:",
+  "media-src 'self' blob:",
+  "connect-src 'self' https: wss:",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join("; ");
+
+const rules = (): Plugin => ({
+  name: "rules",
+  apply: "build",
+  transformIndexHtml: () => [
+    {
+      tag: "meta",
+      attrs: { "http-equiv": "Content-Security-Policy", content: RULES },
+      injectTo: "head-prepend",
+    },
+  ],
+});
+
+export default defineConfig({ plugins: [react(), sitemap(), shares(), helper(), rules()] });
