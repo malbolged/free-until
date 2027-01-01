@@ -1,16 +1,29 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useSyncExternalStore } from "react";
 import { Robot } from "./Robot";
 import { useSound } from "./sound";
 import { Ink } from "./Stamp";
 
 const REPO = "https://github.com/malbolged/free-until";
 
+const online = (changed: () => void) => {
+  addEventListener("online", changed);
+  addEventListener("offline", changed);
+  return () => {
+    removeEventListener("online", changed);
+    removeEventListener("offline", changed);
+  };
+};
+
 /** The bar at the top and the small print at the bottom, the same on every page. */
 export function Shell({ children }: { children: ReactNode }) {
   const [sound, toggleSound] = useSound();
+  const connected = useSyncExternalStore(online, () => navigator.onLine);
   return (
     <>
       <Ink />
+      <a className="skip" href="#content">
+        Skip to the content
+      </a>
       <nav className="bar" aria-label="Main">
         <a className="name" href="/">
           <Robot />
@@ -24,7 +37,12 @@ export function Shell({ children }: { children: ReactNode }) {
           Sound {sound ? "on" : "off"}
         </button>
       </nav>
-      {children}
+      <p className="offline" aria-live="polite">
+        {!connected && "You are offline. This page may be old, and we will catch up by ourselves."}
+      </p>
+      <div id="content" tabIndex={-1}>
+        {children}
+      </div>
       <footer className="band foot">
         <p>
           AI only suggests which button to press. Plain code picks the stamp, and two runs must
@@ -34,6 +52,9 @@ export function Shell({ children }: { children: ReactNode }) {
           day of the run, using a made-up link or file.
         </p>
         <p className="links">
+          <a href="/how">How a stamp is made</a>
+          <a href="/guess">Free or not? A game</a>
+          <a href="/numbers">The numbers so far</a>
           <a href="/accuracy">How often are we wrong?</a>
           <a href="/suggest">Suggest a tool</a>
           <a href="/maker">I make one of these tools</a>

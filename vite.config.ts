@@ -16,6 +16,9 @@ const sitemap = (): Plugin => ({
       "/",
       "/accuracy",
       "/helper",
+      "/guess",
+      "/how",
+      "/numbers",
       "/suggest",
       ...CATALOG.flatMap(({ slug, tools }) => [
         `/job/${slug}`,

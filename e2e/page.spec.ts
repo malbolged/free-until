@@ -91,6 +91,53 @@ test("a race works inside someone else's article", async ({ page }) => {
   await expect(frame.locator(".ticket")).toHaveCount(3);
 });
 
+test("the race of the day gives a result to send, without the answer in it", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  await race(page).getByRole("button", { name: "Bet on Clean Cut" }).click();
+  await race(page).getByRole("button", { name: "Skip to the stamps" }).click();
+  await race(page).getByRole("button", { name: "Copy my result" }).click();
+  await expect(race(page).getByRole("button", { name: "Copied" })).toBeVisible();
+  const sent = await page.evaluate(() => navigator.clipboard.readText());
+  expect(sent).toContain("🟩");
+  expect(sent).not.toContain("Clean Cut");
+});
+
+test("ten photos can be guessed, and every miss is explained", async ({ page }) => {
+  await page.goto("/guess");
+  const photos = 6;
+  for (let n = 1; n <= photos; n += 1) {
+    await expect(page.getByRole("heading", { name: `${n} of ${photos}:` })).toBeVisible();
+    await expect(page.locator(".shot .stamp")).toHaveCount(0);
+    await page.getByRole("button", { name: "Free", exact: true }).click();
+    await expect(page.locator(".shot .stamp")).toBeVisible();
+    await page.getByRole("button", { name: n === photos ? "See my score" : "Next photo" }).click();
+  }
+  await expect(page.getByRole("heading", { name: `5 of ${photos}` })).toBeVisible();
+  await expect(page.getByText("Wrong: Wall Cut.")).toBeVisible();
+  await page.getByRole("button", { name: "Ten new photos" }).click();
+  await expect(page.getByRole("heading", { name: `1 of ${photos}:` })).toBeVisible();
+});
+
+test("the keyboard can jump straight to the content, and offline is said out loud", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/helper");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to the content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#content")).toBeFocused();
+  await context.setOffline(true);
+  await expect(page.getByText("You are offline.")).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByText("You are offline.")).toHaveCount(0);
+});
+
 test("people can ask us to try a tool", async ({ page }) => {
   await page.goto("/suggest?site=nonsense");
   await page.getByRole("button", { name: "Send it" }).click();
@@ -247,6 +294,9 @@ for (const path of [
   "/accuracy",
   "/helper",
   "/suggest",
+  "/guess",
+  "/how",
+  "/numbers",
   "/embed/cutout",
   "/vs/clean-cut/wall-cut",
   "/vs/clean-cut/plain-qr",

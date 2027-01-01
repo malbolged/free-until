@@ -179,6 +179,171 @@ tbody tr:last-child > * {
   align-items: center;
 }
 
+.numbers {
+  columns: 24rem;
+  column-gap: 2rem;
+}
+
+.chart {
+  break-inside: avoid;
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  border: 3px solid var(--black);
+  background: var(--paper);
+}
+
+.chart h2 {
+  font-size: 1.6rem;
+}
+
+.chart table {
+  margin: 1rem 0;
+  font: 400 0.9375rem/1.4 var(--print);
+}
+
+.chart tr {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 3fr;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.3rem 0;
+  border: 0;
+}
+
+.chart tr > * {
+  padding: 0;
+  border: 0;
+  font-weight: 400;
+}
+
+.chart td {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.bar-of {
+  width: calc(var(--part) * (100% - 5rem));
+  height: 0.9rem;
+  border-radius: 0 4px 4px 0;
+  background: var(--blue);
+}
+
+.parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 1.5rem;
+  counter-reset: part;
+}
+
+.parts > li {
+  display: grid;
+  gap: 0.6rem;
+  align-content: start;
+  padding: 1.5rem;
+  border: 3px solid var(--black);
+  background: var(--paper);
+}
+
+.parts h2 {
+  font-size: 1.5rem;
+}
+
+.parts .by::before {
+  content: counter(part) ". ";
+}
+
+.parts .by {
+  counter-increment: part;
+  font: 400 1rem/1.3 var(--till);
+}
+
+.parts img {
+  width: 100%;
+  border: 3px solid var(--black);
+}
+
+.parts ul {
+  margin: 0.4rem 0 0 1.25rem;
+  list-style: square;
+}
+
+.daily {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+
+.guess > div {
+  display: grid;
+  gap: 1rem;
+  max-width: 52rem;
+}
+
+.guess h2:focus {
+  outline: 0;
+}
+
+.shot {
+  position: relative;
+}
+
+.shot img {
+  width: 100%;
+  border: 3px solid var(--black);
+}
+
+.shot .stamp {
+  position: absolute;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  background: var(--paper);
+}
+
+.over {
+  position: relative;
+}
+
+.over ol {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.5rem;
+  list-style: decimal;
+}
+
+.skip {
+  position: absolute;
+  z-index: 10;
+  padding: 0.75rem 1rem;
+  background: var(--paper);
+  color: var(--black);
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+#content:focus {
+  outline: 0;
+}
+
+.offline:not(:empty) {
+  padding: 0.6rem var(--gap);
+  background: var(--pink);
+}
+
+/* Some people set their own colours. Bars and stamps then need a border to stay visible. */
+@media (forced-colors: active) {
+  .bar-of {
+    border: 1px solid CanvasText;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
+
 .embed .band {
   margin-top: 0;
   mask: none;

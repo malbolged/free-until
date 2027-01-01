@@ -17,8 +17,12 @@ import { Accuracy } from "./Accuracy";
 import { App } from "./App";
 import { Embed } from "./Embed";
 import { Helper } from "./Helper";
+import { Guess } from "./Guess";
+import { How } from "./How";
 import { Invite } from "./Invite";
 import { Job } from "./Job";
+import { Numbers } from "./Numbers";
+import { Oops } from "./Oops";
 import { Suggest } from "./Suggest";
 import { Tool } from "./Tool";
 import { Versus } from "./Versus";
@@ -34,32 +38,40 @@ const path = location.pathname.replace(/\/$/, "");
 
 createRoot(root).render(
   <StrictMode>
-    {path === "/invite" ? (
-      <Invite />
-    ) : path === "/helper" ? (
-      <Helper />
-    ) : (
-      <ConvexProvider client={convex}>
-        {path === "/accuracy" ? (
-          <Accuracy />
-        ) : path === "/maker" ? (
-          <Suspense>
-            <Maker convex={convex} />
-          </Suspense>
-        ) : path === "/suggest" ? (
-          <Suggest />
-        ) : path.startsWith("/embed/") ? (
-          <Embed job={path.slice("/embed/".length)} />
-        ) : path.startsWith("/vs/") ? (
-          <Versus pair={path.slice("/vs/".length)} />
-        ) : path.startsWith("/tool/") ? (
-          <Tool slug={path.slice("/tool/".length)} />
-        ) : path.startsWith("/job/") ? (
-          <Job slug={path.slice("/job/".length)} />
-        ) : (
-          <App />
-        )}
-      </ConvexProvider>
-    )}
+    <Oops>
+      {path === "/invite" ? (
+        <Invite />
+      ) : path === "/helper" ? (
+        <Helper />
+      ) : (
+        <ConvexProvider client={convex}>
+          {path === "/accuracy" ? (
+            <Accuracy />
+          ) : path === "/maker" ? (
+            <Suspense>
+              <Maker convex={convex} />
+            </Suspense>
+          ) : path === "/guess" ? (
+            <Guess />
+          ) : path === "/how" ? (
+            <How />
+          ) : path === "/numbers" ? (
+            <Numbers />
+          ) : path === "/suggest" ? (
+            <Suggest />
+          ) : path.startsWith("/embed/") ? (
+            <Embed job={path.slice("/embed/".length)} />
+          ) : path.startsWith("/vs/") ? (
+            <Versus pair={path.slice("/vs/".length)} />
+          ) : path.startsWith("/tool/") ? (
+            <Tool slug={path.slice("/tool/".length)} />
+          ) : path.startsWith("/job/") ? (
+            <Job slug={path.slice("/job/".length)} />
+          ) : (
+            <App />
+          )}
+        </ConvexProvider>
+      )}
+    </Oops>
   </StrictMode>,
 );

@@ -7,7 +7,7 @@ export default defineConfig({
   // A race needs a few seconds to run.
   expect: { timeout: 10_000 },
   fullyParallel: true,
-  workers: 4,
+  workers: process.env.CI ? 4 : 6,
   forbidOnly: !!process.env.CI,
   reporter: "list",
   use: {
