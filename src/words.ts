@@ -54,8 +54,12 @@ export function countdown(ms: number): [string, string][] {
   ];
 }
 
-/** The short answer at the top of a job's page. */
-export function oneIn(free: number, tried: number): string {
+/** The short answer at the top of a job's page. Tools we are not sure about are never held against anyone. */
+export function oneIn(free: number, tried: number, unsure = 0): string {
+  if (unsure > 0) {
+    const sure = tried > unsure ? `${oneIn(free, tried - unsure)} ` : "";
+    return `${sure}We couldn’t tell for ${unsure}${sure ? " more" : ""}.`;
+  }
   if (free === 0) return `None of the ${tried} tools we tried is free all the way.`;
   if (free === tried) {
     return tried === 1

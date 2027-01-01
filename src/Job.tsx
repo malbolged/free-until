@@ -43,6 +43,9 @@ export function Job({ slug }: { slug: string }) {
 
   const receipts = sorted(job.receipts, "best");
   const free = receipts.filter(({ verdict }) => verdict.stamp === "FREE");
+  const unsure = receipts.filter(({ verdict }) =>
+    ["COULDNT_TELL", "NO_ROBOTS"].includes(verdict.stamp),
+  );
   const { held, total } = compare(receipts);
   const checked = Math.max(...receipts.map(({ ranAt }) => ranAt));
   return (
@@ -51,7 +54,7 @@ export function Job({ slug }: { slug: string }) {
         <section className="page">
           <h1>{job.title}, for free?</h1>
           <p className="lead">
-            {oneIn(free.length, receipts.length)} Last checked on {day(checked)}.
+            {oneIn(free.length, receipts.length, unsure.length)} Last checked on {day(checked)}.
           </p>
           {total > 0 && (
             <p className="note">

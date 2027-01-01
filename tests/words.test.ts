@@ -94,6 +94,13 @@ test.each([
   expect(oneIn(free, tried)).toBe(answer);
 });
 
+test("never counts a tool we are not sure about as one that is not free", () => {
+  expect(oneIn(4, 5, 1)).toBe(
+    "Yes. All 4 tools we tried are free all the way. We couldn’t tell for 1 more.",
+  );
+  expect(oneIn(0, 2, 2)).toBe("We couldn’t tell for 2.");
+});
+
 test("counts only what a person has to press", () => {
   const lines = ["Opened the page", "Gave it our sample file", "Pressed “Go”"].map((text) => ({
     text,
