@@ -216,3 +216,13 @@ we tested and sees no others, and makers can put a live badge on their own site.
 send short receipts and fetch the steps when someone unfolds one (`convex/lib/reader.ts`,
 `convex/lib/check.ts`, `convex/anchor.ts`, `convex/follows.ts`, `convex/photon.ts`,
 `helper/`, `convex/lib/badge.ts`, `convex/lib/receipt.ts`).
+
+### 2027-01-01 - 9c1aadc
+Two tools for one job can be put side by side, and people can ask us to try a tool: we keep
+only the website's name, and no robot goes there before its terms are read. A race can be put
+inside an article. Every tool has its own picture when its link is posted. The Telegram bot
+lists every job with its score, and a tool can be followed with one tap. When the first AI's
+free allowance is used up, Mastra switches to free models on OpenRouter that may not train on
+what we send. The front page fetches only the race someone looks at (`convex/lib/versus.ts`,
+`convex/wishes.ts`, `src/Embed.tsx`, `convex/lib/reply.ts`, `convex/photon.ts`,
+`convex/mastra.ts`, `convex/races.ts`).
