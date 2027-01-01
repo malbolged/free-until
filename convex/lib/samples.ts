@@ -11,6 +11,7 @@ export const SAMPLE_FILES = [
   "two-pdfs",
   "three-photos",
   "heavy-video",
+  "open-video",
   "iphone-photo",
 ] as const;
 export type SampleFile = (typeof SAMPLE_FILES)[number];

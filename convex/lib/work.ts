@@ -2,6 +2,7 @@
 import type { Expected } from "./check";
 import { heavyVideo } from "./heavyVideo";
 import { iphonePhoto } from "./iphone";
+import { openVideo } from "./openVideo";
 import { heavyPhoto, PHOTO, samplePhoto, SMALL_PHOTO, smallPhoto, threePhotos } from "./photo";
 import {
   letterPdf,
@@ -46,6 +47,7 @@ export const SAMPLES: Record<SampleFile, () => Sample[]> = {
   "three-photos": () =>
     threePhotos().map((buffer, n) => ({ ...JPG, name: `sample-${n + 1}.jpg`, buffer })),
   "heavy-video": () => [{ ...MP4, buffer: heavyVideo() }],
+  "open-video": () => [{ ...MP4, buffer: openVideo() }],
   "iphone-photo": () => [{ name: "sample.heic", mimeType: "image/heic", buffer: iphonePhoto() }],
 };
 
