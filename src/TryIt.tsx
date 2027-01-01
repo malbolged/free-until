@@ -16,6 +16,13 @@ const OURS: Record<string, string> = {
   "heavy-photo":
     "The robot brings its own photo of a mug, over 1 MB, so you don’t have to upload anything.",
   video: "The robot brings its own six-second film, so you don’t have to upload anything.",
+  voice: "The robot brings its own recording, so you don’t have to upload anything.",
+  "two-pdfs": "The robot brings its own two PDFs, so you don’t have to upload anything.",
+  "three-photos": "The robot brings its own three photos, so you don’t have to upload anything.",
+  "heavy-video": "The robot brings its own six-second film, so you don’t have to upload anything.",
+  "open-video": "The robot brings its own six-second film, so you don’t have to upload anything.",
+  "iphone-photo":
+    "The robot brings its own picture, saved the way an iPhone does, so you don’t have to upload anything.",
   "small-photo":
     "The robot brings its own tiny picture of a mug, so you don’t have to upload anything.",
 };

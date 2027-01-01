@@ -10,6 +10,7 @@ import {
   type QueryCtx,
 } from "./_generated/server";
 import { inOrder } from "./lib/catalog";
+import { racing } from "./lib/receipt";
 import { printReceipt, runBehind, sameStamp, standing } from "./receipts";
 
 /** Runs further apart than this were not in the same race. */
@@ -155,7 +156,7 @@ async function runnerOf(ctx: QueryCtx, runner: Doc<"races">["runners"][number]) 
   // A tool that has changed since, or is being checked again, should not be raced on old news.
   if (!tool || !verdict || !now || !sameStamp(verdict, now)) return null;
   const receipt = await printReceipt(ctx, tool, verdict);
-  return receipt && { toolId: tool._id, bets: runner.bets, receipt };
+  return receipt && { toolId: tool._id, bets: runner.bets, receipt: racing(receipt) };
 }
 
 const betOf = (ctx: QueryCtx, raceId: Id<"races">, voter: string) =>

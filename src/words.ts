@@ -69,14 +69,8 @@ export function oneIn(free: number, tried: number, unsure = 0): string {
   return `Sometimes. ${free} of the ${tried} tools we tried ${free === 1 ? "is" : "are"} free all the way.`;
 }
 
-export const pressed = (lines: { text: string }[]) =>
-  lines.filter(({ text }) => text.startsWith("Pressed")).length;
-
-/** How many buttons a person has to press, read from the receipt itself. */
-export function presses(lines: { text: string }[]): string {
-  const count = pressed(lines);
-  return count === 1 ? "1 press" : `${count} presses`;
-}
+/** How many buttons a person has to press. */
+export const presses = (count: number): string => (count === 1 ? "1 press" : `${count} presses`);
 
 /** "39 of 44 (89%)". Never rounds a miss away: only a full score is 100%. */
 export function share(part: number, whole: number): string {

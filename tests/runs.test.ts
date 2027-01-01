@@ -130,7 +130,9 @@ describe("publishing a stamp", () => {
     expect(await run("FREE")).toBe("FREE");
     const receipt = (await qr())?.receipts[0];
     expect(receipt?.verdict.stamp).toBe("FREE");
-    expect(receipt?.lines.map((line) => line.text)).toEqual(["Opened"]);
+    expect(receipt).toMatchObject({ steps: 1, presses: 0, moment: null });
+    // The steps themselves would be most of what a visitor downloads, so the list leaves them out.
+    expect(receipt).not.toHaveProperty("lines");
   });
 
   test.each(["WALL", "FREE_BUT"] as const)("%s waits for review", async (stamp) => {

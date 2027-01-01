@@ -5,7 +5,7 @@ import { sorted } from "../src/order";
 const tool = (name: string, stamp: Stamp, presses: number, trackers: number | null) => ({
   name,
   verdict: { stamp, step: null, rule: "", because: "" },
-  lines: Array.from({ length: presses }, () => ({ text: "Pressed “Go”" })),
+  presses,
   trackers: trackers === null ? null : { names: Array<string>(trackers).fill("Ads") },
 });
 const tools = [

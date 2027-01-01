@@ -3,6 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalQuery, query, type QueryCtx } from "./_generated/server";
 import { inOrder } from "./lib/catalog";
 import { spells } from "./lib/history";
+import { brief } from "./lib/receipt";
 import { trackersOf } from "./visits";
 import { shownReply } from "./workos";
 
@@ -19,7 +20,7 @@ export const board = query({
           .take(20);
         const visible = tools.filter((tool) => !tool.hidden);
         const receipts = await Promise.all(visible.map((tool) => receiptOf(ctx, tool)));
-        const printed = receipts.filter((receipt) => receipt !== null);
+        const printed = receipts.filter((receipt) => receipt !== null).map(brief);
         return {
           slug: job.slug,
           title: job.title,

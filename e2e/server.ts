@@ -4,6 +4,7 @@ import { ConvexError } from "convex/values";
 import { type FunctionReference, type FunctionReturnType, getFunctionName } from "convex/server";
 import type { api } from "../convex/_generated/api";
 import { understand } from "../convex/lib/ask";
+import { brief, racing } from "../convex/lib/receipt";
 import type { Verdict } from "../convex/lib/stamps";
 
 /**
@@ -13,7 +14,7 @@ import type { Verdict } from "../convex/lib/stamps";
  */
 
 type Board = FunctionReturnType<typeof api.receipts.board>;
-type Printed = Board[number]["receipts"][number];
+type Printed = NonNullable<FunctionReturnType<typeof api.receipts.tool>>["receipt"];
 type Races = FunctionReturnType<typeof api.races.current>;
 type Watched = NonNullable<FunctionReturnType<typeof api.live.watch>>;
 
@@ -56,7 +57,7 @@ function receipt(slug: string, name: string, verdict: Verdict): Printed {
   };
 }
 
-const board: Board = [
+const whole: (Omit<Board[number], "receipts"> & { receipts: Printed[] })[] = [
   {
     slug: "word-to-pdf",
     title: "Turn a Word file into a PDF",
@@ -80,7 +81,8 @@ const board: Board = [
     pending: 0,
   },
 ];
-const cutout = board[1]?.receipts ?? [];
+const board: Board = whole.map((job) => ({ ...job, receipts: job.receipts.map(brief) }));
+const cutout = whole[1]?.receipts ?? [];
 
 const BET = "test-bet";
 let bet = sessionStorage.getItem(BET);
@@ -95,7 +97,7 @@ const changed = () => {
 const ANSWERS: Record<string, (args: Record<string, string>) => unknown> = {
   "receipts:board": () => board,
   "receipts:tool": ({ slug }): FunctionReturnType<typeof api.receipts.tool> => {
-    const job = board.find(({ receipts }) => receipts.some((one) => one.slug === slug));
+    const job = whole.find(({ receipts }) => receipts.some((one) => one.slug === slug));
     const found = job?.receipts.find((one) => one.slug === slug);
     return job && found
       ? {
@@ -134,7 +136,7 @@ const ANSWERS: Record<string, (args: Record<string, string>) => unknown> = {
       runners: cutout.map((one) => ({
         toolId: one.slug as Races[number]["runners"][number]["toolId"],
         bets: bet === one.slug ? 1 : 0,
-        receipt: one,
+        receipt: racing(one),
       })),
     },
   ],
@@ -193,18 +195,18 @@ const CHANGES: Record<string, (args: Record<string, string>) => unknown> = {
   },
   "live:start": ({ tool, link }) => {
     if (link === "nonsense") throw new ConvexError("That does not look like a web address.");
-    const all = board.flatMap(({ receipts }) => receipts);
-    const whole = all.find(({ slug }) => slug === tool);
-    if (!whole) throw new Error("No such tool");
-    for (let step = 0; step <= whole.lines.length; step += 1) {
+    const all = whole.flatMap(({ receipts }) => receipts);
+    const sent = all.find(({ slug }) => slug === tool);
+    if (!sent) throw new Error("No such tool");
+    for (let step = 0; step <= sent.lines.length; step += 1) {
       setTimeout(() => {
-        const done = step === whole.lines.length;
+        const done = step === sent.lines.length;
         watched = {
           status: done ? "done" : "running",
           receipt: {
-            ...whole,
-            lines: whole.lines.slice(0, step + 1),
-            verdict: done ? whole.verdict : null,
+            ...sent,
+            lines: sent.lines.slice(0, step + 1),
+            verdict: done ? sent.verdict : null,
           },
         };
         changed();

@@ -63,6 +63,27 @@ test("a receipt says when it repeats the last one", async ({ page }) => {
   await expect(page.locator("main")).toContainText("Same steps as our last check");
 });
 
+test("the steps of a receipt arrive when someone unfolds it", async ({ page }) => {
+  await page.goto("/job/cutout");
+  const ticket = page.locator(".results .ticket").first();
+  await expect(ticket.getByText("Gave it our sample file")).toHaveCount(0);
+  await ticket.getByText("All 3 steps, with photos").click();
+  await expect(ticket.getByText("Gave it our sample file")).toBeVisible();
+});
+
+test("people can get the browser helper and follow a tool", async ({ page }) => {
+  await page.goto("/helper");
+  await expect(page.getByRole("link", { name: "Download the helper" })).toHaveAttribute(
+    "href",
+    "/free-until-helper.zip",
+  );
+  await page.goto("/tool/clean-cut");
+  await expect(page.getByRole("link", { name: "Tell me when it changes" })).toHaveAttribute(
+    "href",
+    "https://t.me/FreeUntilBot?start=follow-clean-cut",
+  );
+});
+
 test("results can be put in another order", async ({ page }) => {
   await page.goto("/");
   const results = page.locator("#results");

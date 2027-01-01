@@ -21,8 +21,7 @@ export function Promises({ board }: { board: Board }) {
         promises held up. These came with a catch.
       </p>
       <div className="pairs">
-        {gaps.map(({ slug, name, job, says, verdict, lines, reply }) => {
-          const photo = lines.findLast((line) => line.screenshot);
+        {gaps.map(({ slug, name, job, says, verdict, moment, reply }) => {
           return (
             <article key={slug} className="pair">
               <div className="half said">
@@ -38,10 +37,10 @@ export function Promises({ board }: { board: Board }) {
                 <Stamp verdict={verdict} />
                 <p className="because">{verdict.because}</p>
               </div>
-              {photo?.screenshot && (
+              {moment && (
                 <details className="moment">
                   <summary>See the moment</summary>
-                  <img src={photo.screenshot} alt={photo.text} loading="lazy" />
+                  <img src={moment.photo} alt={moment.text} loading="lazy" />
                 </details>
               )}
               {reply && <Reply name={name} reply={reply} />}

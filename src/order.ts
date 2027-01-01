@@ -1,9 +1,8 @@
 import type { Verdict } from "../convex/lib/stamps";
-import { pressed } from "./words";
 
 type Sortable = {
   verdict: Verdict;
-  lines: { text: string }[];
+  presses: number;
   trackers: { names: string[] } | null;
 };
 
@@ -20,7 +19,7 @@ export type Order = keyof typeof ORDERS;
 /** A tool with fewer presses is no use when it hides a wall, so the stamp always counts first. */
 export function sorted<T extends Sortable>(receipts: T[], order: Order): T[] {
   const less = (one: T) =>
-    order === "presses" ? pressed(one.lines) : (one.trackers?.names.length ?? Infinity);
+    order === "presses" ? one.presses : (one.trackers?.names.length ?? Infinity);
   return receipts.toSorted((a, b) => {
     const stamps = ORDER.indexOf(a.verdict.stamp) - ORDER.indexOf(b.verdict.stamp);
     if (stamps !== 0 || order === "best") return stamps;

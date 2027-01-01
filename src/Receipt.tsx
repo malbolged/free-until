@@ -1,3 +1,4 @@
+import { pressed } from "../convex/lib/receipt";
 import type { Verdict } from "../convex/lib/stamps";
 import { Stamp } from "./Stamp";
 import type { Printed } from "./Ticket";
@@ -118,7 +119,7 @@ export function Receipt({
           </p>
           <p className="total small">
             <span>It took</span>
-            <span>{presses(lines)}</span>
+            <span>{presses(pressed(lines))}</span>
           </p>
           <Stamp verdict={verdict} />
           <p className="because">{verdict.because}</p>

@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { pressed } from "../convex/lib/receipt";
 import { DEMANDS, type Stamp } from "../convex/lib/stamps";
 import { placeAt, raceLength, shownAt } from "../src/replay";
 import {
@@ -105,6 +106,6 @@ test("counts only what a person has to press", () => {
   const lines = ["Opened the page", "Gave it our sample file", "Pressed “Go”"].map((text) => ({
     text,
   }));
-  expect(presses(lines)).toBe("1 press");
-  expect(presses([...lines, { text: "Pressed “Download”" }])).toBe("2 presses");
+  expect(presses(pressed(lines))).toBe("1 press");
+  expect(presses(pressed([...lines, { text: "Pressed “Download”" }]))).toBe("2 presses");
 });
