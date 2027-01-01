@@ -13,6 +13,12 @@ export type Expected =
   | { kind: "bigger-photo"; photo: Buffer; width: number; height: number }
   /** One page of our PDF as a picture. */
   | { kind: "page-picture"; pdf: Buffer }
+  /** Several PDFs in one. `pdf` is the first of them, `pages` the words of each page, in order. */
+  | { kind: "joined"; pdf: Buffer; pages: string[] }
+  | { kind: "album"; photos: Buffer[] }
+  | { kind: "lighter-film"; film: Buffer; bytes: number; seconds: number }
+  | { kind: "moving"; film: Buffer; seconds: number }
+  | { kind: "jpg"; photo: Buffer; width: number; height: number }
   | { kind: "signed"; pdf: Buffer; text: string; signature: string }
   | { kind: "logo"; name: string }
   | { kind: "transcript"; text: string }
@@ -43,6 +49,14 @@ export type Facts = {
   print?: number | null;
   /** New ink on the parts of the page we left white, from 0 to 1. */
   ink?: number | null;
+  /** The words of each page. */
+  each?: string[];
+  /** Which of our photos is on each page, and how much of it was changed. Null for anything else. */
+  shown?: ([photo: number, painted: number] | null)[];
+  /** How many pictures a film is made of, and whether it has sound. */
+  frames?: number;
+  sound?: boolean;
+  jpeg?: boolean;
   /** Words seen in a picture. */
   seen?: string[];
 };
@@ -82,6 +96,12 @@ export function check(facts: Facts, bytes: number, expected: Expected): Check[] 
 
   if (expected.kind === "tune") return [...checks, ...checkTune(facts, expected)];
   if (expected.kind === "page-picture") return [...checks, ...checkPage(facts)];
+  if (expected.kind === "joined") return [...checks, ...checkJoined(facts, expected.pages)];
+  if (expected.kind === "album") return [...checks, ...checkAlbum(facts, expected.photos.length)];
+  if (expected.kind === "lighter-film" || expected.kind === "moving") {
+    return [...checks, ...checkFilm(facts, bytes, expected)];
+  }
+  if (expected.kind === "jpg") return [...checks, ...checkJpg(facts, expected)];
   if (expected.kind === "signed") return [...checks, ...checkSigned(facts, expected)];
   if (expected.kind === "logo") return [...checks, ...checkLogo(facts, expected.name)];
   if (expected.kind === "transcript") {
@@ -158,6 +178,111 @@ function checkPage({ width = 0, print, ink }: Facts): Check[] {
     width >= 590
       ? pass("size", `It is ${width} pixels wide, enough to read.`)
       : fail("size", `It is only ${width} pixels wide, too small to read well.`),
+  ];
+}
+
+/** The robot may have given only one file, so a missing page is no proof against the tool. */
+function checkJoined({ each = [], ink }: Facts, sent: string[]): Check[] {
+  const found = each.map((text) => new Set(words(text)));
+  const place = (text: string) =>
+    found.findIndex((page) => words(text).every((word) => page.has(word)));
+  const places = sent.map(place);
+  const known = new Set(words(sent.join(" ")));
+  const added = [...new Set(words(each.join(" ")))].filter((word) => !known.has(word));
+  const checks: Check[] = [];
+  if (places.includes(-1)) {
+    checks.push(unknown("content", "We could not find the pages of both files in it."));
+  } else {
+    checks.push(
+      pass("content", "The pages of both files are in it."),
+      places.every((at, n) => at === n)
+        ? pass("order", "They are in the right order.")
+        : unknown("order", "The pages are in another order than we gave them."),
+      each.length === sent.length
+        ? pass("pages", "There are no extra pages.")
+        : fail("pages", `We sent ${sent.length} pages and got ${each.length} back.`),
+    );
+  }
+  checks.push(
+    added.length > 0
+      ? fail("untouched", `Text was added: “${added.slice(0, 8).join(" ")}”.`)
+      : typeof ink === "number" && ink >= 0.0005 && places[0] === 0
+        ? fail("untouched", "Something was added to the page.")
+        : pass("untouched", "Nothing was added."),
+  );
+  return checks;
+}
+
+function checkAlbum({ shown = [], text = "" }: Facts, photos: number): Check[] {
+  const seen = new Set(shown.flatMap((page) => (page ? [page[0]] : [])));
+  const printed = shown.some((page) => page && page[1] >= 0.002);
+  const line = text.replace(/\s+/g, " ").trim();
+  return [
+    seen.size === photos
+      ? pass("content", "All our photos are in it.")
+      : unknown("content", `We recognised ${seen.size} of our ${photos} photos in it.`),
+    line
+      ? fail("clean", `Text was added: “${line.slice(0, 80)}”.`)
+      : printed
+        ? fail("clean", "Something is printed over a photo.")
+        : shown.includes(null)
+          ? unknown("clean", "A page looks different from our photo, so we could not compare it.")
+          : pass("clean", "Nothing is printed over the photos."),
+  ];
+}
+
+function checkFilm(
+  { seconds = 0, frames = 0, sound, painted, width = 0, height = 0 }: Facts,
+  bytes: number,
+  sent: Extract<Expected, { kind: "lighter-film" | "moving" }>,
+): Check[] {
+  const checks: Check[] = [];
+  const whole = Math.abs(seconds - sent.seconds) < 0.6;
+  const length = `It is ${seconds.toFixed(1)} seconds long, and our film is ${sent.seconds}.`;
+  if (sent.kind === "lighter-film") {
+    checks.push(
+      bytes < sent.bytes
+        ? pass("lighter", `${Math.round((1 - bytes / sent.bytes) * 100)}% lighter.`)
+        : fail("lighter", "The file did not get lighter."),
+      whole ? pass("length", "It is as long as our film.") : fail("length", length),
+      sound ? pass("sound", "It still has its sound.") : fail("sound", "The sound is gone."),
+    );
+  } else {
+    checks.push(
+      frames > 5
+        ? pass("moves", `It moves, at ${width} × ${height} pixels.`)
+        : fail("moves", "It does not move."),
+      // Many tools let people choose how long it gets, so a short one is no proof of a catch.
+      whole ? pass("length", "It is as long as our film.") : unknown("length", length),
+    );
+  }
+  checks.push(
+    typeof painted !== "number"
+      ? unknown("clean", "It has another shape than our film, so we could not compare it.")
+      : painted < (sent.kind === "moving" ? 0.0001 : 0.0015)
+        ? pass("clean", "Nothing is printed over it.")
+        : painted < 0.5
+          ? fail("clean", "Something is printed over it.")
+          : unknown("clean", "It looks too different from our film to compare."),
+  );
+  return checks;
+}
+
+function checkJpg(
+  { jpeg, width = 0, height = 0, painted }: Facts,
+  sent: { width: number; height: number },
+): Check[] {
+  return [
+    jpeg
+      ? pass("format", "It is a real JPG, which opens everywhere.")
+      : unknown("format", "It is a picture, but not a JPG."),
+    width >= sent.width && height >= sent.height
+      ? pass("size", "It is still as wide and as high as before.")
+      : fail(
+          "size",
+          `It came back smaller: ${width} × ${height}, and we sent ${sent.width} × ${sent.height}.`,
+        ),
+    printedOver(painted),
   ];
 }
 
@@ -288,17 +413,18 @@ function checkPhoto(
         : fail("bigger", `We wanted it two times bigger. It is ${sizes}.`),
     );
   }
-  checks.push(
-    typeof painted !== "number"
-      ? unknown("clean", "The picture was cropped, so we could not compare it.")
-      : painted < 0.002
-        ? pass("clean", "Nothing is printed over the picture.")
-        : painted < 0.5
-          ? fail("clean", "Something is printed over the picture.")
-          : unknown("clean", "It looks too different from our photo to compare."),
-  );
+  checks.push(printedOver(painted));
   return checks;
 }
+
+const printedOver = (painted: Facts["painted"]): Check =>
+  typeof painted !== "number"
+    ? unknown("clean", "The picture was cropped, so we could not compare it.")
+    : painted < 0.002
+      ? pass("clean", "Nothing is printed over the picture.")
+      : painted < 0.5
+        ? fail("clean", "Something is printed over the picture.")
+        : unknown("clean", "It looks too different from our photo to compare.");
 
 function checkCutout(facts: Facts, sent: { width: number; height: number }): Check[] {
   const { width = 0, height = 0, cleared, kept = 0 } = facts;

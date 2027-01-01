@@ -8,6 +8,10 @@ export const SAMPLE_FILES = [
   "video",
   "letter",
   "voice",
+  "two-pdfs",
+  "three-photos",
+  "heavy-video",
+  "iphone-photo",
 ] as const;
 export type SampleFile = (typeof SAMPLE_FILES)[number];
 
@@ -59,8 +63,8 @@ export function samplePdf(): Buffer {
 }
 
 /** The sample letter as a one-page PDF with plain text in it, for tools that make it editable. */
-export function letterPdf(): Buffer {
-  const lines = SAMPLE_WORD_TEXT.split(/(?<=\.) /);
+export function letterPdf(words = SAMPLE_WORD_TEXT): Buffer {
+  const lines = words.split(/(?<=\.) /);
   const text = `BT /F1 14 Tf 72 740 Td 28 TL ${lines.map((line) => `(${line}) Tj T*`).join(" ")} ET`;
   return bind(
     [
@@ -102,6 +106,10 @@ function bind(objects: Buffer[]): Buffer {
   );
   return Buffer.concat(parts);
 }
+
+/** The second of the two PDFs to join. None of its words make sense before the letter. */
+export const SECOND_PDF_TEXT =
+  "Second file. This page belongs after the letter. Nothing else should follow it.";
 
 /** Every word in the sample Word file. */
 export const SAMPLE_WORD_TEXT =

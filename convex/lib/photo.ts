@@ -106,13 +106,22 @@ export function samplePhoto(): { photo: Buffer; subject: Buffer } {
 }
 
 /** A camera saves photos as JPG, so that is what people have when they want one lighter or bigger. */
-function jpg(size: { width: number; height: number }, grain: number, quality: number): Buffer {
+function jpg(
+  size: { width: number; height: number },
+  grain: number,
+  quality: number,
+  swap = 0,
+): Buffer {
   const { photo } = draw(size, grain);
   const data = Buffer.alloc((photo.length / 3) * 4, 255);
-  for (let at = 0; at < photo.length / 3; at++) photo.copy(data, at * 4, at * 3, at * 3 + 3);
+  for (let at = 0; at < photo.length / 3; at++) {
+    for (let c = 0; c < 3; c++) data[at * 4 + c] = photo[at * 3 + ((c + swap) % 3)] ?? 0;
+  }
   return encode({ data, ...size }, quality).data;
 }
 
 /** The same picture with camera grain, saved at the best quality, as a phone would. */
 export const heavyPhoto = () => jpg(PHOTO, 9, 98);
 export const smallPhoto = () => jpg(SMALL_PHOTO, 0, 92);
+/** The same mug in three colours, so nobody can mix the photos up. */
+export const threePhotos = () => [0, 1, 2].map((swap) => jpg(SMALL_PHOTO, 0, 85, swap));

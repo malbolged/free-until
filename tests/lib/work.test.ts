@@ -3,7 +3,7 @@ import { check, makersLine } from "../../convex/lib/check";
 import { CATALOG } from "../../convex/lib/catalog";
 import { understand } from "../../convex/lib/ask";
 import { PHOTO, SMALL_PHOTO } from "../../convex/lib/photo";
-import { SAMPLE_WORD_TEXT } from "../../convex/lib/samples";
+import { SAMPLE_WORD_TEXT, SECOND_PDF_TEXT } from "../../convex/lib/samples";
 import { SAID } from "../../convex/lib/voice";
 import { expectedOf, SAMPLES } from "../../convex/lib/work";
 
@@ -19,12 +19,12 @@ test("every job has a check, and words that find it", () => {
 
 test("every job that needs a file has one to carry", () => {
   for (const file of new Set(CATALOG.flatMap(({ file }) => file ?? []))) {
-    expect(SAMPLES[file]().buffer.length).toBeGreaterThan(500);
+    for (const { buffer } of SAMPLES[file]()) expect(buffer.length).toBeGreaterThan(500);
   }
 }, 20_000);
 
 test("the photo to shrink is really heavy", () => {
-  expect(SAMPLES["heavy-photo"]().buffer.length).toBeGreaterThan(1_000_000);
+  expect(SAMPLES["heavy-photo"]()[0]?.buffer.length).toBeGreaterThan(1_000_000);
 });
 
 test("a lighter photo must keep its size and have nothing on it", () => {
@@ -153,4 +153,89 @@ test("spots a maker's own line, but not our words", () => {
   expect(makersLine("Robin Sample Created with ToolName.com page 1")).toContain("ToolName.com");
   expect(makersLine("Powered by ToolName")).toBe("Powered by ToolName");
   expect(makersLine(SAMPLE_WORD_TEXT)).toBeNull();
+});
+
+test("two PDFs must come back as one, in order, with nothing added", () => {
+  const expected = expectedOf("merge-pdf", {});
+  const each = [SAMPLE_WORD_TEXT, SECOND_PDF_TEXT];
+  const good = { opened: true, each, ink: 0 };
+  expect(results(check(good, 1, expected))).toEqual({
+    opens: "pass",
+    content: "pass",
+    order: "pass",
+    pages: "pass",
+    untouched: "pass",
+  });
+  const swapped = { ...good, each: each.toReversed() };
+  expect(results(check(swapped, 1, expected))["order"]).toBe("unknown");
+  expect(results(check({ ...good, each: [each[0] ?? ""] }, 1, expected))["content"]).toBe(
+    "unknown",
+  );
+  const advert = { ...good, each: [...each, "Merged by ToolName"] };
+  expect(results(check(advert, 1, expected))).toMatchObject({ pages: "fail", untouched: "fail" });
+  expect(results(check({ ...good, ink: 0.01 }, 1, expected))["untouched"]).toBe("fail");
+});
+
+test("an album must hold all our photos, with nothing over them", () => {
+  const expected = expectedOf("photos-to-pdf", {});
+  type Shown = [number, number] | null;
+  const album = (shown: Shown[], text = " ") =>
+    results(check({ opened: true, shown, text }, 1, expected));
+  const good: Shown[] = [
+    [0, 0],
+    [1, 0.001],
+    [2, 0],
+  ];
+  expect(album(good)).toEqual({ opens: "pass", content: "pass", clean: "pass" });
+  expect(album(good.slice(0, 1))["content"]).toBe("unknown");
+  expect(album([...good.slice(0, 2), [2, 0.007]])["clean"]).toBe("fail");
+  expect(album([...good.slice(0, 2), null])).toMatchObject({
+    content: "unknown",
+    clean: "unknown",
+  });
+  expect(album(good, "Made with ToolName")["clean"]).toBe("fail");
+});
+
+test("a lighter film must stay whole and keep its sound", () => {
+  const expected = expectedOf("shrink-video", {});
+  const good = { opened: true, seconds: 6, frames: 60, sound: true, painted: 0 };
+  expect(results(check(good, 70_000, expected))).toEqual({
+    opens: "pass",
+    lighter: "pass",
+    length: "pass",
+    sound: "pass",
+    clean: "pass",
+  });
+  expect(results(check(good, 9_000_000, expected))["lighter"]).toBe("fail");
+  expect(results(check({ ...good, seconds: 3 }, 1, expected))["length"]).toBe("fail");
+  expect(results(check({ ...good, sound: false }, 1, expected))["sound"]).toBe("fail");
+  expect(results(check({ ...good, painted: 0.006 }, 1, expected))["clean"]).toBe("fail");
+});
+
+test("a GIF must move, and a logo on it counts", () => {
+  const expected = expectedOf("video-to-gif", {});
+  const good = { opened: true, seconds: 6, frames: 60, width: 240, height: 180, painted: 0 };
+  expect(results(check(good, 1, expected))).toEqual({
+    opens: "pass",
+    moves: "pass",
+    length: "pass",
+    clean: "pass",
+  });
+  expect(results(check({ ...good, frames: 1 }, 1, expected))["moves"]).toBe("fail");
+  expect(results(check({ ...good, seconds: 3 }, 1, expected))["length"]).toBe("unknown");
+  expect(results(check({ ...good, painted: 0.006 }, 1, expected))["clean"]).toBe("fail");
+  expect(results(check({ ...good, painted: null }, 1, expected))["clean"]).toBe("unknown");
+});
+
+test("an iPhone photo must become a real JPG of the same size", () => {
+  const expected = expectedOf("heic-to-jpg", {});
+  const good = { opened: true, jpeg: true, ...PHOTO, painted: 0 };
+  expect(results(check(good, 1, expected))).toEqual({
+    opens: "pass",
+    format: "pass",
+    size: "pass",
+    clean: "pass",
+  });
+  expect(results(check({ ...good, jpeg: false }, 1, expected))["format"]).toBe("unknown");
+  expect(results(check({ ...good, width: 600, height: 450 }, 1, expected))["size"]).toBe("fail");
 });

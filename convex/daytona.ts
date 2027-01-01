@@ -19,6 +19,11 @@ const READS = {
   cutout: "cutout",
   "page-picture": "page",
   signed: "signed",
+  joined: "joined",
+  album: "album",
+  "lighter-film": "film",
+  moving: "film",
+  jpg: "photo",
   logo: "logo",
   transcript: "transcript",
 } as const;
@@ -29,6 +34,9 @@ const NEEDS: Partial<Record<(typeof READS)[Expected["kind"]], string>> = {
   sound: "miniaudio",
   page: "pypdfium2",
   signed: "pypdfium2",
+  joined: "pypdfium2",
+  album: "pypdfium2",
+  film: "av",
   logo: "rapidocr-onnxruntime",
 };
 
@@ -70,6 +78,12 @@ export async function inspect(file: Buffer, expected: Expected, link?: string): 
     await sandbox.fs.uploadFile(Buffer.from(READER), "reader.py");
     if ("photo" in expected) await sandbox.fs.uploadFile(expected.photo, "sent.png");
     if ("pdf" in expected) await sandbox.fs.uploadFile(expected.pdf, "sent.pdf");
+    if ("film" in expected) await sandbox.fs.uploadFile(expected.film, "sent.mp4");
+    if (expected.kind === "album") {
+      for (const [n, photo] of expected.photos.entries()) {
+        await sandbox.fs.uploadFile(photo, `sent-${n}.jpg`);
+      }
+    }
     if (expected.kind === "cutout") {
       await sandbox.fs.uploadFile(expected.subject, "subject.png");
     }

@@ -1,12 +1,15 @@
 "use node";
 import type { Expected } from "./check";
-import { heavyPhoto, PHOTO, samplePhoto, SMALL_PHOTO, smallPhoto } from "./photo";
+import { heavyVideo } from "./heavyVideo";
+import { iphonePhoto } from "./iphone";
+import { heavyPhoto, PHOTO, samplePhoto, SMALL_PHOTO, smallPhoto, threePhotos } from "./photo";
 import {
   letterPdf,
   SAMPLE_PDF_TEXT,
   SAMPLE_WORD_TEXT,
   type SampleFile,
   samplePdf,
+  SECOND_PDF_TEXT,
 } from "./samples";
 import { sampleVideo, TUNE, TUNE_SECONDS } from "./video";
 import { SAID, sampleVoice } from "./voice";
@@ -16,20 +19,34 @@ type Sample = { name: string; mimeType: string; buffer: Buffer };
 
 const JPG = { name: "sample.jpg", mimeType: "image/jpeg" };
 
+const PDF = { mimeType: "application/pdf" };
+const MP4 = { name: "sample.mp4", mimeType: "video/mp4" };
+
 /** What the robot carries for each kind of job. We made every one of these files ourselves. */
-export const SAMPLES: Record<SampleFile, () => Sample> = {
-  pdf: () => ({ name: "sample.pdf", mimeType: "application/pdf", buffer: samplePdf() }),
-  photo: () => ({ name: "sample.png", mimeType: "image/png", buffer: samplePhoto().photo }),
-  "heavy-photo": () => ({ ...JPG, buffer: heavyPhoto() }),
-  "small-photo": () => ({ ...JPG, buffer: smallPhoto() }),
-  letter: () => ({ name: "sample.pdf", mimeType: "application/pdf", buffer: letterPdf() }),
-  video: () => ({ name: "sample.mp4", mimeType: "video/mp4", buffer: sampleVideo() }),
-  voice: () => ({ name: "sample.mp3", mimeType: "audio/mpeg", buffer: sampleVoice() }),
-  word: () => ({
-    name: "sample.docx",
-    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    buffer: sampleWord(),
-  }),
+export const SAMPLES: Record<SampleFile, () => Sample[]> = {
+  pdf: () => [{ ...PDF, name: "sample.pdf", buffer: samplePdf() }],
+  photo: () => [{ name: "sample.png", mimeType: "image/png", buffer: samplePhoto().photo }],
+  "heavy-photo": () => [{ ...JPG, buffer: heavyPhoto() }],
+  "small-photo": () => [{ ...JPG, buffer: smallPhoto() }],
+  letter: () => [{ ...PDF, name: "sample.pdf", buffer: letterPdf() }],
+  video: () => [{ ...MP4, buffer: sampleVideo() }],
+  voice: () => [{ name: "sample.mp3", mimeType: "audio/mpeg", buffer: sampleVoice() }],
+  word: () => [
+    {
+      name: "sample.docx",
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      buffer: sampleWord(),
+    },
+  ],
+  // Numbered, because many tools put files in the order of their names.
+  "two-pdfs": () => [
+    { ...PDF, name: "sample-1.pdf", buffer: letterPdf() },
+    { ...PDF, name: "sample-2.pdf", buffer: letterPdf(SECOND_PDF_TEXT) },
+  ],
+  "three-photos": () =>
+    threePhotos().map((buffer, n) => ({ ...JPG, name: `sample-${n + 1}.jpg`, buffer })),
+  "heavy-video": () => [{ ...MP4, buffer: heavyVideo() }],
+  "iphone-photo": () => [{ name: "sample.heic", mimeType: "image/heic", buffer: iphonePhoto() }],
 };
 
 const EXPECTED: Record<string, (values: Record<string, string>) => Expected> = {
@@ -62,6 +79,18 @@ const EXPECTED: Record<string, (values: Record<string, string>) => Expected> = {
     signature,
   }),
   logo: ({ name = "" }) => ({ kind: "logo", name }),
+  "merge-pdf": () => ({
+    kind: "joined",
+    pdf: letterPdf(),
+    pages: [SAMPLE_WORD_TEXT, SECOND_PDF_TEXT],
+  }),
+  "photos-to-pdf": () => ({ kind: "album", photos: threePhotos() }),
+  "shrink-video": () => {
+    const film = heavyVideo();
+    return { kind: "lighter-film", film, bytes: film.length, seconds: TUNE_SECONDS };
+  },
+  "video-to-gif": () => ({ kind: "moving", film: sampleVideo(), seconds: TUNE_SECONDS }),
+  "heic-to-jpg": () => ({ kind: "jpg", photo: smallPhoto(), ...PHOTO }),
   transcribe: () => ({ kind: "transcript", text: SAID }),
   cv: (values) => ({ kind: "document", words: Object.values(values) }),
   invoice: (values) => ({ kind: "document", words: Object.values(values) }),

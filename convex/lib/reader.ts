@@ -75,19 +75,84 @@ def cutout(cv2, np):
         painted=float((other & solid).sum() / max(1, solid.sum())),
     )
 
+def changed(cv2, np, image, sent, dotted=False):
+    """Which spots differ, seen at one size and a little blurred, so only added things stand out."""
+    height, width = image.shape[:2]
+    if width < 400:
+        # A small copy has lost its fine lines, and that is no change. So ours gets as small first.
+        sent = cv2.resize(sent, (width, height), interpolation=cv2.INTER_AREA)
+    blur = (lambda one: one) if dotted else (lambda one: cv2.GaussianBlur(one, (5, 5), 0))
+    small = lambda one: blur(cv2.resize(one, (400, 300), interpolation=cv2.INTER_AREA)).astype(int)
+    spots = np.abs(small(image) - small(sent)).max(2) > (90 if dotted else 30)
+    # The very edge blends with whatever is around it.
+    spots[:5] = spots[-5:] = spots[:, :5] = spots[:, -5:] = False
+    return spots
+
+def same_shape(image, sent):
+    return abs(image.shape[1] / image.shape[0] - sent.shape[1] / sent.shape[0]) <= 0.02
+
 def photo(cv2, np):
     image = flat(cv2, np)
     if image is None:
         return
     height, width = image.shape[:2]
-    facts.update(opened=True, width=width, height=height, painted=None)
+    jpeg = open("returned", "rb").read(3) == bytes([255, 216, 255])
+    facts.update(opened=True, width=width, height=height, painted=None, jpeg=jpeg)
     sent = cv2.imread("sent.png")
-    tall, wide = sent.shape[:2]
-    if abs(width / height - wide / tall) > 0.02:
-        return
-    # Compare at one size, a little blurred, so that only things that were added stand out.
-    small = lambda one: cv2.GaussianBlur(cv2.resize(one, (400, 300), interpolation=cv2.INTER_AREA), (5, 5), 0).astype(int)
-    facts["painted"] = float((np.abs(small(image) - small(sent)).max(2) > 30).mean())
+    if same_shape(image, sent):
+        facts["painted"] = float(changed(cv2, np, image, sent).mean())
+
+def album(cv2, np):
+    import pypdfium2
+    photos = [cv2.imread("sent-%d.jpg" % n) for n in range(3)]
+    shown, text = [], ""
+    for sheet in list(pypdfium2.PdfDocument("returned"))[:10]:
+        text += sheet.get_textpage().get_text_range() + " "
+        drawn = np.array(sheet.render(scale=1000 / max(sheet.get_size())).to_numpy()[:, :, :3])
+        # Most tools leave a white edge around the photo. None of ours has white in it.
+        rows, cols = (np.where((drawn.min(2) < 235).any(side))[0] for side in (1, 0))
+        if not len(rows):
+            shown.append(None)
+            continue
+        image = drawn[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1]
+        found = min((float(changed(cv2, np, image, one).mean()), n) for n, one in enumerate(photos))
+        fits = same_shape(image, photos[0]) and found[0] < 0.5
+        shown.append([found[1], found[0]] if fits else None)
+    facts.update(opened=True, pages=len(shown), shown=shown, text=text[:5000])
+
+def frames_of(path):
+    import av
+    with av.open(path) as film:
+        sound = len(film.streams.audio) > 0
+        frames = []
+        for frame in film.decode(video=0):
+            frames.append((float(frame.time or 0), frame.to_ndarray(format="bgr24")))
+            if len(frames) == 1000:
+                break
+    last = frames[-1][0]
+    return [image for _, image in frames], last + last / max(1, len(frames) - 1), sound
+
+def film(cv2, np):
+    """A logo stays where it is while the mug moves, so only spots that always differ count."""
+    images, seconds, sound = frames_of("returned")
+    sent = frames_of("sent.mp4")[0]
+    height, width = images[0].shape[:2]
+    facts.update(opened=True, width=width, height=height, frames=len(images), seconds=seconds, sound=sound, painted=None)
+    if same_shape(images[0], sent[0]):
+        # A GIF mixes its few colours from dots, so there only a big change means anything.
+        dotted = open("returned", "rb").read(3) == b"GIF"
+        # A short copy is held next to the start of our film.
+        share = min(1, seconds / 6)
+        at = lambda frames, part: frames[min(len(frames) - 1, int(part * len(frames)))]
+        spots = [changed(cv2, np, at(images, part), at(sent, part * share), dotted) for part in (0.1, 0.3, 0.5, 0.7, 0.9)]
+        facts["painted"] = float(np.logical_and.reduce(spots).mean())
+
+def joined(cv2, np):
+    import pypdfium2
+    pages = list(pypdfium2.PdfDocument("returned"))[:20]
+    each = [sheet.get_textpage().get_text_range()[:2000] for sheet in pages]
+    first = pages[0].render(scale=2).to_numpy()[:, :, :3]
+    facts.update(opened=True, pages=len(each), each=each, ink=compare_page(cv2, np, first)[1])
 
 def compare_page(cv2, np, image):
     """Holds a page next to ours. Fonts differ a little, so our print only has to be near its place."""
@@ -192,9 +257,9 @@ try:
         word()
     elif sys.argv[1] == "transcript":
         transcript()
-    elif sys.argv[1] in ("page", "signed", "logo"):
+    elif sys.argv[1] in ("page", "signed", "logo", "album", "film", "joined"):
         import cv2, numpy as np
-        {"page": page, "signed": signed, "logo": logo}[sys.argv[1]](cv2, np)
+        {"page": page, "signed": signed, "logo": logo, "album": album, "film": film, "joined": joined}[sys.argv[1]](cv2, np)
     elif sys.argv[1] == "cutout":
         import cv2, numpy as np
         cutout(cv2, np)
