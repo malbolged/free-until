@@ -3,7 +3,8 @@ import type { Expected } from "./check";
 import { heavyVideo } from "./heavyVideo";
 import { iphonePhoto } from "./iphone";
 import { openVideo } from "./openVideo";
-import { heavyPhoto, PHOTO, samplePhoto, SMALL_PHOTO, smallPhoto, threePhotos } from "./photo";
+import * as drawn from "./photo";
+import { PHOTO, SMALL_PHOTO } from "./photo";
 import {
   letterPdf,
   SAMPLE_PDF_TEXT,
@@ -17,6 +18,16 @@ import { SAID, sampleVoice } from "./voice";
 import { sampleWord } from "./word";
 
 type Sample = { name: string; mimeType: string; buffer: Buffer };
+
+/** Drawing a photo takes up to a second, and one run needs the same ones more than once. */
+const once = <T>(make: () => T) => {
+  let made: T | undefined;
+  return () => (made ??= make());
+};
+const heavyPhoto = once(drawn.heavyPhoto);
+const samplePhoto = once(drawn.samplePhoto);
+const smallPhoto = once(drawn.smallPhoto);
+const threePhotos = once(drawn.threePhotos);
 
 const JPG = { name: "sample.jpg", mimeType: "image/jpeg" };
 
