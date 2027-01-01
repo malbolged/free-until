@@ -42,7 +42,7 @@ const MEANINGS: { stamp: Verdict["stamp"]; step: number | null; means: string }[
 export function App() {
   const [voter] = useState(voterId);
   const board = useQuery(api.receipts.board);
-  const races = useQuery(api.races.current, { voter });
+  const races = useQuery(api.races.list);
   const clock = useQuery(api.clocks.latest);
   const changes = useQuery(api.changes.recent);
   const ready = board !== undefined && races !== undefined;

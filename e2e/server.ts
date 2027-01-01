@@ -15,7 +15,7 @@ import type { Verdict } from "../convex/lib/stamps";
 
 type Board = FunctionReturnType<typeof api.receipts.board>;
 type Printed = NonNullable<FunctionReturnType<typeof api.receipts.tool>>["receipt"];
-type Races = FunctionReturnType<typeof api.races.current>;
+type Race = NonNullable<FunctionReturnType<typeof api.races.latest>>;
 type Watched = NonNullable<FunctionReturnType<typeof api.live.watch>>;
 
 const DAY = Date.UTC(2026, 11, 31, 9);
@@ -134,20 +134,21 @@ const ANSWERS: Record<string, (args: Record<string, string>) => unknown> = {
       now: { stamp: WALL.stamp, step: WALL.step },
     },
   ],
-  "races:current": (): Races => [
-    {
-      id: "race" as Races[number]["id"],
-      job: "cutout",
-      title: "Remove a photo background",
-      ranAt: DAY,
-      bet: bet as Races[number]["bet"],
-      runners: cutout.map((one) => ({
-        toolId: one.slug as Races[number]["runners"][number]["toolId"],
-        bets: bet === one.slug ? 1 : 0,
-        receipt: racing(one),
-      })),
-    },
+  "races:list": (): FunctionReturnType<typeof api.races.list> => [
+    { job: "cutout", title: "Remove a photo background" },
   ],
+  "races:latest": (): Race => ({
+    id: "race" as Race["id"],
+    job: "cutout",
+    title: "Remove a photo background",
+    ranAt: DAY,
+    bet: bet as Race["bet"],
+    runners: cutout.map((one) => ({
+      toolId: one.slug as Race["runners"][number]["toolId"],
+      bets: bet === one.slug ? 1 : 0,
+      receipt: racing(one),
+    })),
+  }),
   "clocks:latest": (): FunctionReturnType<typeof api.clocks.latest> => ({
     tool: "Sample QR",
     source: "https://example.com/help",

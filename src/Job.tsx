@@ -18,7 +18,7 @@ import { day, oneIn } from "./words";
 export function Job({ slug }: { slug: string }) {
   const [voter] = useState(voterId);
   const board = useQuery(api.receipts.board);
-  const races = useQuery(api.races.current, { voter });
+  const races = useQuery(api.races.list);
   const job = board?.find((one) => one.slug === slug && one.receipts.length > 0);
   const title = job?.title;
   useEffect(() => {

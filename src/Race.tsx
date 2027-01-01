@@ -1,4 +1,4 @@
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { placeAt, raceLength, type Race as RaceData, shownAt, SPEED, trackLength } from "./replay";
@@ -22,7 +22,15 @@ const MOODS: Record<string, Mood> = {
 const READY = ["Ready", "Steady", "Download!"];
 
 /** Every job we have results for. Those with a race come first, the others say why they have none. */
-export function Races({ races, board, voter }: { races: RaceData[]; board: Board; voter: string }) {
+export function Races({
+  races,
+  board,
+  voter,
+}: {
+  races: { job: string; title: string }[];
+  board: Board;
+  voter: string;
+}) {
   const [picked, setPicked] = useState<string | null>(null);
   const raced = new Set(races.map(({ job }) => job));
   const others = board.filter(({ slug, receipts }) => receipts.length > 0 && !raced.has(slug));
@@ -51,7 +59,7 @@ export function Races({ races, board, voter }: { races: RaceData[]; board: Board
       ))}
     </div>
   );
-  if (!other) return <Race key={race.id} race={race} voter={voter} picker={picker} />;
+  if (!other) return <Fetched key={race.job} job={race.job} voter={voter} picker={picker} />;
   return (
     <section className="band race" id="race" aria-labelledby="race-title">
       {picker}
@@ -68,6 +76,18 @@ export function Races({ races, board, voter }: { races: RaceData[]; board: Board
           <Ticket key={receipt.slug} receipt={receipt} />
         ))}
       </div>
+    </section>
+  );
+}
+
+/** A race is only fetched once someone picks its job, because all of them together are heavy. */
+function Fetched({ job, voter, picker }: { job: string; voter: string; picker: ReactNode }) {
+  const race = useQuery(api.races.latest, { job, voter });
+  if (race) return <Race key={race.id} race={race} voter={voter} picker={picker} />;
+  return (
+    <section className="band race" id="race" aria-labelledby="race-title">
+      {picker}
+      <h2 id="race-title">{race === null ? "No race right now" : "Lining up the robots"}</h2>
     </section>
   );
 }

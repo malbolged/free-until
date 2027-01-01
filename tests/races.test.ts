@@ -33,8 +33,13 @@ async function setUp() {
       await t.mutation(internal.runs.approve, { verdictId: _id });
     }
   };
-  const latest = async (voter = ANNA) =>
-    (await t.query(api.races.current, { voter })).find((race) => race.job === "qr") ?? null;
+  const latest = async (voter = ANNA) => {
+    const race = await t.query(api.races.latest, { job: "qr", voter });
+    // The list of races and the race itself must never disagree.
+    const listed = (await t.query(api.races.list, {})).some(({ job }) => job === "qr");
+    expect(listed).toBe(race !== null);
+    return race;
+  };
   const raceAll = async (last: Stamp) => {
     for (const slug of QR) await runTwice(slug, slug === "qr-io" ? last : "FREE");
   };

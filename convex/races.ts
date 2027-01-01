@@ -116,47 +116,64 @@ const runnersOf = async (ctx: QueryCtx, jobId: Id<"jobs">) =>
       .take(20)
   ).filter((tool) => !tool.hidden);
 
-/** For each job, the newest race whose every result still stands, and this visitor's bet on it. */
-export const current = query({
-  args: { voter: v.string() },
-  handler: async (ctx, { voter }) => {
+/** The jobs that have a race right now. The race itself is only sent to those who look at it. */
+export const list = query({
+  args: {},
+  handler: async (ctx) => {
     const jobs = inOrder(await ctx.db.query("jobs").take(40));
-    const races = await Promise.all(jobs.map((job) => raceOf(ctx, job, voter)));
-    return races.filter((race) => race !== null);
+    const races = await Promise.all(jobs.map((job) => newestRace(ctx, job)));
+    return jobs.filter((_, n) => races[n]).map(({ slug, title }) => ({ job: slug, title }));
   },
 });
 
-async function raceOf(ctx: QueryCtx, job: Doc<"jobs">, voter: string) {
+/** One job's race, with this visitor's bet on it. */
+export const latest = query({
+  args: { job: v.string(), voter: v.string() },
+  handler: async (ctx, { job: slug, voter }) => {
+    const job = await ctx.db
+      .query("jobs")
+      .withIndex("by_slug", (q) => q.eq("slug", slug))
+      .unique();
+    const found = job && (await newestRace(ctx, job));
+    if (!found) return null;
+    const printed = await Promise.all(
+      found.runners.map(async ({ tool, verdict, bets }) => {
+        const receipt = await printReceipt(ctx, tool, verdict);
+        return receipt && { toolId: tool._id, bets, receipt: racing(receipt) };
+      }),
+    );
+    const runners = printed.filter((runner) => runner !== null);
+    if (runners.length < printed.length) return null;
+    const { _id, ranAt } = found.race;
+    const bet = await betOf(ctx, _id, voter);
+    return { id: _id, job: slug, title: job.title, ranAt, runners, bet: bet?.toolId ?? null };
+  },
+});
+
+/** The newest race whose every result still stands. */
+async function newestRace(ctx: QueryCtx, job: Doc<"jobs">) {
   const newest = await ctx.db
     .query("races")
     .withIndex("by_job", (q) => q.eq("jobId", job._id))
     .order("desc")
     .take(5);
   for (const race of newest) {
-    const runners = await Promise.all(race.runners.map((runner) => runnerOf(ctx, runner)));
-    const ready = runners.filter((runner) => runner !== null);
-    if (ready.length < runners.length) continue;
-    const bet = await betOf(ctx, race._id, voter);
-    return {
-      id: race._id,
-      job: job.slug,
-      title: job.title,
-      ranAt: race.ranAt,
-      runners: ready,
-      bet: bet?.toolId ?? null,
-    };
+    const found = await Promise.all(race.runners.map((runner) => runnerOf(ctx, runner)));
+    const runners = found.filter((runner) => runner !== null);
+    if (runners.length === found.length) return { race, runners };
   }
   return null;
 }
 
-async function runnerOf(ctx: QueryCtx, runner: Doc<"races">["runners"][number]) {
-  const tool = await ctx.db.get("tools", runner.toolId);
-  const verdict = await ctx.db.get("verdicts", runner.verdictId);
+async function runnerOf(
+  ctx: QueryCtx,
+  { toolId, verdictId, bets }: Doc<"races">["runners"][number],
+) {
+  const tool = await ctx.db.get("tools", toolId);
+  const verdict = await ctx.db.get("verdicts", verdictId);
   const now = tool && (await standing(ctx, tool));
   // A tool that has changed since, or is being checked again, should not be raced on old news.
-  if (!tool || !verdict || !now || !sameStamp(verdict, now)) return null;
-  const receipt = await printReceipt(ctx, tool, verdict);
-  return receipt && { toolId: tool._id, bets: runner.bets, receipt: racing(receipt) };
+  return tool && verdict && now && sameStamp(verdict, now) ? { tool, verdict, bets } : null;
 }
 
 const betOf = (ctx: QueryCtx, raceId: Id<"races">, voter: string) =>
