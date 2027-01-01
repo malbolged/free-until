@@ -64,7 +64,7 @@ export function Accuracy() {
         <p className="lead">
           {report && looked.length > 0 && (
             <strong>
-              We looked at {looked.length} stamps a second time, and {agreed} were right.{" "}
+              A second look at {looked.length} stamps agreed with {agreed} of them.{" "}
             </strong>
           )}
           A stamp can hurt a good tool, so here is our own receipt. The numbers are counted from the

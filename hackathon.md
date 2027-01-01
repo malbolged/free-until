@@ -226,3 +226,10 @@ free allowance is used up, Mastra switches to free models on OpenRouter that may
 what we send. The front page fetches only the race someone looks at (`convex/lib/versus.ts`,
 `convex/wishes.ts`, `src/Embed.tsx`, `convex/lib/reply.ts`, `convex/photon.ts`,
 `convex/mastra.ts`, `convex/races.ts`).
+
+### 2027-01-01 - 21d16e8
+One page follows a real run from the timer to the stamp and names the partner that did each
+part. Another adds up all receipts. There is a race of the day with a card to send, and a game
+with ten of the robot's photos. The page opens without a connection, and says so. All ways the
+seven-day clock can end are tested before it does (`src/How.tsx`, `convex/lib/numbers.ts`,
+`src/days.ts`, `src/Guess.tsx`, `public/sw.js`, `src/kept.ts`).
