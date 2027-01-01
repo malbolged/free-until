@@ -380,6 +380,11 @@ async function attempt(
           result.ended = "wall";
           break;
         }
+        // "Sign in to continue" with a cross in its corner is an offer. A person would close it.
+        if (!free && acted > 0 && (await closePopup(page, startUrl, approvedHosts, print))) {
+          history.push("closed a pop-up");
+          continue;
+        }
         history.push(
           free
             ? `not accepted: “${free}” still says free, so press that first`
