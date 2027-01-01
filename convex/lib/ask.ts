@@ -12,25 +12,28 @@ export type Question =
 
 /** Said out loud, "QR" often comes back as "Q R" or "Q.R.". The first rule that fits wins. */
 const JOBS: [job: string, says: RegExp][] = [
-  ["cutout", /back ?ground|cut ?out|transparent/i],
+  ["cutout", /back ?g?round|cut ?out|transparent/i],
   ["heic-to-jpg", /\bheic\b|\bheif\b|\biphone\b.*\b(photo|picture|image)s?\b.*\bjpe?g/is],
   ["video-to-gif", /\bgifs?\b/i],
   [
     "shrink-video",
-    /^(?=.*\b(videos?|films?|clips?|mp4|movies?)\b).*(shrink|compress|small|light|reduc|squash|squeez|too (big|large|heavy))/is,
+    /^(?=.*\b(videos?|films?|clips?|mp4|movies?)\b).*(shrink|compres|smal|light|reduc|squash|squeez|too (big|large|heavy))/is,
   ],
   [
     "merge-pdf",
-    /^(?=.*\bpdfs?\b).*\b(merg|join|combin|put together)|\b(two|several|many|multiple) pdfs?\b.*\bone\b/is,
+    /^(?=.*\bpdfs?\b).*\b(merg|join|combin|put\b.*\btogether|another pdf)|\b(two|several|many|multiple) pdfs?\b.*\bone\b/is,
   ],
-  ["photos-to-pdf", /\b(photos?|pictures?|images?|jpe?gs?|pngs?|scans?)\b.*\b(in)?to\b.*\bpdf/is],
+  [
+    "photos-to-pdf",
+    /\b(photos?|pictures?|images?|jpe?gs?|pngs?|scans?)\b.*\b(in)?to\b.*\bpdf|\bpdf (from|of|out of)\b.*\b(photos|pictures|images|scans)\b/is,
+  ],
   [
     "enlarge-photo",
-    /(photo|picture|image|jpe?g|png)s?\b.*(bigger|larger|enlarg|upscal|sharper)|(enlarg|upscal|sharpen)\w*\b.*(photo|picture|image)/is,
+    /(photo|picture|image|jpe?g|png)s?\b.*(bigger|larger|enlarg|upscal|sharper)|(enlarg|upscal|sharpen)\w*\b.*(photo|picture|image)|\bincrease\b.*\bresolution/is,
   ],
   [
     "shrink-photo",
-    /^(?=.*(photo|picture|image|jpe?g|png)).*(shrink|compress|small|light|reduc|squash|squeez|too (big|large|heavy))/is,
+    /^(?=.*(photo|picture|image|jpe?g|png)).*(shrink|compres|smal|light|reduc|squash|squeez|too (big|large|heavy))/is,
   ],
   ["logo", /\blogos?\b/i],
   ["cv", /\bcvs?\b|\br[eé]sum[eé]s?(?![a-z])|curriculum/i],
@@ -39,18 +42,27 @@ const JOBS: [job: string, says: RegExp][] = [
     "transcribe",
     /transcri|(voice|audio|sound|speech|recording|interview|meeting)\b.*\b(in)?to (text|words|writing)|(write|type) (down|out|up)\b/is,
   ],
-  ["pdf-to-jpg", /\bpdfs?\b.*\b(in)?to\b.*\b(jpe?gs?|pngs?|pictures?|images?|photos?)\b/is],
+  ["pdf-to-jpg", /\bpdfs?\b.*\b((in)?to|as)\b.*\b(jpe?gs?|pngs?|pictures?|images?|photos?)\b/is],
   // "Turn a PDF into Word" and "turn Word into a PDF" use the same words in another order.
   [
     "pdf-to-word",
-    /\bpdfs?\b.*\b(in)?to\b.*\b(word|docx?)\b|\bword from\b.*\bpdf|\bedit\b.*\bpdf/is,
+    /\bpdfs?\b.*\b(in)?to\b.*\b(word|docx?)\b|\bword from\b.*\bpdf|\b(edit|change the text)\b.*\bpdf|\bpdfs?\b.*\bedit/is,
   ],
-  ["word-to-pdf", /\b(word|docx?)\b/i],
-  ["qr", /\bq[. ]?r\b/i],
-  ["invoice", /\binvoic/i],
+  ["word-to-pdf", /\b(word|wrod|docx?)\b/i],
+  ["qr", /\bq[. ]?r(codes?)?\b/i],
+  [
+    "invoice",
+    /\binvoi[cs]|\b(make|write|send|create)\b.*\bbill\b|\bbill (a|my|the) (client|customer)/is,
+  ],
   ["video-to-mp3", /\bmp3\b|(sound|audio|music|song) (from|out of|of)\b.*\b(video|film|clip)/is],
-  ["read-aloud", /read\b.*\b(out|aloud|loud)|text to (speech|voice)|voice ?over|\btts\b/is],
-  ["shrink-pdf", /^(?=.*\bpdfs?\b).*(shrink|compress|small|reduc|squash|squeez|too (big|large))/is],
+  [
+    "read-aloud",
+    /read\b.*\b(out|aloud|loud)|text (in)?to (speech|voice)|\bvoice\b.*\bread\b|voice ?over|\btts\b/is,
+  ],
+  [
+    "shrink-pdf",
+    /^(?=.*\bpdfs?\b).*(shrink|compres|smal|reduc|squash|squeez|too (big|large|heavy))/is,
+  ],
 ];
 
 export const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
