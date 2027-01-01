@@ -243,6 +243,15 @@ async function approvedBefore(
   );
 }
 
+/** When our own robot last went out. */
+export const lastStart = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    const latest = await ctx.db.query("runs").withIndex("by_started").order("desc").take(50);
+    return latest.find(({ visitor }) => !visitor)?.startedAt ?? null;
+  },
+});
+
 /** Bad stamps that nobody has reviewed yet. */
 export const waiting = internalQuery({
   args: {},

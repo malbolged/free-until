@@ -81,4 +81,18 @@ http.route({
   }),
 });
 
+/** One short answer for anyone who wants to know if the robots still go out. */
+http.route({
+  path: "/health",
+  method: "GET",
+  handler: httpAction(async (ctx) => {
+    const last = await ctx.runQuery(internal.runs.lastStart);
+    const fresh = last !== null && Date.now() - last < 26 * 60 * MINUTE;
+    return Response.json(
+      { ok: fresh, lastRun: last && new Date(last).toISOString() },
+      { status: fresh ? 200 : 503, headers: { "cache-control": "public, max-age=60" } },
+    );
+  }),
+});
+
 export default http;
