@@ -119,7 +119,7 @@ const runnersOf = async (ctx: QueryCtx, jobId: Id<"jobs">) =>
 export const current = query({
   args: { voter: v.string() },
   handler: async (ctx, { voter }) => {
-    const jobs = inOrder(await ctx.db.query("jobs").take(20));
+    const jobs = inOrder(await ctx.db.query("jobs").take(40));
     const races = await Promise.all(jobs.map((job) => raceOf(ctx, job, voter)));
     return races.filter((race) => race !== null);
   },

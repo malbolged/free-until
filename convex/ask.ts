@@ -9,8 +9,8 @@ import { runBehind, standing } from "./receipts";
 export const answer = query({
   args: { text: v.string() },
   handler: async (ctx, { text }): Promise<Answer> => {
-    const jobs = await ctx.db.query("jobs").take(20);
-    const tools = (await ctx.db.query("tools").take(200)).filter((tool) => !tool.hidden);
+    const jobs = await ctx.db.query("jobs").take(40);
+    const tools = (await ctx.db.query("tools").take(400)).filter((tool) => !tool.hidden);
     const jobOf = (jobId: string) => jobs.find((job) => job._id === jobId);
     const question = understand(
       text.slice(0, 300),

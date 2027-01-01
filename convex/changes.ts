@@ -9,7 +9,7 @@ const SURE = new Set<Doc<"verdicts">["stamp"]>(["FREE", "FREE_BUT", "WALL"]);
 export const recent = query({
   args: {},
   handler: async (ctx) => {
-    const tools = (await ctx.db.query("tools").take(200)).filter(({ hidden }) => !hidden);
+    const tools = (await ctx.db.query("tools").take(400)).filter(({ hidden }) => !hidden);
     const found = await Promise.all(
       tools.map(async ({ _id, slug, name }) => {
         const published = await ctx.db

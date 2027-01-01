@@ -10,7 +10,7 @@ import { shownReply } from "./workos";
 export const board = query({
   args: {},
   handler: async (ctx) => {
-    const jobs = inOrder(await ctx.db.query("jobs").take(20));
+    const jobs = inOrder(await ctx.db.query("jobs").take(40));
     return await Promise.all(
       jobs.map(async (job) => {
         const tools = await ctx.db

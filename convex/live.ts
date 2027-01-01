@@ -22,7 +22,7 @@ const limits = new RateLimiter(components.rateLimiter, {
 export const jobs = query({
   args: {},
   handler: async (ctx) => {
-    const jobs = inOrder(await ctx.db.query("jobs").take(20));
+    const jobs = inOrder(await ctx.db.query("jobs").take(40));
     const all = await Promise.all(
       jobs.map(async ({ _id, slug, title, values, file }) => {
         const tools = await ctx.db

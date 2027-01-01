@@ -70,7 +70,7 @@ export const mine = query({
   handler: async (ctx) => {
     const maker = await me(ctx);
     if (!maker) return null;
-    const tools = (await ctx.db.query("tools").take(200)).filter(
+    const tools = (await ctx.db.query("tools").take(400)).filter(
       (tool) => !tool.hidden && ownsTool(maker.domain, tool.startUrl),
     );
     return {

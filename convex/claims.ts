@@ -38,7 +38,7 @@ export const readAll = internalMutation({
   args: {},
   handler: async (ctx) => {
     if (process.env.DAILY_RUNS !== "on") return;
-    const tools = await ctx.db.query("tools").take(200);
+    const tools = await ctx.db.query("tools").take(400);
     for (const [n, { slug }] of tools.filter(({ hidden }) => !hidden).entries()) {
       await ctx.scheduler.runAfter(n * 10_000, internal.firecrawl.readClaim, { slug });
     }
@@ -53,7 +53,7 @@ export const saveFinds = internalMutation({
   },
   handler: async (ctx, { jobId, pages }) => {
     const hostOf = (url: string) => new URL(url).hostname.replace(/^www\./, "");
-    const tools = await ctx.db.query("tools").take(200);
+    const tools = await ctx.db.query("tools").take(400);
     const known = new Set(tools.map((tool) => hostOf(tool.startUrl)));
     const added: string[] = [];
     for (const page of pages) {
