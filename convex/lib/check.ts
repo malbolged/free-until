@@ -234,11 +234,17 @@ function checkAlbum({ shown = [], text = "" }: Facts, photos: number): Check[] {
   ];
 }
 
+/** A page's own example can come back instead of our file. Its size says nothing about the tool. */
+const isOurs = (painted: number | null | undefined) => typeof painted === "number" && painted < 0.5;
+
 function checkFilm(
   { seconds = 0, frames = 0, sound, painted, width = 0, height = 0 }: Facts,
   bytes: number,
   sent: Extract<Expected, { kind: "lighter-film" | "moving" }>,
 ): Check[] {
+  if (!isOurs(painted)) {
+    return [unknown("clean", "It does not look like our film, so we could not compare it.")];
+  }
   const checks: Check[] = [];
   const whole = Math.abs(seconds - sent.seconds) < 0.6;
   const length = `It is ${seconds.toFixed(1)} seconds long, and our film is ${sent.seconds}.`;
@@ -260,13 +266,9 @@ function checkFilm(
     );
   }
   checks.push(
-    typeof painted !== "number"
-      ? unknown("clean", "It has another shape than our film, so we could not compare it.")
-      : painted < (sent.kind === "moving" ? 0.0001 : 0.0015)
-        ? pass("clean", "Nothing is printed over it.")
-        : painted < 0.5
-          ? fail("clean", "Something is printed over it.")
-          : unknown("clean", "It looks too different from our film to compare."),
+    (painted ?? 0) < (sent.kind === "moving" ? 0.0001 : 0.0015)
+      ? pass("clean", "Nothing is printed over it.")
+      : fail("clean", "Something is printed over it."),
   );
   return checks;
 }
@@ -275,6 +277,9 @@ function checkJpg(
   { jpeg, width = 0, height = 0, painted }: Facts,
   sent: { width: number; height: number },
 ): Check[] {
+  if (!isOurs(painted)) {
+    return [unknown("clean", "It does not look like our photo, so we could not compare it.")];
+  }
   return [
     jpeg
       ? pass("format", "It is a real JPG, which opens everywhere.")

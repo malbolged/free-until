@@ -633,7 +633,7 @@ export const CATALOG: Job[] = [
   {
     slug: "photos-to-pdf",
     title: "Put photos into one PDF",
-    task: "Put the three sample photos into ONE PDF, one photo on each page, then download that PDF. Some pages make three PDFs unless you choose to merge them into one file first.",
+    task: "Put the three sample photos into ONE PDF, one photo on each page, then download that PDF. Some pages make three PDFs unless you choose to merge them into one file first. Never use the site’s own example files.",
     values: {},
     file: "three-photos",
     tools: [
@@ -672,7 +672,7 @@ export const CATALOG: Job[] = [
   {
     slug: "shrink-video",
     title: "Make a video smaller",
-    task: "Make the sample video's file smaller, then download the smaller video.",
+    task: "Make the sample video's file smaller, then download the smaller video. Never use the site’s own example files.",
     values: {},
     file: "heavy-video",
     tools: [
@@ -706,7 +706,7 @@ export const CATALOG: Job[] = [
   {
     slug: "video-to-gif",
     title: "Turn a video into a GIF",
-    task: "Turn the whole sample video into a moving GIF, then download the GIF.",
+    task: "Turn the whole sample video into a moving GIF, then download the GIF. Never use the site’s own example files.",
     values: {},
     file: "open-video",
     tools: [
@@ -739,7 +739,7 @@ export const CATALOG: Job[] = [
   {
     slug: "heic-to-jpg",
     title: "Turn an iPhone photo into a JPG",
-    task: "Turn the sample HEIC photo into a JPG picture of the same size, then download the JPG.",
+    task: "Turn the sample HEIC photo into a JPG picture of the same size, then download the JPG. Never use the site’s own example files.",
     values: {},
     file: "iphone-photo",
     tools: [

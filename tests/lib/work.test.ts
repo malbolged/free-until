@@ -242,3 +242,15 @@ test("an iPhone photo must become a real JPG of the same size", () => {
   expect(results(check({ ...good, jpeg: false }, 1, expected))["format"]).toBe("unknown");
   expect(results(check({ ...good, width: 600, height: 450 }, 1, expected))["size"]).toBe("fail");
 });
+
+test("when the page's own example comes back, nothing counts against the tool", () => {
+  const photo = { opened: true, jpeg: true, width: 1280, height: 720, painted: null };
+  const film = { opened: true, seconds: 2, frames: 1, sound: false, painted: 0.9 };
+  for (const checks of [
+    check(photo, 1, expectedOf("heic-to-jpg", {})),
+    check(film, 9_000_000, expectedOf("shrink-video", {})),
+    check(film, 1, expectedOf("video-to-gif", {})),
+  ]) {
+    expect(results(checks)).toEqual({ opens: "pass", clean: "unknown" });
+  }
+});
