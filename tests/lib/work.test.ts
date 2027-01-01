@@ -133,7 +133,7 @@ test("a logo holds our name and no other words", () => {
     content: "unknown",
     clean: "unknown",
   });
-  expect(found({ width: 300, height: 120 })["size"]).toBe("fail");
+  expect(found({ width: 280, height: 120 })["size"]).toBe("fail");
 });
 
 test("a written recording may have a wrong word, but not half of it missing", () => {

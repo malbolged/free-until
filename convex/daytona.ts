@@ -518,7 +518,8 @@ function checkLogo({ width = 0, height = 0, seen = [] }: Facts, name: string): C
       : there
         ? fail("clean", `Something else is written on it: “${extra.slice(0, 3).join(" ")}”.`)
         : unknown("clean", "We could not read everything on it."),
-    large >= 500
+    // Text logos are as big as their letters, so only a thumbnail counts as a catch.
+    large >= 300
       ? pass("size", `It is ${width} × ${height} pixels.`)
       : fail("size", `It is small: ${width} × ${height} pixels.`),
   ];

@@ -13,7 +13,7 @@
 - **Auth:** WorkOS AuthKit, only for people who make a tool
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2026-12-31T17:14:37Z
+- **Last updated:** 2027-01-01T15:41:33Z
 
 ## Partner evidence
 
@@ -195,3 +195,13 @@ for visitors. Checks for five more jobs are built (CV, signature, logo, PDF to p
 voice to text); their tools have no stamps yet (`convex/lib/trackers.ts`,
 `convex/visits.ts`, `convex/lib/tricks.ts`, `convex/changes.ts`, `convex/lib/allowance.ts`,
 `convex/daytona.ts`).
+
+### 2027-01-01 - 575abb0
+Three more jobs, thirteen in all: PDF to picture, a CV, and a voice recording to text. The
+robot now notices when a press changed nothing, knows which values it still has to type, and
+waits longer for slow work, so it gets stuck less often. A promise that did not hold up opens
+to show the photo of that moment, with the maker's reply when there is one. Every job and tool
+has its own picture when its link is posted, and the public stamps can be read as data. Runs
+send about half the data they did, because photos are smaller and the sandbox fetches big
+files itself (`convex/lib/catalog.ts`, `convex/anchor.ts`, `convex/mastra.ts`,
+`convex/daytona.ts`, `convex/lib/sharing.ts`, `convex/http.ts`, `src/Promises.tsx`).
