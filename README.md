@@ -71,6 +71,12 @@ The front page puts a tool's own words next to our result (`convex/lib/promise.t
 - **Trackers:** the advertising and visitor-counting companies the page called when we only opened it. That is a separate visit with nothing blocked. Only companies on our own list count, so the number is a minimum (`convex/lib/trackers.ts`).
 - **Price:** when a tool stops us and a price appears, we print it in the page's own words (`convex/lib/price.ts`).
 
+## Compare, and ask for more
+
+`/vs/<tool>/<tool>` puts two receipts for one job side by side, with one line on who wins (`convex/lib/versus.ts`). When we couldn't tell for one of them, nobody wins.
+
+At [/suggest](https://giant-snake-344.convex.site/suggest) people can ask for a tool. We keep the website's name and the job, and nothing about the person. No robot goes there before its terms have been read (`convex/wishes.ts`).
+
 ## Use the stamps yourself
 
 Every public stamp is at [`/api/stamps.json`](https://giant-snake-344.convex.site/api/stamps.json), with the day of the run and a link to its receipt (`convex/http.ts`).
