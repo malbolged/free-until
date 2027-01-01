@@ -156,6 +156,29 @@ tbody tr:last-child > * {
   font: 400 1rem/1.5 var(--till);
 }
 
+.versus {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: clamp(1.5rem, 4vw, 3rem);
+  align-items: start;
+  max-width: 62rem;
+  margin-top: 2.5rem;
+}
+
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin-top: 2rem;
+}
+
+.pick p {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
 .past {
   display: flex;
   flex-wrap: wrap;
@@ -194,7 +217,9 @@ tbody tr:last-child > * {
   margin-top: 1rem;
 }
 
-.object textarea {
+.object textarea,
+.object input,
+.object select {
   width: 100%;
   padding: 0.75rem;
   border: 3px solid var(--black);

@@ -10,6 +10,7 @@ import { Robot } from "./Robot";
 import { Shell } from "./Shell";
 import { Ticket } from "./Ticket";
 import { TryIt } from "./TryIt";
+import { Pick } from "./Versus";
 import { voterId } from "./voter";
 import { day, oneIn } from "./words";
 
@@ -72,6 +73,7 @@ export function Job({ slug }: { slug: string }) {
               <Ticket key={receipt.slug} receipt={receipt} />
             ))}
           </div>
+          <Pick tools={receipts} />
         </section>
         <section className="band questions" aria-labelledby="questions">
           <h2 id="questions">Good questions</h2>
