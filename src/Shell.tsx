@@ -35,6 +35,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </p>
         <p className="links">
           <a href="/accuracy">How often are we wrong?</a>
+          <a href="/suggest">Suggest a tool</a>
           <a href="/maker">I make one of these tools</a>
           <a href="/helper">Put it in your browser</a>
           <a href="https://t.me/FreeUntilBot">Ask on Telegram</a>

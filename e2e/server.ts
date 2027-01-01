@@ -116,6 +116,14 @@ const ANSWERS: Record<string, (args: Record<string, string>) => unknown> = {
         }
       : null;
   },
+  "wishes:answered": (): FunctionReturnType<typeof api.wishes.answered> => [
+    {
+      host: "closed.example",
+      job: "Make a QR code",
+      answer: "refused",
+      why: "Its terms keep robots out.",
+    },
+  ],
   "changes:recent": (): FunctionReturnType<typeof api.changes.recent> => [
     {
       slug: "wall-cut",
@@ -189,6 +197,10 @@ const CHANGES: Record<string, (args: Record<string, string>) => unknown> = {
     bet ??= toolId;
     sessionStorage.setItem(BET, bet);
     changed();
+  },
+  "wishes:send": ({ link = "" }): FunctionReturnType<typeof api.wishes.send> => {
+    if (!link.includes(".")) throw new ConvexError("That does not look like a web address.");
+    return { kind: "saved", host: link };
   },
   "reports:send": ({ text = "" }) => {
     if (text.includes("too many")) throw new ConvexError("We are getting a lot of these.");

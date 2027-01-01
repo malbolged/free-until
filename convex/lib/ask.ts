@@ -53,7 +53,7 @@ const JOBS: [job: string, says: RegExp][] = [
   ["shrink-pdf", /^(?=.*\bpdfs?\b).*(shrink|compress|small|reduc|squash|squeez|too (big|large))/is],
 ];
 
-const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
+export const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
 
 /** Finds a name as whole words, however it is spaced: "QRCode Monkey" is also "QR code monkey". */
 function mentions(text: string, name: string): boolean {
@@ -63,7 +63,8 @@ function mentions(text: string, name: string): boolean {
 }
 
 /** True when two addresses are the same site, or one is a part of the other. */
-const sameSite = (a: string, b: string) => a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`);
+export const sameSite = (a: string, b: string) =>
+  a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`);
 
 /** Works out what someone wants from what they typed or said. No AI, so it can't make up an answer. */
 export function understand(text: string, tools: readonly Known[]): Question {

@@ -159,6 +159,19 @@ export default defineSchema({
     .index("by_tool", ["toolId"])
     .index("by_chat", ["chat"]),
 
+  /** A website someone wants tested. We keep nothing about who asked. */
+  wishes: defineTable({
+    host: v.string(),
+    jobId: v.id("jobs"),
+    asked: v.number(),
+    /** Null until its terms have been read. */
+    answer: v.union(v.literal("added"), v.literal("refused"), v.null()),
+    why: v.string(),
+    at: v.number(),
+  })
+    .index("by_host_and_job", ["host", "jobId"])
+    .index("by_answer", ["answer", "at"]),
+
   /** "This is wrong", sent from a tool's page. Never shown to other visitors. */
   reports: defineTable({
     toolId: v.id("tools"),

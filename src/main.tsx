@@ -18,7 +18,9 @@ import { App } from "./App";
 import { Helper } from "./Helper";
 import { Invite } from "./Invite";
 import { Job } from "./Job";
+import { Suggest } from "./Suggest";
 import { Tool } from "./Tool";
+import { Versus } from "./Versus";
 
 /** Signing in needs a big library, so only the makers' page loads it. */
 const Maker = lazy(() => import("./Maker"));
@@ -43,6 +45,10 @@ createRoot(root).render(
           <Suspense>
             <Maker convex={convex} />
           </Suspense>
+        ) : path === "/suggest" ? (
+          <Suggest />
+        ) : path.startsWith("/vs/") ? (
+          <Versus pair={path.slice("/vs/".length)} />
         ) : path.startsWith("/tool/") ? (
           <Tool slug={path.slice("/tool/".length)} />
         ) : path.startsWith("/job/") ? (

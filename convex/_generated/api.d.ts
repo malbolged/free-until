@@ -55,6 +55,7 @@ import type * as lib_sharing from "../lib/sharing.js";
 import type * as lib_stamps from "../lib/stamps.js";
 import type * as lib_trackers from "../lib/trackers.js";
 import type * as lib_tricks from "../lib/tricks.js";
+import type * as lib_versus from "../lib/versus.js";
 import type * as lib_video from "../lib/video.js";
 import type * as lib_voice from "../lib/voice.js";
 import type * as lib_word from "../lib/word.js";
@@ -71,6 +72,7 @@ import type * as routes from "../routes.js";
 import type * as runs from "../runs.js";
 import type * as sentry from "../sentry.js";
 import type * as visits from "../visits.js";
+import type * as wishes from "../wishes.js";
 import type * as workos from "../workos.js";
 
 import type {
@@ -127,6 +129,7 @@ declare const fullApi: ApiFromModules<{
   "lib/stamps": typeof lib_stamps;
   "lib/trackers": typeof lib_trackers;
   "lib/tricks": typeof lib_tricks;
+  "lib/versus": typeof lib_versus;
   "lib/video": typeof lib_video;
   "lib/voice": typeof lib_voice;
   "lib/word": typeof lib_word;
@@ -143,6 +146,7 @@ declare const fullApi: ApiFromModules<{
   runs: typeof runs;
   sentry: typeof sentry;
   visits: typeof visits;
+  wishes: typeof wishes;
   workos: typeof workos;
 }>;
 

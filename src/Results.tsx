@@ -62,7 +62,11 @@ export function Results({ board }: { board: Board }) {
             "We don’t have a public result for that one right now."
           )
         ) : answer?.kind === "unseen" ? (
-          `We haven’t tried ${answer.host} yet. Here is a job we did try.`
+          <>
+            We haven’t tried {answer.host} yet.{" "}
+            <a href={`/suggest?site=${answer.host}`}>Ask us to try it</a>, or look at a job we did
+            try.
+          </>
         ) : answer?.kind === "job" && answer.job !== job.slug ? (
           "We don’t have public results for that job right now. Here is another one."
         ) : answer?.kind === "lost" ? (

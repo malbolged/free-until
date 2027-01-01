@@ -71,6 +71,25 @@ test("the steps of a receipt arrive when someone unfolds it", async ({ page }) =
   await expect(ticket.getByText("Gave it our sample file")).toBeVisible();
 });
 
+test("two tools for one job can be put side by side", async ({ page }) => {
+  await page.goto("/job/cutout");
+  await page.getByLabel("Compare").selectOption("clean-cut");
+  await page.getByLabel("with", { exact: true }).selectOption("wall-cut");
+  await page.getByRole("button", { name: "Put them side by side" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Clean Cut or Wall Cut?");
+  await expect(page.getByText(/^Clean Cut\. It gave us the file/)).toBeVisible();
+  await expect(page.locator(".receipt")).toHaveCount(2);
+});
+
+test("people can ask us to try a tool", async ({ page }) => {
+  await page.goto("/suggest?site=nonsense");
+  await page.getByRole("button", { name: "Send it" }).click();
+  await expect(page.getByRole("alert")).toHaveText("That does not look like a web address.");
+  await page.getByLabel("Its address").fill("new-tool.example");
+  await page.getByRole("button", { name: "Send it" }).click();
+  await expect(page.getByRole("status")).toContainText("the rules of new-tool.example first");
+});
+
 test("people can get the browser helper and follow a tool", async ({ page }) => {
   await page.goto("/helper");
   await expect(page.getByRole("link", { name: "Download the helper" })).toHaveAttribute(
@@ -217,6 +236,9 @@ for (const path of [
   "/job/unknown",
   "/accuracy",
   "/helper",
+  "/suggest",
+  "/vs/clean-cut/wall-cut",
+  "/vs/clean-cut/plain-qr",
   "/invite",
 ]) {
   test(`${path} fits the screen and can be read by everyone`, async ({ page }) => {
