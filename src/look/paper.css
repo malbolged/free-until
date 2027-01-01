@@ -235,6 +235,9 @@ summary {
 
 .order {
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   gap: 0.75rem;
   align-items: center;
   margin-top: 1.25rem;

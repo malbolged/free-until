@@ -37,6 +37,23 @@ body {
   background: var(--yellow);
 }
 
+/* With very large text, long words and menus must wrap instead of running off the side. */
+select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+h1,
+h2,
+h3,
+p,
+li,
+code,
+summary,
+figcaption {
+  overflow-wrap: break-word;
+}
+
 h1,
 h2,
 h3,
@@ -177,8 +194,9 @@ button:disabled {
   top: 0;
   display: flex;
   gap: clamp(0.9rem, 2.4vw, 2rem);
+  flex-wrap: wrap;
   align-items: center;
-  height: 3.25rem;
+  min-height: 3.25rem;
   padding: 0 var(--gap);
   background: var(--black);
   color: #fff;
