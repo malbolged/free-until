@@ -10,7 +10,7 @@ import {
 import { RawInboundEvent } from "@photon-ai/proto/photon/fusor/v1/inbound";
 import { telegram } from "@spectrum-ts/telegram";
 import { v } from "convex/values";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { type ActionCtx, internalAction } from "./_generated/server";
 import { hear, LONGEST_SOUND } from "./lib/hear";
 import { HELP, reply } from "./lib/reply";
@@ -82,6 +82,11 @@ function envelope(word: string, body: Uint8Array): Uint8Array {
 async function answer(ctx: ActionCtx, space: Space, message: Message) {
   const text = await wordsOf(message);
   if (text === null) return;
+  const done = await ctx.runMutation(internal.follows.handle, { chat: space.id, text });
+  if (done) {
+    await space.send(done);
+    return;
+  }
   const found = await ctx.runQuery(api.ask.answer, { text });
   await span("photon.reply", found.kind, async () => {
     await space.send(text.startsWith("/") ? HELP : reply(found, process.env.CONVEX_SITE_URL ?? ""));
@@ -99,6 +104,31 @@ async function wordsOf({ content }: Message): Promise<string | null> {
     content.mimeType,
   );
 }
+
+/** Writes to chats that asked to hear about a tool. */
+export const tell = internalAction({
+  args: { chats: v.array(v.string()), text: v.string() },
+  handler: async (ctx, { chats, text }) => {
+    const app = await agent();
+    try {
+      for (const chat of chats) {
+        try {
+          const space = await telegram(app as never).space.get(chat);
+          await space.send(text);
+        } catch (error) {
+          // Telegram says 403 when someone blocked the bot or deleted their account.
+          if (/403|blocked|deactivated|chat not found/i.test(String(error))) {
+            await ctx.runMutation(internal.follows.gone, { chat });
+          } else {
+            await reportChat(error);
+          }
+        }
+      }
+    } finally {
+      await app.stop();
+    }
+  },
+});
 
 /** Points the bot at this deployment. Development and production share it, so only one can answer. */
 export const connect = internalAction({

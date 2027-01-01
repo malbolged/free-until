@@ -113,6 +113,9 @@ export function Tool({ slug }: { slug: string }) {
                 Print it
               </button>
               <CopyLink path={`/tool/${slug}`} />
+              <a className="button plain" href={`https://t.me/FreeUntilBot?start=follow-${slug}`}>
+                Tell me when it changes
+              </a>
             </p>
           </div>
         </section>

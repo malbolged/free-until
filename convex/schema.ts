@@ -154,6 +154,11 @@ export default defineSchema({
     savedAt: v.number(),
   }).index("by_tool", ["toolId"]),
 
+  /** A Telegram chat that wants to hear when a tool's stamp changes. We keep only its number. */
+  follows: defineTable({ chat: v.string(), toolId: v.id("tools") })
+    .index("by_tool", ["toolId"])
+    .index("by_chat", ["chat"]),
+
   /** "This is wrong", sent from a tool's page. Never shown to other visitors. */
   reports: defineTable({
     toolId: v.id("tools"),

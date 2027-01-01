@@ -3,11 +3,12 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { OUR_ASKS, renewedAt } from "./lib/allowance";
+import { tellFollowers } from "./follows";
 import { CATALOG, TERMS_READ_AT } from "./lib/catalog";
 import { settle } from "./lib/judge";
 import type { Verdict } from "./lib/stamps";
 import { openRace, sendOff } from "./races";
-import { latestWaiting, standing } from "./receipts";
+import { latestWaiting, sameStamp, standing } from "./receipts";
 import { movesFor } from "./routes";
 import { outcome } from "./schema";
 
@@ -21,7 +22,7 @@ const REPEATABLE = new Set(["FREE", "FREE_BUT", "WALL"]);
 
 /** Every tool that may be visited: listed, and not hidden. */
 export const openTools = async (ctx: MutationCtx) =>
-  (await ctx.db.query("tools").take(200)).filter(({ hidden }) => !hidden);
+  (await ctx.db.query("tools").take(400)).filter(({ hidden }) => !hidden);
 
 /** Checks every rule for visiting a tool, then opens a new run. */
 export const begin = internalMutation({
@@ -170,7 +171,8 @@ async function decide(ctx: MutationCtx, toolId: Id<"tools">) {
   if (!first?.outcome || !second?.outcome) return null;
 
   const verdict = settle(first.outcome.verdict, second.outcome.verdict);
-  await ctx.db.insert("verdicts", {
+  const before = await lastStamp(ctx, toolId);
+  const verdictId = await ctx.db.insert("verdicts", {
     toolId,
     ...verdict,
     runIds: [first._id, second._id],
@@ -181,8 +183,34 @@ async function decide(ctx: MutationCtx, toolId: Id<"tools">) {
     decidedAt: Date.now(),
   });
   const tool = await ctx.db.get("tools", toolId);
-  if (tool) await openRace(ctx, tool.jobId);
+  if (tool) {
+    await openRace(ctx, tool.jobId);
+    await spread(ctx, tool, before, verdictId);
+  }
   return verdict.stamp;
+}
+
+/** The newest public stamp that really says something about the tool. */
+async function lastStamp(ctx: MutationCtx, toolId: Id<"tools">) {
+  const published = await ctx.db
+    .query("verdicts")
+    .withIndex("by_tool_and_published", (q) => q.eq("toolId", toolId).eq("published", true))
+    .order("desc")
+    .take(50);
+  return published.find(({ stamp }) => !SAYS_NOTHING.includes(stamp)) ?? null;
+}
+const SAYS_NOTHING = ["COULDNT_TELL", "NO_ROBOTS"];
+
+/** Followers hear about a real change, once it is public. */
+async function spread(
+  ctx: MutationCtx,
+  tool: Doc<"tools">,
+  before: Doc<"verdicts"> | null,
+  verdictId: Id<"verdicts">,
+) {
+  const now = await ctx.db.get("verdicts", verdictId);
+  if (!before || !now?.published || SAYS_NOTHING.includes(now.stamp)) return;
+  if (!sameStamp(before, now)) await tellFollowers(ctx, tool, before, now);
 }
 
 /** While a real stamp is less than a week old, our own bad day does not replace it. */
@@ -219,7 +247,7 @@ async function approvedBefore(
 export const waiting = internalQuery({
   args: {},
   handler: async (ctx) => {
-    const tools = await ctx.db.query("tools").take(200);
+    const tools = await ctx.db.query("tools").take(400);
     const found = await Promise.all(
       tools.map(async (tool) => {
         const verdict = await latestWaiting(ctx, tool._id);
@@ -236,7 +264,7 @@ export const morning = internalQuery({
   args: {},
   handler: async (ctx) => {
     const since = Date.now() - DAY;
-    const tools = await ctx.db.query("tools").take(200);
+    const tools = await ctx.db.query("tools").take(400);
     const nameOf = (id: Id<"tools">) => tools.find((tool) => tool._id === id)?.slug ?? "gone";
     const runs = await ctx.db
       .query("runs")
@@ -287,9 +315,12 @@ export const approve = internalMutation({
   handler: async (ctx, { verdictId }) => {
     const verdict = await ctx.db.get("verdicts", verdictId);
     if (!verdict) throw new Error("No such verdict");
+    const before = await lastStamp(ctx, verdict.toolId);
     await ctx.db.patch("verdicts", verdictId, { published: true });
     const tool = await ctx.db.get("tools", verdict.toolId);
-    if (tool) await openRace(ctx, tool.jobId);
+    if (!tool) return;
+    await openRace(ctx, tool.jobId);
+    await spread(ctx, tool, before, verdictId);
   },
 });
 
@@ -310,7 +341,7 @@ export const daily = internalMutation({
   handler: async (ctx) => {
     if (process.env.DAILY_RUNS !== "on") return;
     let wait = 0;
-    for (const job of await ctx.db.query("jobs").take(20)) wait = await sendOff(ctx, job, wait);
+    for (const job of await ctx.db.query("jobs").take(40)) wait = await sendOff(ctx, job, wait);
   },
 });
 
@@ -320,7 +351,7 @@ export const syncCatalog = internalMutation({
   handler: async (ctx) => {
     // A tool that left the list must not be run or shown again.
     const listed = new Set(CATALOG.flatMap(({ tools }) => tools.map((tool) => tool.slug)));
-    for (const tool of await ctx.db.query("tools").take(200)) {
+    for (const tool of await ctx.db.query("tools").take(400)) {
       if (!listed.has(tool.slug)) await ctx.db.patch("tools", tool._id, { hidden: true });
     }
     for (const { tools, ...job } of CATALOG) {

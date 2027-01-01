@@ -13,7 +13,8 @@ export type Answer = Question & { title: string | null; receipts: Told[] };
 
 export const HELP =
   "Send me the name or link of a “free” tool and I’ll tell you what it really asks for. " +
-  "Or tell me the job, like “turn a Word file into a PDF”. A voice message works too.";
+  "Or tell me the job, like “turn a Word file into a PDF”. A voice message works too. " +
+  "Send /follow and a name, and I’ll write to you when its stamp changes.";
 
 const day = (time: number) =>
   new Date(time).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
