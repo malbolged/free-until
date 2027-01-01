@@ -233,3 +233,9 @@ part. Another adds up all receipts. There is a race of the day with a card to se
 with ten of the robot's photos. The page opens without a connection, and says so. All ways the
 seven-day clock can end are tested before it does (`src/How.tsx`, `convex/lib/numbers.ts`,
 `src/days.ts`, `src/Guess.tsx`, `public/sw.js`, `src/kept.ts`).
+
+### 2027-01-01 - 57c6ac4
+We asked the question box a hundred questions the way people type them. It missed twenty, now
+it misses none (`tests/lib/questions.test.ts`). Every page we test stays readable with text
+twice as big. Makers can read how to keep our robot out, and `/api/health` says when a robot
+last went out.
