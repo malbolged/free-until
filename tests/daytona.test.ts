@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { check, type Expected, READER } from "../convex/daytona";
+import { check, type Expected } from "../convex/lib/check";
 import { PHOTO, samplePhoto } from "../convex/lib/photo";
+import { READER } from "../convex/lib/reader";
 
 const results = (checks: ReturnType<typeof check>) =>
   Object.fromEntries(checks.map((c) => [c.id, c.result]));

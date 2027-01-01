@@ -2,7 +2,7 @@ import { register } from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { describe, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
-import { check } from "../convex/daytona";
+import { check } from "../convex/lib/check";
 import type { Stamp } from "../convex/lib/stamps";
 import schema from "../convex/schema";
 

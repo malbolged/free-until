@@ -1,5 +1,5 @@
 "use node";
-import type { Expected } from "../daytona";
+import type { Expected } from "./check";
 import { heavyPhoto, PHOTO, samplePhoto, SMALL_PHOTO, smallPhoto } from "./photo";
 import {
   letterPdf,

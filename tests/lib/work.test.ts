@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { check, makersLine } from "../../convex/daytona";
+import { check, makersLine } from "../../convex/lib/check";
 import { CATALOG } from "../../convex/lib/catalog";
 import { understand } from "../../convex/lib/ask";
 import { PHOTO, SMALL_PHOTO } from "../../convex/lib/photo";
