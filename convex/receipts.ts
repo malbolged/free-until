@@ -56,7 +56,6 @@ export const tool = query({
     return {
       receipt,
       job: { slug: job.slug, title: job.title },
-      reply: await shownReply(ctx, tool),
       terms: cleared && { url: cleared.termsUrl, readAt: cleared.checkedAt },
       history: spells(
         published.map(({ stamp, step, decidedAt }) => ({ stamp, step, at: decidedAt })),
@@ -110,7 +109,8 @@ export async function printReceipt(ctx: QueryCtx, tool: Doc<"tools">, verdict: D
   const run = await runBehind(ctx, verdict);
   if (!run?.outcome) return null;
   const { stamp, step, rule, because } = verdict;
-  return await printRun(ctx, tool, run, { stamp, step, rule, because });
+  const receipt = await printRun(ctx, tool, run, { stamp, step, rule, because });
+  return { ...receipt, reply: await shownReply(ctx, tool) };
 }
 
 /** A receipt for one run. It has no verdict while the run is still going. */
@@ -134,6 +134,8 @@ export async function printRun<V>(ctx: QueryCtx, tool: Doc<"tools">, run: Doc<"r
     says: claim && { quote: claim.quote, url: claim.url, readAt: claim.readAt },
     trackers: await trackersOf(ctx, tool),
     ranAt: run.startedAt,
+    /** It followed the steps that worked before, and nobody had to find the way again. */
+    repeat: run.repeat ?? false,
     seconds: Math.round((ended - run.startedAt) / 1000),
     verdict,
     picture:

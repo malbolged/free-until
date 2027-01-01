@@ -32,6 +32,9 @@ test("a promise stands next to what happened", async ({ page }) => {
   await expect(promises.getByRole("article")).toHaveCount(1);
   await expect(promises.getByRole("article")).toContainText("100% free");
   await expect(promises.getByRole("article")).toContainText("Create an account to download");
+  await expect(promises.getByRole("article")).toContainText("From the people who make Wall Cut");
+  await promises.getByText("See the moment").click();
+  await expect(promises.getByRole("img", { name: "Pressed “Download”" })).toBeVisible();
   await promises.getByRole("link", { name: "Wall Cut" }).click();
   await expect(page).toHaveURL(/tool\/wall-cut/);
 });
@@ -43,6 +46,21 @@ test("a receipt lists who else the page called", async ({ page }) => {
   await expect(page.locator("main")).toContainText("1 press");
   await page.goto("/tool/clean-cut");
   await expect(page.locator("main")).toContainText("No tracking company we know was called");
+});
+
+test("a copied link shows the right picture when it is posted", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/job/cutout");
+  await page.getByRole("button", { name: "Copy the link" }).click();
+  await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+    /\/share\/job\/cutout\.html$/,
+  );
+});
+
+test("a receipt says when it repeats the last one", async ({ page }) => {
+  await page.goto("/tool/clean-cut");
+  await expect(page.locator("main")).toContainText("Same steps as our last check");
 });
 
 test("results can be put in another order", async ({ page }) => {

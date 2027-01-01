@@ -3,7 +3,8 @@ import { ConvexError } from "convex/values";
 import { type FormEvent, useEffect, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { wayThrough } from "../convex/lib/receipt";
-import { Receipt } from "./Receipt";
+import { CopyLink } from "./CopyLink";
+import { Receipt, Reply } from "./Receipt";
 import { Robot } from "./Robot";
 import { Shell } from "./Shell";
 import { play } from "./sound";
@@ -13,7 +14,6 @@ import { between, day, stampText } from "./words";
 export function Tool({ slug }: { slug: string }) {
   const found = useQuery(api.receipts.tool, { slug });
   const [step, setStep] = useState(0);
-  const [copied, setCopied] = useState(false);
   const name = found?.receipt.name;
   useEffect(() => {
     if (name) document.title = `Is ${name} really free?`;
@@ -39,15 +39,11 @@ export function Tool({ slug }: { slug: string }) {
     );
   }
 
-  const { receipt, job, terms, history, reply } = found;
+  const { receipt, job, terms, history } = found;
+  const { reply } = receipt;
   const photos = receipt.lines.filter((line) => line.screenshot);
   const photo = photos[Math.min(step, photos.length - 1)];
   const way = wayThrough(receipt.verdict.stamp, receipt.lines);
-  const copy = async () => {
-    await navigator.clipboard.writeText(location.href);
-    play("press");
-    setCopied(true);
-  };
 
   return (
     <Shell>
@@ -111,21 +107,12 @@ export function Tool({ slug }: { slug: string }) {
           </div>
           <div className="printing">
             <Receipt receipt={receipt} heading="h2" />
-            {reply && (
-              <figure className="reply">
-                <blockquote>{reply.text}</blockquote>
-                <figcaption>
-                  From the people who make {receipt.name}, {day(reply.at)}
-                </figcaption>
-              </figure>
-            )}
+            {reply && <Reply name={receipt.name} reply={reply} />}
             <p className="controls no-print">
               <button type="button" className="plain" onClick={() => window.print()}>
                 Print it
               </button>
-              <button type="button" className="plain" onClick={() => void copy()}>
-                {copied ? "Link copied" : "Copy the link"}
-              </button>
+              <CopyLink path={`/tool/${slug}`} />
             </p>
           </div>
         </section>

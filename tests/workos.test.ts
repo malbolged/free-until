@@ -62,12 +62,12 @@ describe("the people who make a tool", () => {
     const page = () => t.query(api.receipts.tool, { slug: "goqr" });
     await maker.action(api.workos.prove, {});
     await maker.mutation(api.workos.reply, { slug: "goqr", text: TEXT });
-    expect((await page())?.reply).toBeNull();
+    expect((await page())?.receipt.reply).toBeNull();
 
     const [waiting] = await t.query(internal.workos.waiting, {});
     if (!waiting) throw new Error("Nothing is waiting");
     await t.mutation(internal.workos.settle, { replyId: waiting._id, state: "shown" });
-    expect((await page())?.reply).toMatchObject({ text: TEXT });
+    expect((await page())?.receipt.reply).toMatchObject({ text: TEXT });
     expect((await maker.query(api.workos.mine, {}))?.tools[0]?.reply?.state).toBe("shown");
   });
 });

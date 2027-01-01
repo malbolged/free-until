@@ -58,12 +58,23 @@ export function Trackers({ trackers }: Pick<Printed, "trackers">) {
   );
 }
 
+export function Reply({ name, reply }: { name: string; reply: { text: string; at: number } }) {
+  return (
+    <figure className="reply">
+      <blockquote>{reply.text}</blockquote>
+      <figcaption>
+        From the people who make {name}, {day(reply.at)}
+      </figcaption>
+    </figure>
+  );
+}
+
 /** The long receipt, with every step. Without a verdict it is still printing. */
 export function Receipt({
   receipt,
   heading: Heading = "h3",
 }: {
-  receipt: Omit<Printed, "verdict"> & { verdict: Verdict | null };
+  receipt: Omit<Printed, "verdict" | "reply"> & { verdict: Verdict | null };
   heading?: "h2" | "h3";
 }) {
   const { name, url, ranAt, seconds, verdict, checks, picture, says, lines } = receipt;
@@ -111,6 +122,9 @@ export function Receipt({
           </p>
           <Stamp verdict={verdict} />
           <p className="because">{verdict.because}</p>
+          {receipt.repeat && (
+            <p className="because">Same steps as our last check, and the same ending.</p>
+          )}
           <Trackers trackers={receipt.trackers} />
         </>
       )}

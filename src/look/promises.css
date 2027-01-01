@@ -15,6 +15,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
   gap: 2rem 2.5rem;
+  align-items: start;
   margin-top: 2.25rem;
 }
 
@@ -110,4 +111,15 @@
     translate: var(--from) 0;
     rotate: 0deg;
   }
+}
+
+.moment,
+.pair .reply {
+  grid-column: 1 / -1;
+}
+
+.moment img {
+  width: 100%;
+  margin-top: 0.75rem;
+  border: 3px solid var(--black);
 }

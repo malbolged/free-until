@@ -40,6 +40,8 @@ function receipt(slug: string, name: string, verdict: Verdict): Printed {
     says: { quote: "100% free", url: `https://${slug}.example/`, readAt: DAY },
     trackers: { names: slug === "wall-cut" ? ["Google", "Meta"] : [], at: DAY },
     ranAt: DAY,
+    repeat: slug === "clean-cut",
+    reply: slug === "wall-cut" ? { text: "We are working on it.", at: DAY } : null,
     seconds: 20,
     verdict,
     picture: null,
@@ -99,7 +101,6 @@ const ANSWERS: Record<string, (args: Record<string, string>) => unknown> = {
       ? {
           receipt: found,
           job: { slug: job.slug, title: job.title },
-          reply: null,
           terms: { url: "https://example.com/terms", readAt: DAY },
           history: [
             {
