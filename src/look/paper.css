@@ -243,6 +243,11 @@ summary {
   margin-top: 1.25rem;
 }
 
+.order > p {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .order select {
   padding: 0.5rem 0.75rem;
   border: 3px solid var(--black);
