@@ -15,6 +15,7 @@ import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { Accuracy } from "./Accuracy";
 import { App } from "./App";
+import { Helper } from "./Helper";
 import { Invite } from "./Invite";
 import { Job } from "./Job";
 import { Tool } from "./Tool";
@@ -32,6 +33,8 @@ createRoot(root).render(
   <StrictMode>
     {path === "/invite" ? (
       <Invite />
+    ) : path === "/helper" ? (
+      <Helper />
     ) : (
       <ConvexProvider client={convex}>
         {path === "/accuracy" ? (

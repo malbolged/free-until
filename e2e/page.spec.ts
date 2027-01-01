@@ -195,6 +195,7 @@ for (const path of [
   "/job/cutout",
   "/job/unknown",
   "/accuracy",
+  "/helper",
   "/invite",
 ]) {
   test(`${path} fits the screen and can be read by everyone`, async ({ page }) => {

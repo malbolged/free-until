@@ -1,7 +1,10 @@
+import { readdirSync, readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { CATALOG } from "./convex/lib/catalog";
+import { manifest } from "./convex/lib/helper";
 import { sharePages } from "./convex/lib/sharing";
+import { zip } from "./convex/lib/zip";
 
 const SITE = "https://giant-snake-344.convex.site";
 
@@ -12,6 +15,7 @@ const sitemap = (): Plugin => ({
     const paths = [
       "/",
       "/accuracy",
+      "/helper",
       ...CATALOG.flatMap(({ slug, tools }) => [
         `/job/${slug}`,
         ...tools.map((tool) => `/tool/${tool.slug}`),
@@ -34,4 +38,17 @@ const shares = (): Plugin => ({
   },
 });
 
-export default defineConfig({ plugins: [react(), sitemap(), shares()] });
+/** Packs the browser helper, so people can download it from our own site. */
+const helper = (): Plugin => ({
+  name: "helper",
+  generateBundle() {
+    const files = Object.fromEntries(
+      readdirSync("helper").map((name) => [name, readFileSync(`helper/${name}`)]),
+    );
+    const about = Buffer.from(JSON.stringify(manifest(CATALOG, "1.0.0"), null, 2));
+    const source = zip({ "manifest.json": about, ...files });
+    this.emitFile({ type: "asset", fileName: "free-until-helper.zip", source });
+  },
+});
+
+export default defineConfig({ plugins: [react(), sitemap(), shares(), helper()] });
