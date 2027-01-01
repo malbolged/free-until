@@ -68,38 +68,6 @@ export type View = {
   history: string[];
 };
 
-function describe({ job, values, url, text, controls, history }: View): string {
-  const shown = controls
-    // Pages often have a second "Download" button behind the open dialog. Nobody can press that one.
-    .filter((c) => !c.covered || c.type !== "")
-    // Skip off-screen links and boxes, except the ones that lead to the file.
-    .filter(
-      (c) =>
-        c.onScreen ||
-        /^(button|input|textarea|select|label)$/.test(c.tag) ||
-        /download|save|export|result/i.test(c.label),
-    )
-    .slice(0, 110);
-  return [
-    `Job: ${job}`,
-    `Values you may type: ${
-      Object.entries(values)
-        .map(([k, v]) => `${k} = ${v}`)
-        .join("; ") || "none"
-    }`,
-    `Not typed yet: ${leftOver(values, history).join(", ") || "nothing"}`,
-    `Moves so far:\n${history.map((h, i) => `${i + 1}. ${h}`).join("\n") || "none"}`,
-    `<page url="${url}">`,
-    text.slice(0, 2500),
-    "Controls:",
-    ...shown.map(
-      (c) =>
-        `[${c.index}] ${c.tag}${c.type ? `:${c.type}` : ""} "${c.label}"${c.hints ? ` (${c.hints.slice(0, 50)})` : ""}${c.holds ? ` now holds "${c.holds}"` : ""}${c.onScreen ? "" : " off-screen"}`,
-    ),
-    "</page>",
-  ].join("\n");
-}
-
 /** Asks for the next move. The caller must still pass it through the gate. */
 export async function nextMove(
   view: View,
@@ -134,6 +102,39 @@ export async function nextMove(
     () => inTurn(() => ask(order, PATIENCE_MS), TURN_MS),
     spare && process.env.OPENROUTER_API_KEY ? () => ask(SPARES, SPARE_PATIENCE_MS) : null,
   );
+}
+
+/** The page, in words the agent can read. */
+function describe({ job, values, url, text, controls, history }: View): string {
+  const shown = controls
+    // Pages often have a second "Download" button behind the open dialog. Nobody can press that one.
+    .filter((c) => !c.covered || c.type !== "")
+    // Skip off-screen links and boxes, except the ones that lead to the file.
+    .filter(
+      (c) =>
+        c.onScreen ||
+        /^(button|input|textarea|select|label)$/.test(c.tag) ||
+        /download|save|export|result/i.test(c.label),
+    )
+    .slice(0, 110);
+  return [
+    `Job: ${job}`,
+    `Values you may type: ${
+      Object.entries(values)
+        .map(([k, v]) => `${k} = ${v}`)
+        .join("; ") || "none"
+    }`,
+    `Not typed yet: ${leftOver(values, history).join(", ") || "nothing"}`,
+    `Moves so far:\n${history.map((h, i) => `${i + 1}. ${h}`).join("\n") || "none"}`,
+    `<page url="${url}">`,
+    text.slice(0, 2500),
+    "Controls:",
+    ...shown.map(
+      (c) =>
+        `[${c.index}] ${c.tag}${c.type ? `:${c.type}` : ""} "${c.label}"${c.hints ? ` (${c.hints.slice(0, 50)})` : ""}${c.holds ? ` now holds "${c.holds}"` : ""}${c.onScreen ? "" : " off-screen"}`,
+    ),
+    "</page>",
+  ].join("\n");
 }
 
 /**
