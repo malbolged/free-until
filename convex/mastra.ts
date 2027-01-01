@@ -2,7 +2,7 @@
 import { Agent } from "@mastra/core/agent";
 import { z } from "zod";
 import { firstAnswer, inTurn } from "./lib/first";
-import type { Listed } from "./lib/page";
+import { leftOver, type Listed } from "./lib/page";
 import { span } from "./sentry";
 
 /** Free-tier models, cheapest first. When one is out of requests we move to the next. */
@@ -38,7 +38,8 @@ How to behave:
 - Do not press cookie "accept" buttons. Reject or close them, and only if they are in the way.
 - A field that already holds the right value is done. Move on to the next thing.
 - Once the page took the file, never upload it again. Press the button that starts the work.
-- Do not repeat a move that changed nothing.`;
+- Give every listed value a place before you download, if the page has one for it.
+- Do not repeat a move that changed nothing. Look for a message about a missing field first.`;
 
 const Move = z.object({
   move: z.enum(["upload", "type", "click", "wait", "blocked"]),
@@ -77,6 +78,7 @@ function describe({ job, values, url, text, controls, history }: View): string {
         .map(([k, v]) => `${k} = ${v}`)
         .join("; ") || "none"
     }`,
+    `Not typed yet: ${leftOver(values, history).join(", ") || "nothing"}`,
     `Moves so far:\n${history.map((h, i) => `${i + 1}. ${h}`).join("\n") || "none"}`,
     `<page url="${url}">`,
     text.slice(0, 2500),

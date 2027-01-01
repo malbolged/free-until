@@ -1,7 +1,7 @@
 import { type Browser, chromium } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { bringIntoView, closePopup } from "../../convex/anchor";
-import { listControls, looks, withoutHiddenFields } from "../../convex/lib/page";
+import { leftOver, listControls, looks, withoutHiddenFields } from "../../convex/lib/page";
 
 let browser: Browser;
 beforeAll(async () => {
@@ -153,4 +153,10 @@ describe("a file the page did not notice", () => {
       looks(before),
     );
   });
+});
+
+test("knows which values still have to be typed", () => {
+  const values = { name: "Robin", skill: "Baking", title: "Baker" };
+  const history = ["type “Name” = name", "type “Skill” = skill (failed: gone)", "click “title”"];
+  expect(leftOver(values, history)).toEqual(["skill", "title"]);
 });

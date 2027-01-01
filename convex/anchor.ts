@@ -388,8 +388,10 @@ async function attempt(
         continue;
       }
       if (move.move === "wait") {
+        // Slow work needs longer and longer looks, or the waiting alone uses up all our moves.
+        const waits = history.length - history.findLastIndex((did) => did !== "waited");
         note("waited");
-        await page.waitForTimeout(5000);
+        await page.waitForTimeout(Math.min(waits, 4) * 5000);
         continue;
       }
 
@@ -442,9 +444,10 @@ async function attempt(
         await page.waitForTimeout(3000).catch(() => undefined);
         // Some pages ignore a file put straight into a hidden field. Then we press their button.
         const gave = move.move === "upload" && type === "file";
-        if (gave && looks(seen) === looks(await read(page))) {
+        const same = move.move !== "type" && looks(seen) === looks(await read(page));
+        if (same) history.push(`${history.pop()} ${UNCHANGED}`);
+        if (gave && same) {
           deaf = true;
-          history.push(`${history.pop()} (the page did not change)`);
         } else {
           if (gave) history.push(`${history.pop()} (the page took the file)`);
           taken.push({ move: move.move, tag, type, label, value: typed ? value : null });
@@ -546,9 +549,11 @@ export async function closePopup(
   return true;
 }
 
+const UNCHANGED = "(the page did not change)";
+
 /** True when the last three moves were the same, or kept waiting. */
 function circling(history: string[]): boolean {
-  const last = history.slice(-3).map((did) => did.replace(/ \(failed.*/, ""));
+  const last = history.slice(-3).map((did) => did.replace(/ \((failed|the page did).*/, ""));
   return last.length === 3 && new Set(last).size === 1;
 }
 
@@ -581,8 +586,15 @@ async function perform(
   file: SampleFile | null,
 ) {
   const handle = await at.frame.evaluateHandle(
-    (index) => (window as unknown as { __freeUntil: Element[] }).__freeUntil[index],
-    at.index,
+    ({ index, typing }) => {
+      const found = (window as unknown as { __freeUntil: Element[] }).__freeUntil[index];
+      // Nobody can type into a label, but it stands for a field.
+      const field = "input, textarea, [contenteditable=true]";
+      return typing && found instanceof HTMLLabelElement
+        ? (found.control ?? found.querySelector(field) ?? found)
+        : found;
+    },
+    { index: at.index, typing: action.kind === "type" },
   );
   const element = handle.asElement();
   if (!element) throw new Error("The control is gone");

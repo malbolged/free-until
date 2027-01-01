@@ -121,3 +121,9 @@ export function withoutHiddenFields(controls: Listed[]): Listed[] {
   );
   return button ? controls.filter(({ type }) => type !== "file") : controls;
 }
+
+/** Names of the values that no move has typed yet. */
+export const leftOver = (values: Record<string, string>, history: string[]): string[] =>
+  Object.keys(values).filter(
+    (name) => !history.some((did) => did.endsWith(` = ${name}`) && did.startsWith("type ")),
+  );
