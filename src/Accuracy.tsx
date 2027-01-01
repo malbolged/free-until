@@ -62,6 +62,11 @@ export function Accuracy() {
       <header className="page">
         <h1>How often are we wrong?</h1>
         <p className="lead">
+          {report && looked.length > 0 && (
+            <strong>
+              We looked at {looked.length} stamps a second time, and {agreed} were right.{" "}
+            </strong>
+          )}
           A stamp can hurt a good tool, so here is our own receipt. The numbers are counted from the
           runs behind this site. Visitors&rsquo; private runs are left out.
         </p>
