@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { compare } from "../convex/lib/promise";
 import { questionsAbout } from "../convex/lib/questions";
+import { CopyLink } from "./CopyLink";
 import { sorted } from "./order";
 import { Races } from "./Race";
 import { Robot } from "./Robot";
@@ -57,6 +58,9 @@ export function Job({ slug }: { slug: string }) {
               {held} of {total} tools that promise something about being free kept their word.
             </p>
           )}
+          <p className="controls no-print">
+            <CopyLink path={`/job/${slug}`} />
+          </p>
         </section>
         <section className="band results" aria-labelledby="receipts">
           <h2 id="receipts">The receipts</h2>

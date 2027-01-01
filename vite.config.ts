@@ -1,6 +1,7 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { CATALOG } from "./convex/lib/catalog";
+import { sharePages } from "./convex/lib/sharing";
 
 const SITE = "https://giant-snake-344.convex.site";
 
@@ -25,4 +26,12 @@ const sitemap = (): Plugin => ({
   },
 });
 
-export default defineConfig({ plugins: [react(), sitemap()] });
+/** Small pages that give every job and tool its own preview when a link is posted. */
+const shares = (): Plugin => ({
+  name: "shares",
+  generateBundle() {
+    for (const page of sharePages(CATALOG, SITE)) this.emitFile({ type: "asset", ...page });
+  },
+});
+
+export default defineConfig({ plugins: [react(), sitemap(), shares()] });
