@@ -59,7 +59,7 @@ export function Races({
       ))}
     </div>
   );
-  if (!other) return <Fetched key={race.job} job={race.job} voter={voter} picker={picker} />;
+  if (!other) return <OneRace key={race.job} job={race.job} voter={voter} picker={picker} />;
   return (
     <section className="band race" id="race" aria-labelledby="race-title">
       {picker}
@@ -81,7 +81,7 @@ export function Races({
 }
 
 /** A race is only fetched once someone picks its job, because all of them together are heavy. */
-function Fetched({ job, voter, picker }: { job: string; voter: string; picker: ReactNode }) {
+export function OneRace({ job, voter, picker }: { job: string; voter: string; picker: ReactNode }) {
   const race = useQuery(api.races.latest, { job, voter });
   if (race) return <Race key={race.id} race={race} voter={voter} picker={picker} />;
   return (

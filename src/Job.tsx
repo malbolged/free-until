@@ -4,6 +4,7 @@ import { api } from "../convex/_generated/api";
 import { compare } from "../convex/lib/promise";
 import { questionsAbout } from "../convex/lib/questions";
 import { CopyLink } from "./CopyLink";
+import { EmbedCode } from "./Embed";
 import { sorted } from "./order";
 import { Races } from "./Race";
 import { Robot } from "./Robot";
@@ -86,6 +87,7 @@ export function Job({ slug }: { slug: string }) {
         </section>
         <Races races={races.filter((race) => race.job === slug)} board={[job]} voter={voter} />
         <TryIt visitor={voter} first={slug} />
+        {races.some((race) => race.job === slug) && <EmbedCode job={slug} title={job.title} />}
       </main>
     </Shell>
   );

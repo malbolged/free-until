@@ -81,6 +81,16 @@ test("two tools for one job can be put side by side", async ({ page }) => {
   await expect(page.locator(".receipt")).toHaveCount(2);
 });
 
+test("a race works inside someone else's article", async ({ page }) => {
+  await page.goto("/job/cutout");
+  const code = await page.locator(".snippet").innerText();
+  await page.setContent(`<h1>An article</h1>${code}`);
+  const frame = page.frameLocator("iframe");
+  await frame.getByRole("button", { name: "Watch without betting" }).click();
+  await frame.getByRole("button", { name: "Skip to the stamps" }).click();
+  await expect(frame.locator(".ticket")).toHaveCount(3);
+});
+
 test("people can ask us to try a tool", async ({ page }) => {
   await page.goto("/suggest?site=nonsense");
   await page.getByRole("button", { name: "Send it" }).click();
@@ -237,6 +247,7 @@ for (const path of [
   "/accuracy",
   "/helper",
   "/suggest",
+  "/embed/cutout",
   "/vs/clean-cut/wall-cut",
   "/vs/clean-cut/plain-qr",
   "/invite",

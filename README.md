@@ -83,6 +83,8 @@ Every public stamp is at [`/api/stamps.json`](https://giant-snake-344.convex.sit
 
 **In your browser:** [the helper](https://giant-snake-344.convex.site/helper) shows a tool's stamp next to the address bar. It only wakes up on the pages we tested, and it fetches the whole list once a day, so we never learn where you are (`helper/`, `convex/lib/helper.ts`).
 
+**In an article:** `/embed/<job>` is a race made for a frame. Every job page with a race has the code to copy (`src/Embed.tsx`).
+
 **On a tool's own site:** `/api/badge/<tool>.svg` is a small picture that always shows today's stamp. Makers find the code to copy at [/maker](https://giant-snake-344.convex.site/maker).
 
 ## Every morning

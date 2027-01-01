@@ -15,6 +15,7 @@ import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { Accuracy } from "./Accuracy";
 import { App } from "./App";
+import { Embed } from "./Embed";
 import { Helper } from "./Helper";
 import { Invite } from "./Invite";
 import { Job } from "./Job";
@@ -47,6 +48,8 @@ createRoot(root).render(
           </Suspense>
         ) : path === "/suggest" ? (
           <Suggest />
+        ) : path.startsWith("/embed/") ? (
+          <Embed job={path.slice("/embed/".length)} />
         ) : path.startsWith("/vs/") ? (
           <Versus pair={path.slice("/vs/".length)} />
         ) : path.startsWith("/tool/") ? (
