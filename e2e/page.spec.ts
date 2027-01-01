@@ -122,6 +122,23 @@ test("ten photos can be guessed, and every miss is explained", async ({ page }) 
   await expect(page.getByRole("heading", { name: `1 of ${photos}:` })).toBeVisible();
 });
 
+for (const [ending, says] of [
+  ["waiting", "Time is up. Checking."],
+  ["stopped", "It stopped"],
+  ["outlived", "Still working after"],
+] as const) {
+  test(`the seven-day clock can end as "${ending}"`, async ({ page }) => {
+    await page.goto(`/?clock=${ending}`);
+    const clock = page.locator("#clock");
+    await expect(clock).toContainText(says);
+    await expect(clock.getByRole("timer")).toHaveCount(0);
+    // The link is only shown once a scan can't spoil the test any more.
+    await expect(clock.getByRole("link", { name: "https://code.example/abc" })).toHaveCount(
+      ending === "waiting" ? 0 : 1,
+    );
+  });
+}
+
 test("the keyboard can jump straight to the content, and offline is said out loud", async ({
   page,
   context,
@@ -132,6 +149,7 @@ test("the keyboard can jump straight to the content, and offline is said out lou
   await expect(page.getByRole("link", { name: "Skip to the content" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("#content")).toBeFocused();
+  await page.waitForLoadState("networkidle");
   await context.setOffline(true);
   await expect(page.getByText("You are offline.")).toBeVisible();
   await context.setOffline(false);

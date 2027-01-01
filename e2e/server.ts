@@ -94,6 +94,18 @@ const changed = () => {
   for (const listener of listeners) listener();
 };
 
+/** A test opens the page with `?clock=stopped` to see how the seven days could end. */
+function ended(): Partial<NonNullable<FunctionReturnType<typeof api.clocks.latest>>> {
+  const ending = new URLSearchParams(location.search).get("clock");
+  const endsAt = Date.now() - 3_600_000;
+  const link = "https://code.example/abc";
+  if (ending === "waiting") return { endsAt };
+  if (ending === "outlived") return { endsAt, ending, link };
+  if (ending !== "stopped") return {};
+  const gone = { at: Date.now(), result: "elsewhere" as const };
+  return { endsAt, ending, link, checks: [gone, { at: endsAt, result: "gone" }] };
+}
+
 const ANSWERS: Record<string, (args: Record<string, string>) => unknown> = {
   "receipts:board": () => board,
   "receipts:tool": ({ slug }): FunctionReturnType<typeof api.receipts.tool> => {
@@ -158,6 +170,7 @@ const ANSWERS: Record<string, (args: Record<string, string>) => unknown> = {
     ending: "running",
     link: null,
     checks: [{ at: Date.now() - 86_400_000, result: "working" }],
+    ...ended(),
   }),
   "live:jobs": (): FunctionReturnType<typeof api.live.jobs> =>
     board.map(({ slug, title, receipts }) => ({
