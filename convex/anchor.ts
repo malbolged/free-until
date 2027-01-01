@@ -85,6 +85,7 @@ async function startBrowser(settings = {}): Promise<{ id: string; browser: Brows
 
 type Trace = { step: number; did: string; url: string; model?: string };
 /** `link` is a short-lived address of the same file, when Anchor gave us one. */
+type Files = ReturnType<(typeof SAMPLES)[SampleFile]>;
 type Downloaded = { name: string; content: Buffer; link?: string };
 
 /**
@@ -297,6 +298,9 @@ async function attempt(
     let following = route.length > 0;
     /** File fields that took our file without the page noticing. The visible button is next. */
     let deaf = false;
+    const samples: Files = file ? SAMPLES[file]() : [];
+    /** How many of them the page has. */
+    let given = 0;
     for (let step = 1; ; step++) {
       const page = context.pages().at(-1) ?? first;
       if (downloads > 0) {
@@ -437,7 +441,9 @@ async function attempt(
       try {
         const place = frames[control.index];
         if (!place) throw new Error("The control is gone");
-        await perform(page, place, action, file);
+        // Some jobs need several files, and some pages take only one at a time.
+        const left = samples.slice(given);
+        const gaveFiles = await perform(page, place, action, left.length ? left : samples);
         acted++;
         const value = Object.keys(values).find((name) => values[name] === typed) ?? null;
         const { tag, type, label } = control;
@@ -449,7 +455,12 @@ async function attempt(
         if (gave && same) {
           deaf = true;
         } else {
-          if (gave) history.push(`${history.pop()} (the page took the file)`);
+          given = Math.min(samples.length, given + gaveFiles);
+          if (gaveFiles && samples.length > 1) {
+            history.push(`${history.pop()} (the page took ${given} of ${samples.length} files)`);
+          } else if (gave) {
+            history.push(`${history.pop()} (the page took the file)`);
+          }
           taken.push({ move: move.move, tag, type, label, value: typed ? value : null });
         }
         await print(
@@ -540,7 +551,7 @@ export async function closePopup(
   const used = { steps: 0, seconds: 0, dollars: 0 };
   if (!gate(action, { home, approvedHosts, used }).ok) return false;
   try {
-    await perform(page, place, action, null);
+    await perform(page, place, action, []);
     await page.waitForTimeout(1000);
   } catch {
     return false;
@@ -579,12 +590,13 @@ async function read(page: Page) {
   return { controls, frames, text, title: await page.title().catch(() => "") };
 }
 
+/** Does one move. Answers how many files the page was given. */
 async function perform(
   page: Page,
   at: { frame: Frame; index: number },
   action: Action,
-  file: SampleFile | null,
-) {
+  samples: Files,
+): Promise<number> {
   const handle = await at.frame.evaluateHandle(
     ({ index, typing }) => {
       const found = (window as unknown as { __freeUntil: Element[] }).__freeUntil[index];
@@ -599,24 +611,28 @@ async function perform(
   const element = handle.asElement();
   if (!element) throw new Error("The control is gone");
 
-  const sample = SAMPLES[file ?? "pdf"]();
-
   if (action.kind === "type") {
     // Clear the field, then press real keys. Some pages only react to those.
     await element.fill("", { timeout: 8000 });
     await element.focus();
     await page.keyboard.type(action.text, { delay: 15 });
   } else if (action.kind === "upload" && action.control.type === "file") {
-    await element.setInputFiles(sample);
+    const many = await element.evaluate((field) => (field as HTMLInputElement).multiple);
+    const giving = many ? samples : samples.slice(0, 1);
+    await element.setInputFiles(giving);
+    return giving.length;
   } else if (action.kind === "upload") {
     const [chooser] = await Promise.all([
       page.waitForEvent("filechooser", { timeout: 9000 }),
       element.click({ timeout: 8000 }),
     ]);
-    await chooser.setFiles(sample);
+    const giving = chooser.isMultiple() ? samples : samples.slice(0, 1);
+    await chooser.setFiles(giving);
+    return giving.length;
   } else {
     await element.click({ timeout: 8000 });
   }
+  return 0;
 }
 
 /** Fetches the finished download from Anchor. */
