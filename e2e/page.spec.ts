@@ -139,6 +139,26 @@ for (const [ending, says] of [
   });
 }
 
+test("text can be twice as big without falling off the side", async ({ page }) => {
+  for (const path of ["/", "/how", "/numbers", "/guess", "/accuracy", "/job/cutout"]) {
+    await page.goto(path);
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const over = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(over, path).toBeLessThanOrEqual(0);
+  }
+});
+
+test("an old or broken link still leads somewhere", async ({ page }) => {
+  for (const path of ["/tool/gone", "/job/gone", "/vs/gone/away", "/nothing-here", "/tool/"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible();
+    expect(await page.locator("main a, main button").count(), path).toBeGreaterThan(0);
+  }
+});
+
 test("the keyboard can jump straight to the content, and offline is said out loud", async ({
   page,
   context,
@@ -312,6 +332,7 @@ for (const path of [
   "/accuracy",
   "/helper",
   "/suggest",
+  "/access",
   "/guess",
   "/how",
   "/numbers",

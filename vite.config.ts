@@ -16,6 +16,7 @@ const sitemap = (): Plugin => ({
       "/",
       "/accuracy",
       "/helper",
+      "/access",
       "/guess",
       "/how",
       "/numbers",

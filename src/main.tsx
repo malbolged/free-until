@@ -13,6 +13,7 @@ import "./look/pages.css";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
 import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
+import { Access } from "./Access";
 import { Accuracy } from "./Accuracy";
 import { App } from "./App";
 import { Embed } from "./Embed";
@@ -44,6 +45,8 @@ createRoot(root).render(
     <Oops>
       {path === "/invite" ? (
         <Invite />
+      ) : path === "/access" ? (
+        <Access />
       ) : path === "/helper" ? (
         <Helper />
       ) : (

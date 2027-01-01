@@ -56,6 +56,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <a href="/guess">Free or not? A game</a>
           <a href="/numbers">The numbers so far</a>
           <a href="/accuracy">How often are we wrong?</a>
+          <a href="/access">Can everyone use this site?</a>
           <a href="/suggest">Suggest a tool</a>
           <a href="/maker">I make one of these tools</a>
           <a href="/helper">Put it in your browser</a>
