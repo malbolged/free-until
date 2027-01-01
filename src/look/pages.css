@@ -313,6 +313,17 @@ tbody tr:last-child > * {
   list-style: decimal;
 }
 
+.code {
+  width: fit-content;
+  max-width: 100%;
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  border: 3px solid var(--black);
+  background: var(--paper);
+  font: 400 1rem/1.5 var(--print);
+}
+
 .skip {
   position: absolute;
   z-index: 10;

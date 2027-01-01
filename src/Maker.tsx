@@ -53,6 +53,21 @@ export default function Maker({ convex }: { convex: ConvexReactClient }) {
             WorkOS handles the sign-in and checks your email. We only keep the part after the @.
           </p>
         </section>
+        <section className="band mint" aria-labelledby="out">
+          <h2 id="out">Would you rather keep our robot out?</h2>
+          <p className="prose">
+            Put these two lines in your robots.txt. We read it before every run, so the next robot
+            turns around at the door. Your receipt will then say &ldquo;No robots&rdquo;, which is
+            not a bad mark.
+          </p>
+          <pre className="code">
+            <code>{"User-agent: FreeUntilBot\nDisallow: /"}</code>
+          </pre>
+          <p className="prose">
+            Want to be left off the site altogether?{" "}
+            <a href="https://github.com/malbolged/free-until/issues">Tell us on GitHub</a>.
+          </p>
+        </section>
       </main>
     </Shell>
   );
