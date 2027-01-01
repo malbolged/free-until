@@ -16,12 +16,9 @@ const MODELS = [
   "google/gemini-3.5-flash",
 ] as const;
 
-/** Free models on OpenRouter, for when Google's allowance is used up. Only used when there is a key. */
-const SPARES = [
-  "openrouter/nvidia/nemotron-3.5-super-vl:free",
-  "openrouter/z-ai/glm-5.3:free",
-  "openrouter/google/gemma-4-31b-it:free",
-] as const;
+/** Free models on OpenRouter, for when Google's allowance is used up. Only used when there is a key.
+ * Each has a provider that does not train on what we send. */
+const SPARES = ["openrouter/z-ai/glm-5.3:free", "openrouter/google/gemma-4-31b-it:free"] as const;
 /** They share one small allowance, so a second one is only asked when the first is really slow. */
 const SPARE_PATIENCE_MS = 20_000;
 const REST_MS = 10 * 60_000;
@@ -125,6 +122,8 @@ export async function nextMove(
           const { object } = await agent.generate(describe(view), {
             structuredOutput: { schema: Move },
             modelSettings: { temperature: 0, maxRetries: 0 },
+            // OpenRouter must skip every provider that keeps or trains on what we send.
+            providerOptions: { openrouter: { provider: { data_collection: "deny" } } },
             abortSignal: AbortSignal.any([stop, AbortSignal.timeout(25_000)]),
           });
           return { move: Move.parse(object), model };
@@ -137,22 +136,29 @@ export async function nextMove(
   );
 }
 
-/** How many free requests the spare has left today. It answers with the numbers, never the key. */
+/**
+ * How many free requests the spare has left today, and which free models our privacy settings still
+ * allow. It answers with numbers and names, never the key.
+ */
 export const spareLeft = internalAction({
   args: {},
   handler: async (): Promise<unknown> => {
     const key = process.env.OPENROUTER_API_KEY;
     if (!key) return null;
-    const answer = await fetch("https://openrouter.ai/api/v1/key", {
-      headers: { authorization: `Bearer ${key}` },
-      signal: AbortSignal.timeout(12_000),
-    });
-    if (!answer.ok) throw new Error(`OpenRouter answered ${answer.status}`);
-    const { data } = (await answer.json()) as { data: Record<string, unknown> };
+    const read = async (path: string) => {
+      const answer = await fetch(`https://openrouter.ai/api/v1/${path}`, {
+        headers: { authorization: `Bearer ${key}` },
+        signal: AbortSignal.timeout(12_000),
+      });
+      if (!answer.ok) throw new Error(`OpenRouter answered ${answer.status}`);
+      return ((await answer.json()) as { data: unknown }).data;
+    };
+    const about = (await read("key")) as Record<string, unknown>;
+    const models = (await read("models/user")) as { id: string }[];
     return {
-      today: data.free_model_daily_requests,
-      spent: data.usage,
-      freeTier: data.is_free_tier,
+      today: about.free_model_daily_requests,
+      spent: about.usage,
+      allowed: models.map(({ id }) => id).filter((id) => id.endsWith(":free")),
     };
   },
 });
