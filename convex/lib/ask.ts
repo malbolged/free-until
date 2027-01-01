@@ -13,6 +13,17 @@ export type Question =
 /** Said out loud, "QR" often comes back as "Q R" or "Q.R.". The first rule that fits wins. */
 const JOBS: [job: string, says: RegExp][] = [
   ["cutout", /back ?ground|cut ?out|transparent/i],
+  ["heic-to-jpg", /\bheic\b|\bheif\b|\biphone\b.*\b(photo|picture|image)s?\b.*\bjpe?g/is],
+  ["video-to-gif", /\bgifs?\b/i],
+  [
+    "shrink-video",
+    /^(?=.*\b(videos?|films?|clips?|mp4|movies?)\b).*(shrink|compress|small|light|reduc|squash|squeez|too (big|large|heavy))/is,
+  ],
+  [
+    "merge-pdf",
+    /^(?=.*\bpdfs?\b).*\b(merg|join|combin|put together)|\b(two|several|many|multiple) pdfs?\b.*\bone\b/is,
+  ],
+  ["photos-to-pdf", /\b(photos?|pictures?|images?|jpe?gs?|pngs?|scans?)\b.*\b(in)?to\b.*\bpdf/is],
   [
     "enlarge-photo",
     /(photo|picture|image|jpe?g|png)s?\b.*(bigger|larger|enlarg|upscal|sharper)|(enlarg|upscal|sharpen)\w*\b.*(photo|picture|image)/is,

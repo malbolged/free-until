@@ -585,6 +585,196 @@ export const CATALOG: Job[] = [
       },
     ],
   },
+  {
+    slug: "merge-pdf",
+    title: "Join two PDFs",
+    task: "Join the two sample PDFs into one PDF, sample-1 first and sample-2 after it, then download the joined PDF. Never use the site’s own example files.",
+    values: {},
+    file: "two-pdfs",
+    tools: [
+      {
+        slug: "simple-image-resizer-merge",
+        name: "Simple Image Resizer",
+        startUrl: "https://www.simpleimageresizer.com/merge-pdf",
+        termsUrl: null,
+      },
+      {
+        slug: "pdf4me-merge",
+        name: "PDF4me",
+        startUrl: "https://pdf4me.com/merge-pdf/",
+        termsUrl: "https://pdf4me.com/terms-and-conditions/",
+      },
+      {
+        slug: "foxit-merge",
+        name: "Foxit",
+        startUrl: "https://www.foxit.com/merge-pdf/",
+        termsUrl: "https://www.foxit.com/product/terms-of-service/",
+      },
+      {
+        slug: "pdf-resizer-merge",
+        name: "PDF Resizer",
+        startUrl: "https://pdfresizer.com/merge",
+        termsUrl: null,
+      },
+      {
+        slug: "convertico-merge",
+        name: "Convertico",
+        startUrl: "https://convertico.com/merge-pdf/",
+        termsUrl: "https://convertico.com/terms/",
+      },
+      {
+        slug: "bigpdf-merge",
+        name: "11zon BigPDF",
+        startUrl: "https://bigpdf.11zon.com/en/merge-pdf/",
+        termsUrl: "https://policies.11zon.com/en/terms/",
+      },
+    ],
+  },
+  {
+    slug: "photos-to-pdf",
+    title: "Put photos into one PDF",
+    task: "Put the three sample photos into ONE PDF, one photo on each page, then download that PDF. Some pages make three PDFs unless you choose to merge them into one file first.",
+    values: {},
+    file: "three-photos",
+    tools: [
+      {
+        slug: "pdf-resizer-photos",
+        name: "PDF Resizer",
+        startUrl: "https://pdfresizer.com/jpg-to-pdf",
+        termsUrl: null,
+      },
+      {
+        slug: "bigpdf-photos",
+        name: "11zon BigPDF",
+        startUrl: "https://bigpdf.11zon.com/en/images-to-pdf/",
+        termsUrl: "https://policies.11zon.com/en/terms/",
+      },
+      {
+        slug: "foxit-photos",
+        name: "Foxit",
+        startUrl: "https://www.foxit.com/jpg-to-pdf/",
+        termsUrl: "https://www.foxit.com/product/terms-of-service/",
+      },
+      {
+        slug: "convertico-photos",
+        name: "Convertico",
+        startUrl: "https://convertico.com/jpg-to-pdf/",
+        termsUrl: "https://convertico.com/terms/",
+      },
+      {
+        slug: "converter-org-photos",
+        name: "Converter.org",
+        startUrl: "https://converter.org/jpg-to-pdf/",
+        termsUrl: "https://converter.org/terms-of-use/",
+      },
+    ],
+  },
+  {
+    slug: "shrink-video",
+    title: "Make a video smaller",
+    task: "Make the sample video's file smaller, then download the smaller video.",
+    values: {},
+    file: "heavy-video",
+    tools: [
+      {
+        slug: "videosmaller",
+        name: "VideoSmaller",
+        startUrl: "https://www.videosmaller.com/",
+        termsUrl: null,
+      },
+      {
+        slug: "conversion-tools-video",
+        name: "Conversion Tools",
+        startUrl: "https://conversiontools.io/convert/compress-video",
+        termsUrl: "https://conversiontools.io/terms-of-use",
+      },
+
+      {
+        slug: "biteable-video",
+        name: "Biteable",
+        startUrl: "https://biteable.com/tools/compress-video/",
+        termsUrl: "https://biteable.com/terms-of-service/",
+      },
+      {
+        slug: "wildandfree-video",
+        name: "WildandFree Tools",
+        startUrl: "https://wildandfreetools.com/video-tools/compress-video/",
+        termsUrl: "https://wildandfreetools.com/terms/",
+      },
+    ],
+  },
+  {
+    slug: "video-to-gif",
+    title: "Turn a video into a GIF",
+    task: "Turn the whole sample video into a moving GIF, then download the GIF.",
+    values: {},
+    file: "open-video",
+    tools: [
+      {
+        slug: "imgflip",
+        name: "Imgflip",
+        startUrl: "https://imgflip.com/gif-maker",
+        termsUrl: "https://imgflip.com/terms",
+      },
+      {
+        slug: "anyconv-gif",
+        name: "AnyConv",
+        startUrl: "https://anyconv.com/mp4-to-gif-converter/",
+        termsUrl: "https://anyconv.com/terms/",
+      },
+      {
+        slug: "wildandfree-gif",
+        name: "WildandFree Tools",
+        startUrl: "https://wildandfreetools.com/video-tools/video-to-gif/",
+        termsUrl: "https://wildandfreetools.com/terms/",
+      },
+      {
+        slug: "converter-org-gif",
+        name: "Converter.org",
+        startUrl: "https://converter.org/mp4-to-gif/",
+        termsUrl: "https://converter.org/terms-of-use/",
+      },
+    ],
+  },
+  {
+    slug: "heic-to-jpg",
+    title: "Turn an iPhone photo into a JPG",
+    task: "Turn the sample HEIC photo into a JPG picture of the same size, then download the JPG.",
+    values: {},
+    file: "iphone-photo",
+    tools: [
+      {
+        slug: "conversion-tools-heic",
+        name: "Conversion Tools",
+        startUrl: "https://conversiontools.io/convert/heic-to-jpg",
+        termsUrl: "https://conversiontools.io/terms-of-use",
+      },
+      {
+        slug: "pixelcut-heic",
+        name: "Pixelcut",
+        startUrl: "https://www.pixelcut.ai/image-converter/heic-to-jpg",
+        termsUrl: "https://www.pixelcut.ai/terms",
+      },
+      {
+        slug: "photiu-heic",
+        name: "Photiu",
+        startUrl: "https://photiu.ai/tools/heic-to-jpg",
+        termsUrl: "https://photiu.ai/agreement/terms-of-service",
+      },
+      {
+        slug: "11zon-heic",
+        name: "11zon",
+        startUrl: "https://bigconvert.11zon.com/en/heic-to-jpeg",
+        termsUrl: "https://policies.11zon.com/en/terms/",
+      },
+      {
+        slug: "convertico-heic",
+        name: "Convertico",
+        startUrl: "https://convertico.com/heic-to-jpg/",
+        termsUrl: "https://convertico.com/terms/",
+      },
+    ],
+  },
 ];
 
 /** Jobs show in the order of this list, whenever they were added. */
