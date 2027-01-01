@@ -12,7 +12,7 @@ export const shareLink = (path: string) => `/share${path}.html`;
  * never name a stamp, because a preview stays around long after a stamp has changed.
  */
 export function sharePages(catalog: readonly Job[], site: string) {
-  const page = (path: string, title: string, job: string) => ({
+  const page = (path: string, title: string, picture: string) => ({
     fileName: shareLink(path).slice(1),
     source: `<!doctype html>
 <html lang="en">
@@ -21,8 +21,8 @@ export function sharePages(catalog: readonly Job[], site: string) {
     <title>${safe(title)}</title>
     <link rel="canonical" href="${site}${path}" />
     <meta property="og:title" content="${safe(title)}" />
-    <meta property="og:description" content="A robot did the whole job, all the way to the download. Here is the receipt." />
-    <meta property="og:image" content="${site}/share/${job}.png" />
+    <meta property="og:description" content="A robot tried the whole job and printed a receipt." />
+    <meta property="og:image" content="${site}/share/${picture}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta http-equiv="refresh" content="0; url=${path}" />
   </head>
@@ -31,7 +31,9 @@ export function sharePages(catalog: readonly Job[], site: string) {
 `,
   });
   return catalog.flatMap(({ slug, title, tools }) => [
-    page(`/job/${slug}`, `${title}, for free?`, slug),
-    ...tools.map((tool) => page(`/tool/${tool.slug}`, `Is ${tool.name} really free?`, slug)),
+    page(`/job/${slug}`, `${title}, for free?`, `${slug}.png`),
+    ...tools.map((tool) =>
+      page(`/tool/${tool.slug}`, `Is ${tool.name} really free?`, `tool/${tool.slug}.jpg`),
+    ),
   ]);
 }
