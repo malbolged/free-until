@@ -2,6 +2,8 @@ import { useMutation, useQuery } from "convex/react";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { placeAt, raceLength, type Race as RaceData, shownAt, SPEED, trackLength } from "./replay";
+import { raceOfTheDay } from "./days";
+import { Daily } from "./Daily";
 import type { Board } from "./Results";
 import { type Mood, Robot } from "./Robot";
 import { play as playSound } from "./sound";
@@ -32,10 +34,12 @@ export function Races({
   voter: string;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const [now] = useState(Date.now);
   const raced = new Set(races.map(({ job }) => job));
   const others = board.filter(({ slug, receipts }) => receipts.length > 0 && !raced.has(slug));
   const other = others.find(({ slug }) => slug === picked);
-  const race = races.find(({ job }) => job === picked) ?? races[0];
+  const today = raceOfTheDay([...raced], now);
+  const race = races.find(({ job }) => job === (picked ?? today)) ?? races[0];
   if (!race) return null;
   const jobs = [
     ...races.map(({ job, title }) => ({ slug: job, title })),
@@ -55,11 +59,22 @@ export function Races({
           }}
         >
           {title}
+          {slug === today && " (race of the day)"}
         </button>
       ))}
     </div>
   );
-  if (!other) return <OneRace key={race.job} job={race.job} voter={voter} picker={picker} />;
+  if (!other) {
+    return (
+      <OneRace
+        key={race.job}
+        job={race.job}
+        voter={voter}
+        picker={picker}
+        daily={race.job === today}
+      />
+    );
+  }
   return (
     <section className="band race" id="race" aria-labelledby="race-title">
       {picker}
@@ -81,9 +96,19 @@ export function Races({
 }
 
 /** A race is only fetched once someone picks its job, because all of them together are heavy. */
-export function OneRace({ job, voter, picker }: { job: string; voter: string; picker: ReactNode }) {
+export function OneRace({
+  job,
+  voter,
+  picker,
+  daily = false,
+}: {
+  job: string;
+  voter: string;
+  picker: ReactNode;
+  daily?: boolean;
+}) {
   const race = useQuery(api.races.latest, { job, voter });
-  if (race) return <Race key={race.id} race={race} voter={voter} picker={picker} />;
+  if (race) return <Race key={race.id} race={race} voter={voter} picker={picker} daily={daily} />;
   return (
     <section className="band race" id="race" aria-labelledby="race-title">
       {picker}
@@ -94,7 +119,17 @@ export function OneRace({ job, voter, picker }: { job: string; voter: string; pi
 
 const COUNT = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 
-function Race({ race, voter, picker }: { race: RaceData; voter: string; picker: ReactNode }) {
+function Race({
+  race,
+  voter,
+  picker,
+  daily,
+}: {
+  race: RaceData;
+  voter: string;
+  picker: ReactNode;
+  daily: boolean;
+}) {
   const placeBet = useMutation(api.races.bet);
   const [mode, setMode] = useState<Mode>(race.bet ? "done" : "asking");
   const [count, setCount] = useState(0);
@@ -181,6 +216,7 @@ function Race({ race, voter, picker }: { race: RaceData; voter: string; picker: 
                 : `Real runs from ${ran}, lined up and played ${SPEED} times faster.`}
           </p>
           {over && <p className="note answer">{freeOnes(receipts, ran)}</p>}
+          {over && mine && daily && <Daily title={race.title} verdict={mine.receipt.verdict} />}
           {lost && <p className="note">Your bet did not reach us, so it was not counted.</p>}
         </div>
         <p className="controls">
