@@ -31,7 +31,7 @@ export function firstAnswer<Option, Answer>(
 }
 
 /** True when we only have to wait our turn. A free plan allows a few requests a minute. */
-const isBusy = (error: unknown) =>
+export const isBusy = (error: unknown) =>
   /quota|rate.?limit|too many requests|\b429\b/i.test(String(error));
 
 /** Tries again after a pause when the answer was "not so fast". Any other error is passed on. */
@@ -48,4 +48,25 @@ export async function inTurn<Answer>(
       await new Promise((done) => setTimeout(done, pause));
     }
   }
+}
+
+/**
+ * Goes to the spare once the usual one has nothing left, and stays there for a while, so a run does
+ * not wait in vain before every move. Any other error is passed on.
+ */
+export function withSpare(rest: number) {
+  let emptyUntil = 0;
+  return async <Answer>(
+    usual: () => Promise<Answer>,
+    spare: (() => Promise<Answer>) | null,
+  ): Promise<Answer> => {
+    if (spare && Date.now() < emptyUntil) return await spare();
+    try {
+      return await usual();
+    } catch (error) {
+      if (!spare || !isBusy(error)) throw error;
+      emptyUntil = Date.now() + rest;
+      return await spare();
+    }
+  };
 }

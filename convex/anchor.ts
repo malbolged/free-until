@@ -188,7 +188,10 @@ const finishRun = (ctx: ActionCtx, opened: Opened) =>
 
 async function complete(ctx: ActionCtx, { runId, tool, job, route, repeat }: Opened) {
   const began = Date.now();
-  const used = { asks: 0 };
+  // A visitor's own link only goes to our usual AI, never to the spare one.
+  const own =
+    route && !repeat && Object.values(job.values).some((value) => /^https?:/i.test(value));
+  const used = { asks: 0, spare: !own };
   const result = await attempt(ctx, runId, tool, job, used, route).catch((error: unknown) => ({
     ended: `crashed: ${String(error).slice(0, 200)}`,
     error,
@@ -224,7 +227,7 @@ async function attempt(
   runId: Id<"runs">,
   tool: Doc<"tools">,
   job: Doc<"jobs">,
-  used: { asks: number },
+  used: { asks: number; spare: boolean },
   route: KnownMove[] = [],
 ) {
   const { startUrl, approvedHosts } = tool;
@@ -348,6 +351,7 @@ async function attempt(
                 history,
               },
               refusals > 0 || circling(history),
+              used.spare,
             ),
           );
       const note = (did: string) => {

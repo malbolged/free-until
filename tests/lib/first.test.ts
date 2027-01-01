@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { firstAnswer, inTurn } from "../../convex/lib/first";
+import { firstAnswer, inTurn, withSpare } from "../../convex/lib/first";
 
 const after = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -76,4 +76,31 @@ test("gives up after a few tries, and at once on any other error", async () => {
   asked = 0;
   await expect(inTurn(fail("bad answer"), 5)).rejects.toThrow("bad answer");
   expect(asked).toBe(1);
+});
+
+test("the spare steps in when the allowance is gone, and stays for a while", async () => {
+  const asked: string[] = [];
+  const usual = async () => {
+    asked.push("usual");
+    throw new Error("You exceeded your current quota");
+  };
+  const spare = async () => {
+    asked.push("spare");
+    return "fine";
+  };
+  const choose = withSpare(30);
+  expect(await choose(usual, spare)).toBe("fine");
+  expect(await choose(usual, spare)).toBe("fine");
+  expect(asked).toEqual(["usual", "spare", "spare"]);
+  await after(40);
+  await choose(usual, spare);
+  expect(asked.slice(3)).toEqual(["usual", "spare"]);
+});
+
+test("without a spare, or with any other error, nothing is hidden", async () => {
+  const fail = (why: string) => async (): Promise<string> => {
+    throw new Error(why);
+  };
+  await expect(withSpare(30)(fail("quota"), null)).rejects.toThrow("quota");
+  await expect(withSpare(30)(fail("broken"), async () => "fine")).rejects.toThrow("broken");
 });

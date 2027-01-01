@@ -97,7 +97,7 @@ Every tool's page has a form that reaches us (`convex/reports.ts`). `npx convex 
 
 ```sh
 npm install
-npx convex dev                      # set ANCHORBROWSER_API_KEY, DAYTONA_API_KEY, GOOGLE_API_KEY, FIRECRAWL_API_KEY; the rest are optional: SENTRY_DSN, ASSEMBLYAI_API_KEY, SPECTRUM_TELEGRAM_BOT_TOKEN
+npx convex dev                      # set ANCHORBROWSER_API_KEY, DAYTONA_API_KEY, GOOGLE_API_KEY, FIRECRAWL_API_KEY; the rest are optional: OPENROUTER_API_KEY (free models for when the Google allowance is used up), SENTRY_DSN, ASSEMBLYAI_API_KEY, SPECTRUM_TELEGRAM_BOT_TOKEN
 npx convex run runs:syncCatalog
 npx convex run firecrawl:readClaim '{"slug":"goqr"}'
 npx convex run anchor:run '{"slug":"goqr","more":1}'

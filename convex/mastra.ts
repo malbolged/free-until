@@ -1,7 +1,7 @@
 "use node";
 import { Agent } from "@mastra/core/agent";
 import { z } from "zod";
-import { firstAnswer, inTurn } from "./lib/first";
+import { firstAnswer, inTurn, withSpare } from "./lib/first";
 import { leftOver, type Listed } from "./lib/page";
 import { span } from "./sentry";
 
@@ -14,6 +14,17 @@ const MODELS = [
   "google/gemini-3.6-flash",
   "google/gemini-3.5-flash",
 ] as const;
+
+/** Free models on OpenRouter, for when Google's allowance is used up. Only used when there is a key. */
+const SPARES = [
+  "openrouter/nvidia/nemotron-3.5-super-vl:free",
+  "openrouter/z-ai/glm-5.3:free",
+  "openrouter/google/gemma-4-31b-it:free",
+] as const;
+/** They share one small allowance, so a second one is only asked when the first is really slow. */
+const SPARE_PATIENCE_MS = 20_000;
+const REST_MS = 10 * 60_000;
+const choose = withSpare(REST_MS);
 
 /** A move normally takes about five seconds. After this long we ask the next model as well. */
 const PATIENCE_MS = 8000;
@@ -95,12 +106,13 @@ function describe({ job, values, url, text, controls, history }: View): string {
 export async function nextMove(
   view: View,
   careful = false,
+  spare = false,
 ): Promise<{ move: Move; model: string }> {
   // When the quick model gave up too soon or goes round in circles, start with a stronger one.
   const order = careful ? [...MODELS.slice(2), ...MODELS.slice(0, 2)] : MODELS;
-  const ask = () =>
+  const ask = (models: readonly string[], patience: number) =>
     firstAnswer(
-      order,
+      models,
       (model, stop) =>
         span("gen_ai.generate", model, async () => {
           const agent = new Agent({
@@ -116,7 +128,10 @@ export async function nextMove(
           });
           return { move: Move.parse(object), model };
         }),
-      PATIENCE_MS,
+      patience,
     );
-  return await inTurn(ask, TURN_MS);
+  return await choose(
+    () => inTurn(() => ask(order, PATIENCE_MS), TURN_MS),
+    spare && process.env.OPENROUTER_API_KEY ? () => ask(SPARES, SPARE_PATIENCE_MS) : null,
+  );
 }
