@@ -66,10 +66,10 @@ const fail = (id: string, detail: string): Check => ({ id, result: "fail", detai
 export const unknown = (id: string, detail: string): Check => ({ id, result: "unknown", detail });
 const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
-/** Compares the facts with what was asked for. Plain rules, tested on their own. */
 /** Whole percents, so a file that only lost a few bytes does not count as smaller. */
-const saved = (bytes: number, before: number) => Math.round((1 - bytes / before) * 100);
+const saved = (bytes: number, before: number) => Math.floor((1 - bytes / before) * 100);
 
+/** Compares the facts with what was asked for. Plain rules, tested on their own. */
 export function check(facts: Facts, bytes: number, expected: Expected): Check[] {
   if (!facts.opened) return [unknown("opens", "We could not open the file.")];
   const checks = [pass("opens", "The file opens.")];
