@@ -144,6 +144,25 @@ test("a tool with several results says which job each one is for", () => {
     },
     "",
   );
-  expect(both).toContain("Many: FREE\nShrink a PDF\n");
-  expect(both).toContain("Many: FREE\nMake a QR code\n");
+  expect(both).toContain("[Shrink a PDF](/tool/Shrink a PDF): free");
+  expect(both).toContain("[Make a QR code](/tool/Make a QR code): free");
+});
+
+test("a name without its ending is enough, when nothing else is said", () => {
+  const tool = (slug: string, name: string, job: string) => ({
+    slug,
+    name,
+    job,
+    startUrl: `https://${name}`,
+  });
+  const known = [
+    tool("goqr", "goQR.me", "qr"),
+    tool("qr-io", "QR.io", "qr"),
+    tool("removal-ai", "Removal.ai", "cutout"),
+  ];
+  for (const text of ["goqr", "goQR", "Is goQR really free?"]) {
+    expect(understand(text, known)).toEqual({ kind: "tools", slugs: ["goqr"] });
+  }
+  expect(understand("qr", known)).toEqual({ kind: "job", job: "qr" });
+  expect(understand("hair removal at home", known)).toEqual({ kind: "lost" });
 });

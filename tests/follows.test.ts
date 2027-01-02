@@ -51,7 +51,7 @@ test("someone follows a tool, sees the list, and stops", async () => {
   expect(await say("/follow goQR.me")).toContain("goQR.me");
   await say("/start follow-goqr");
   expect(await kept()).toHaveLength(1);
-  expect(await say("/following")).toContain("You follow goQR.me.");
+  expect(await say("/following")).toContain("- goQR.me");
   expect(await say("/follow something nobody knows")).toContain("don’t know");
   await say("/unfollow goqr.me");
   expect(await kept()).toEqual([]);
@@ -81,7 +81,7 @@ test("followers hear once about a change, and never while it waits for review", 
   await t.mutation(internal.runs.approve, { verdictId });
   const [letter, ...more] = await letters();
   expect(letter).toMatchObject({ chats: ["7"] });
-  expect(letter?.text).toContain("it was free, and now it is wall");
+  expect(letter?.text).toContain("It was free, and now it is **wall**");
   expect(more).toEqual([]);
   // A bad day of our robot is no news.
   await twice("COULDNT_TELL");

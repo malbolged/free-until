@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import {
   type AnyPlatformDef,
   type Message,
+  markdown,
   type PlatformProviderConfig,
   type Space,
   Spectrum,
@@ -84,17 +85,17 @@ async function answer(ctx: ActionCtx, space: Space, message: Message) {
   if (text === null) return;
   const done = await ctx.runMutation(internal.follows.handle, { chat: space.id, text });
   if (done) {
-    await space.send(done);
+    await space.send(markdown(done));
     return;
   }
   const site = process.env.CONVEX_SITE_URL ?? "";
   if (/^\/jobs\b/i.test(text)) {
-    await space.send(jobList(await ctx.runQuery(internal.receipts.tally, {}), site));
+    await space.send(markdown(jobList(await ctx.runQuery(internal.receipts.tally, {}), site)));
     return;
   }
   const found = await ctx.runQuery(api.ask.answer, { text });
   await span("photon.reply", found.kind, async () => {
-    await space.send(text.startsWith("/") ? HELP : reply(found, site));
+    await space.send(markdown(text.startsWith("/") ? HELP : reply(found, site)));
   });
 }
 
@@ -119,7 +120,7 @@ export const tell = internalAction({
       for (const chat of chats) {
         try {
           const space = await telegram(app as never).space.get(chat);
-          await space.send(text);
+          await space.send(markdown(text));
         } catch (error) {
           // Telegram says 403 when someone blocked the bot or deleted their account.
           if (/403|blocked|deactivated|chat not found/i.test(String(error))) {

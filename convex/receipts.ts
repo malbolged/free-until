@@ -38,7 +38,7 @@ export const tally = internalQuery({
   handler: async (ctx) => {
     const jobs = inOrder(await ctx.db.query("jobs").take(40));
     return await Promise.all(
-      jobs.map(async ({ _id, title }) => {
+      jobs.map(async ({ _id, slug, title }) => {
         const tools = await ctx.db
           .query("tools")
           .withIndex("by_job", (q) => q.eq("jobId", _id))
@@ -46,7 +46,7 @@ export const tally = internalQuery({
         const verdicts = await Promise.all(tools.map((tool) => standing(ctx, tool)));
         const stamps = verdicts.filter((verdict) => verdict !== null);
         const free = stamps.filter(({ stamp }) => stamp === "FREE").length;
-        return { title, free, tools: stamps.length };
+        return { slug, title, free, tools: stamps.length };
       }),
     );
   },

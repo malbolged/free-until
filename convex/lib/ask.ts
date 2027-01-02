@@ -74,6 +74,21 @@ function mentions(text: string, name: string): boolean {
   return new RegExp(`(?<![a-z0-9])${loose}(?![a-z0-9])`, "i").test(text);
 }
 
+/**
+ * People leave the ending off: "goqr" for goQR.me. That only counts when they say nothing else,
+ * because "removal" and "invoice to" are also ordinary words.
+ */
+function isShortFor(text: string, name: string): boolean {
+  const said = text.toLowerCase().replace(/\b(is|really|actually|free)\b|[^a-z0-9]/g, "");
+  return (
+    said ===
+    name
+      .toLowerCase()
+      .replace(/\.[a-z]{2,4}$/, "")
+      .replace(/[^a-z0-9]/g, "")
+  );
+}
+
 /** True when two addresses are the same site, or one is a part of the other. */
 export const sameSite = (a: string, b: string) =>
   a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`);
@@ -100,7 +115,9 @@ export function understand(text: string, tools: readonly Known[]): Question {
   const longest = Math.max(0, ...named.map(({ name }) => name.length));
   if (longest) return narrow(named.filter(({ name }) => name.length === longest));
 
-  return job ? { kind: "job", job } : { kind: "lost" };
+  if (job) return { kind: "job", job };
+  const short = tools.filter(({ name }) => isShortFor(text, name));
+  return short.length ? narrow(short) : { kind: "lost" };
 }
 
 function hostIn(text: string): string | null {
