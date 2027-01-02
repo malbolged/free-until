@@ -15,6 +15,8 @@ test("a visitor bets, watches the race and sees who was free", async ({ page }) 
   await page.goto("/");
   await race(page).getByRole("button", { name: "Bet on Wall Cut" }).click();
   await expect(race(page).getByText("Real runs from 31 December 2026")).toBeVisible();
+  // The list of jobs above it is long, and must not push the lanes off the screen.
+  await expect(race(page).locator(".lane").first()).toBeInViewport({ ratio: 1 });
   await expect(race(page)).toContainText("Not this one. Wall Cut asked for an account");
   await expect(race(page)).toContainText("Clean Cut and Other Cut.");
   await expect(race(page).locator(".lane").nth(1)).toContainText("Your bet. 1 bet");

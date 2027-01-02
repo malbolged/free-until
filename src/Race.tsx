@@ -135,7 +135,7 @@ function Race({
   const [count, setCount] = useState(0);
   const [clock, setClock] = useState(0);
   const [lost, setLost] = useState(false);
-  const section = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLDivElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
 
   const receipts = race.runners.map((runner) => runner.receipt);
@@ -192,7 +192,8 @@ function Race({
     setMode("ready");
     // The button that was pressed is about to disappear, so keep keyboard users in place.
     status.current?.focus({ preventScroll: true });
-    section.current?.scrollIntoView();
+    // Past the long list of jobs, so that every lane is in view.
+    heading.current?.scrollIntoView();
   };
   const bet = (toolId: Runner["toolId"]) => {
     playSound("press");
@@ -201,9 +202,9 @@ function Race({
   };
 
   return (
-    <section className="band race" id="race" ref={section} aria-labelledby="race-title">
+    <section className="band race" id="race" aria-labelledby="race-title">
       {picker}
-      <div className="heading">
+      <div className="heading" ref={heading}>
         <div>
           <h2 id="race-title">{race.title}. Who gets out for free?</h2>
           <p className="note" ref={status} tabIndex={-1}>
