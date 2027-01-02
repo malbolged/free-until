@@ -13,7 +13,7 @@
 - **Auth:** WorkOS AuthKit, only for people who make a tool
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2027-01-01T15:41:33Z
+- **Last updated:** 2027-01-02T19:22:11Z
 
 ## Partner evidence
 
@@ -239,3 +239,10 @@ We asked the question box a hundred questions the way people type them. It misse
 it misses none (`tests/lib/questions.test.ts`). Every page we test stays readable with text
 twice as big. Makers can read how to keep our robot out, and `/api/health` says when a robot
 last went out.
+
+### 2027-01-02 - 86bd7c4
+The last tools of the five new jobs have their first public stamps. Two caught something small:
+one GIF came back with the maker's name printed in a corner, and one photo only came back full
+size after signing in. The Telegram bot's answers were one long paragraph, so Photon now sends
+them as short lists with links, sorted by topic. A tool's name without its ending, such as
+"goqr", is understood too (`convex/lib/reply.ts`, `convex/photon.ts`, `convex/lib/ask.ts`).

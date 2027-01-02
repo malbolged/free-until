@@ -77,7 +77,12 @@ describe("a chat reply", () => {
       "https://x.test",
     );
     expect(text).toBe(
-      "QR Tiger: WALL AT STEP 6\nIt asked for your email. “By email”\nChecked 31 December: https://x.test/tool/qr-tiger\n\nTap /follow_qr_tiger and I’ll write to you when this changes.",
+      [
+        "🧱 **QR Tiger: WALL AT STEP 6**\nMake a QR code",
+        "It asked for: **your email**\n“By email”",
+        "[See the receipt](https://x.test/tool/qr-tiger), checked 31 December",
+        "Tap /follow_qr_tiger and I’ll write to you when this changes.",
+      ].join("\n\n"),
     );
   });
 
