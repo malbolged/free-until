@@ -171,3 +171,15 @@ test("a name without its ending is enough, when nothing else is said", () => {
   expect(understand("qr", known)).toEqual({ kind: "job", job: "qr" });
   expect(understand("hair removal at home", known)).toEqual({ kind: "lost" });
 });
+
+test("the title of a job always means the whole job", () => {
+  const known = CATALOG.flatMap(({ slug: job, tools }) => tools.map((tool) => ({ ...tool, job })));
+  for (const { slug, title } of CATALOG) {
+    expect(understand(title, known), title).toEqual({ kind: "job", job: slug });
+  }
+  expect(understand("compress jpeg", known)).toEqual({ kind: "job", job: "shrink-photo" });
+  expect(understand("is VideoSmaller free", known)).toEqual({
+    kind: "tools",
+    slugs: ["videosmaller"],
+  });
+});

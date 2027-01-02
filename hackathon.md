@@ -13,7 +13,7 @@
 - **Auth:** WorkOS AuthKit, only for people who make a tool
 - **AI models:** gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-3.8-flash, gemini-3.7-flash, gemini-3.6-flash, gemini-3.5-flash
 - **Started:** 2026-12-29T21:20:01Z
-- **Last updated:** 2027-01-02T19:22:11Z
+- **Last updated:** 2027-01-02T20:14:07Z
 
 ## Partner evidence
 
@@ -246,3 +246,10 @@ one GIF came back with the maker's name printed in a corner, and one photo only 
 size after signing in. The Telegram bot's answers were one long paragraph, so Photon now sends
 them as short lists with links, sorted by topic. A tool's name without its ending, such as
 "goqr", is understood too (`convex/lib/reply.ts`, `convex/photon.ts`, `convex/lib/ask.ts`).
+
+### 2027-01-02 - 608c996
+The second look found a wrong stamp of ours. One tool shrinks a film to 25 MB, our film is far
+smaller, and it came back as it was: that is not "free", so the tool is off the site and the
+mistake is on the accuracy page. A file now has to lose at least one percent. When a race starts,
+the page moves to the lanes instead of the list of jobs (`convex/lib/check.ts`,
+`src/Accuracy.tsx`, `src/Race.tsx`).

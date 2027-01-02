@@ -67,10 +67,13 @@ const JOBS: [job: string, says: RegExp][] = [
 
 export const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
 
+/** Written apart, these names are what people say about a job: "make a video smaller". */
+const ALSO_WORDS = new Set(["videosmaller", "compressjpeg", "pdfcompressor"]);
+
 /** Finds a name as whole words, however it is spaced: "QRCode Monkey" is also "QR code monkey". */
 function mentions(text: string, name: string): boolean {
   const letters = name.toLowerCase().replace(/[^a-z0-9]/g, "");
-  const loose = [...letters].join("[^a-z0-9]*");
+  const loose = [...letters].join(ALSO_WORDS.has(letters) ? "" : "[^a-z0-9]*");
   return new RegExp(`(?<![a-z0-9])${loose}(?![a-z0-9])`, "i").test(text);
 }
 
