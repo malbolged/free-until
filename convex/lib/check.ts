@@ -67,6 +67,9 @@ export const unknown = (id: string, detail: string): Check => ({ id, result: "un
 const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
 /** Compares the facts with what was asked for. Plain rules, tested on their own. */
+/** Whole percents, so a file that only lost a few bytes does not count as smaller. */
+const saved = (bytes: number, before: number) => Math.round((1 - bytes / before) * 100);
+
 export function check(facts: Facts, bytes: number, expected: Expected): Check[] {
   if (!facts.opened) return [unknown("opens", "We could not open the file.")];
   const checks = [pass("opens", "The file opens.")];
@@ -129,8 +132,8 @@ export function check(facts: Facts, bytes: number, expected: Expected): Check[] 
       facts.pages === expected.pages
         ? pass("pages", "Every page is there.")
         : fail("pages", `We sent ${expected.pages} pages and got ${facts.pages ?? 0} back.`),
-      bytes < expected.bytes
-        ? pass("smaller", `${Math.round((1 - bytes / expected.bytes) * 100)}% smaller.`)
+      saved(bytes, expected.bytes) > 0
+        ? pass("smaller", `${saved(bytes, expected.bytes)}% smaller.`)
         : fail("smaller", "The file did not get smaller."),
     );
   } else {
@@ -250,8 +253,8 @@ function checkFilm(
   const length = `It is ${seconds.toFixed(1)} seconds long, and our film is ${sent.seconds}.`;
   if (sent.kind === "lighter-film") {
     checks.push(
-      bytes < sent.bytes
-        ? pass("lighter", `${Math.round((1 - bytes / sent.bytes) * 100)}% lighter.`)
+      saved(bytes, sent.bytes) > 0
+        ? pass("lighter", `${saved(bytes, sent.bytes)}% lighter.`)
         : fail("lighter", "The file did not get lighter."),
       whole ? pass("length", "It is as long as our film.") : fail("length", length),
       sound ? pass("sound", "It still has its sound.") : fail("sound", "The sound is gone."),
@@ -407,8 +410,8 @@ function checkPhoto(
   const checks: Check[] = [];
   if (sent.kind === "lighter-photo") {
     checks.push(
-      bytes < sent.bytes
-        ? pass("lighter", `${Math.round((1 - bytes / sent.bytes) * 100)}% lighter.`)
+      saved(bytes, sent.bytes) > 0
+        ? pass("lighter", `${saved(bytes, sent.bytes)}% lighter.`)
         : fail("lighter", "The file did not get lighter."),
       width >= sent.width && height >= sent.height
         ? pass("size", "It is still as wide and as high as before.")

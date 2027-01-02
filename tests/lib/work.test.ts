@@ -210,6 +210,8 @@ test("a lighter film must stay whole and keep its sound", () => {
     clean: "pass",
   });
   expect(results(check(good, 9_000_000, expected))["lighter"]).toBe("fail");
+  const sent = expected.kind === "lighter-film" ? expected.bytes : 0;
+  expect(results(check(good, sent - 100, expected))["lighter"]).toBe("fail");
   expect(results(check({ ...good, seconds: 3 }, 1, expected))["length"]).toBe("fail");
   expect(results(check({ ...good, sound: false }, 1, expected))["sound"]).toBe("fail");
   expect(results(check({ ...good, painted: 0.006 }, 1, expected))["clean"]).toBe("fail");

@@ -683,13 +683,6 @@ export const CATALOG: Job[] = [
         termsUrl: null,
       },
       {
-        slug: "conversion-tools-video",
-        name: "Conversion Tools",
-        startUrl: "https://conversiontools.io/convert/compress-video",
-        termsUrl: "https://conversiontools.io/terms-of-use",
-      },
-
-      {
         slug: "biteable-video",
         name: "Biteable",
         startUrl: "https://biteable.com/tools/compress-video/",

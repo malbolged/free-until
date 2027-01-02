@@ -7,6 +7,11 @@ import { day, share, stampText } from "./words";
 /** Wrong answers we know about. Add new ones at the top, and never remove one. */
 const MISTAKES = [
   {
+    title: "We called a film smaller when it wasn’t",
+    what: "Conversion Tools shrinks a video to a size you pick, 25 MB unless you change it. Our film is far below that, so it came back as it was, and we stamped that “free”. Two runs agreed. The second look caught it, after about ten hours on the site.",
+    now: "A file has to get at least 1% smaller, and we no longer test that tool for this job.",
+  },
+  {
     title: "We thought CloudConvert added words to our file",
     what: "Two text boxes sat side by side in the Word file, and our reader stuck them together into a word we never wrote. We caught it while testing, before it was public.",
     now: "Our reader keeps separate pieces of text apart, and we send a plain letter instead of drawn text.",
@@ -142,8 +147,8 @@ export function Accuracy() {
             <section className="band results" aria-labelledby="mistakes">
               <h2 id="mistakes">What we got wrong</h2>
               <p className="prose">
-                The seven wrong stamps turned up while testing, before they were public. The two
-                tools with the wrong terms were on the site.
+                Seven wrong stamps turned up while testing, before they were public. The film that
+                wasn&rsquo;t smaller and the two tools with the wrong terms were on the site.
               </p>
               <div className="tickets">
                 {MISTAKES.map(({ title, what, now }) => (
